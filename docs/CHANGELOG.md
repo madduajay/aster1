@@ -2,6 +2,8 @@
 
 ## 2026-11-23
 
+- Date headings now distinguish user-supplied/accepted dates from agent-chosen windows. They use the dates in displayed flight/hotel checks rather than repeating earlier candidate ranges; multiple checked windows retain their own per-option dates without one misleading heading. Stale assumptions cannot relabel confirmed dates as proposed.
+
 - Trip-linked dining requests now override an incorrect preparation classification and directly invoke Dining. They inherit scoped trip/stay dates, destination, party size and requested meals, including legacy hotel-only trip records, without repeating Travel checks or composing an unrequested itinerary. Booking, gear and etiquette requests retain their own routing.
 
 - Display automatically chosen windows as "Proposed travel dates" with the actual dates. Remove the "Not selected yet" placeholder from exploration responses without a sourced window.

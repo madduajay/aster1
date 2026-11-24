@@ -59,13 +59,30 @@ class DraftUpdate(BaseModel):
 DEFAULTS = {'duration_days': 7, 'cabin': 'economy', 'hotel_quality': 'mid luxury (4-star)', 'travelers': 2, 'rooms': 1}
 
 
+def displayed_travel_window(results):
+    """Use the dates in checked results, never earlier candidate windows."""
+    from availability.contracts import leaves,canonical
+    records=[r for group in results for r in leaves(group.get('results',[]))
+             if r['domain'] in {'flights','hotels'} and r.get('status')=='completed']
+    if not records:return {}
+    destinations={canonical(r['criteria'].get('destination','')) for r in records}
+    flights={(r['criteria'].get('departure_date'),r['criteria'].get('return_date')) for r in records if r['domain']=='flights'}
+    hotels={(r['criteria'].get('check_in'),r['criteria'].get('check_out')) for r in records if r['domain']=='hotels'}
+    windows=flights or hotels
+    if len(destinations)!=1 or len(windows)!=1 or len(hotels)>1:return {'multiple_windows':True}
+    start,end=next(iter(windows))
+    return {'start':start,'end':end} if start and end else {'multiple_windows':True}
+
+
 def planning_disclosure(draft, assumptions, trip=None, text=''):
     """Show the working dates and provisional inputs before the itinerary."""
     from availability.followup import cabins, party_counts, room_counts, star_ratings
     values=dict((draft or {}).get('assumptions',{}))
     values.update(assumptions)
     confirmed=(draft or {}).get('confirmed',{})
-    for key in confirmed:values.pop(key,None)
+    for key in confirmed:
+        values.pop(key,None)
+        values.pop({'start_date':'departure_date','end_date':'return_date'}.get(key,key),None)
     for key,parse in [('cabin',cabins),('travelers',party_counts),('rooms',room_counts),('hotel_quality',star_ratings)]:
         if parse(text):values.pop(key,None)
     if trip_duration(text,default=None) is not None:values.pop('duration_days',None)
@@ -74,20 +91,23 @@ def planning_disclosure(draft, assumptions, trip=None, text=''):
     defaults=[f'{values[key]} {label}' for key,label in labels.items() if key in values]
     lines=[]
     if defaults:lines.append('**Planning defaults (assumed):** '+', '.join(defaults)+'.')
+    if (trip or {}).get('multiple_windows'):return '\n\n'.join(lines)
     def display(value):
         try:return date.fromisoformat(value).strftime('%b %d, %Y')
         except (ValueError,TypeError):return str(value)
-    start=(trip or {}).get('start') or values.get('departure_date')
-    end=(trip or {}).get('end') or values.get('return_date')
+    choice=(draft or {}).get('selected',{})
+    selected_window=next((w for w in (draft or {}).get('windows',[]) if w.get('label')==choice.get('window_label') and choice.get('window_label')),None)
+    accepted=bool(selected_window and re.search(r'\b(?:first|second|third|option|go with|sounds good|yes|use those|use these|those dates|these dates)\b',choice.get('evidence',''),re.I))
+    start=(trip or {}).get('start') or confirmed.get('start_date',{}).get('value') or values.get('departure_date') or (selected_window or {}).get('start_date')
+    end=(trip or {}).get('end') or confirmed.get('end_date',{}).get('value') or values.get('return_date') or (selected_window or {}).get('end_date')
     if start or end:
-        chosen=bool(values.get('departure_date') or values.get('return_date'))
+        accepted=accepted and start==selected_window['start_date'] and end==selected_window['end_date']
+        confirmed_range=bool(start and end and confirmed.get('start_date',{}).get('value')==start and confirmed.get('end_date',{}).get('value')==end)
+        explicit=itinerary_details(text,date.fromisoformat(start),destination='this destination',allow_defaults=True) if start and text else None
+        supplied=bool(explicit and not explicit['assumptions'] and explicit['start']==start and explicit['end']==end)
+        chosen=not (accepted or confirmed_range or supplied)
         lines.append(('**Proposed travel dates:** ' if chosen else '**Travel dates:** ')
                      +' → '.join(display(value) for value in (start,end) if value)+'.')
-    elif draft:
-        windows=draft.get('windows',[])
-        if windows:
-            lines.append('**Proposed travel dates:** '+'; '.join(
-                display(w['start_date'])+' → '+display(w['end_date']) for w in windows)+'.')
     return '\n\n'.join(lines)
 
 MONTHS = ('january','february','march','april','may','june','july','august','september','october','november','december')
@@ -217,6 +237,9 @@ INSTRUCTIONS = (
     'Before displaying any trip itinerary, show a brief planning summary with the exact departure and return '
     'dates (including year), duration, travelers, rooms, cabin and hotel level. Clearly label which were '
     'chosen as defaults versus supplied by the user. Proposed date windows are not confirmed dates. '
+    'Use the heading Travel dates when the user supplies or accepts the dates, and Proposed travel dates '
+    'only for agent-chosen dates awaiting user selection. Show the window used for the displayed flights '
+    'and hotels, not earlier candidate ranges. '
     'For a day-by-day itinerary, stream verified sections in this order: summary, flights, hotels, then '
     'chronological days. After the required checks and activity research, call compose_trip with the '
     'first day and complete=false; extend the cumulative days list as each next day is ready. '

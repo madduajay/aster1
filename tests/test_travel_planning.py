@@ -14,7 +14,7 @@ from personal_agent.agent import Engine, ResearchDecision
 from personal_agent.db import Database
 from personal_agent.memory import Memory
 from personal_agent.service import Service
-from personal_agent.travel_planning import DraftUpdate, TravelPlans, planning_disclosure, DEFAULTS
+from personal_agent.travel_planning import DraftUpdate, TravelPlans, planning_disclosure, displayed_travel_window, DEFAULTS
 
 
 def test_itinerary_disclosure_labels_defaults_and_full_proposed_dates():
@@ -30,7 +30,7 @@ def test_itinerary_disclosure_labels_defaults_and_full_proposed_dates():
 def test_disclosure_does_not_call_explicit_choices_defaults():
     result=planning_disclosure({'assumptions':DEFAULTS},{},
         {'start':'2027-01-19','end':'2027-01-25'},
-        '2 travelers, 1 room, business class, 5 star hotels')
+        '2 travelers, 1 room, business class, 5 star hotels, January 19–25, 2027')
     assert 'Planning defaults' not in result
     assert 'economy' not in result and '4-star' not in result
     assert '**Travel dates:** Jan 19, 2027 → Jan 25, 2027.' in result
@@ -41,8 +41,59 @@ def test_exploration_disclosure_keeps_dates_unselected_or_proposed():
     assert 'travel dates' not in planning_disclosure(draft,{}).lower()
     draft['windows']=[{'start_date':'2027-02-01','end_date':'2027-02-07'}]
     result=planning_disclosure(draft,{})
-    assert 'Proposed travel dates' in result
+    assert 'travel dates' not in result.lower()
+
+
+def test_confirmed_dates_override_stale_assumption_labels_without_active_trip():
+    draft={'confirmed':{'start_date':{'value':'2027-02-01'},'end_date':{'value':'2027-02-07'}}}
+    result=planning_disclosure(draft,{'departure_date':'2027-01-19','return_date':'2027-01-25'})
+    assert '**Travel dates:** Feb 01, 2027 → Feb 07, 2027.' in result
+    assert 'Proposed' not in result and 'Jan 19' not in result
+
+
+@pytest.mark.parametrize('evidence,proposed',[
+    ('Go with the first option.',False),('Yes, use those dates.',False),('Choose the best dates for me.',True),
+])
+def test_selected_window_distinguishes_acceptance_from_delegated_choice(evidence,proposed):
+    draft={'assumptions':{'departure_date':'2027-02-01','return_date':'2027-02-07'},
+        'selected':{'window_label':'best_overall_fit','evidence':evidence},
+        'windows':[{'label':'best_overall_fit','start_date':'2027-02-01','end_date':'2027-02-07'}]}
+    result=planning_disclosure(draft,{})
+    assert ('**Proposed travel dates:**' in result)==proposed
     assert 'Feb 01, 2027 → Feb 07, 2027' in result
+
+
+def test_confirmed_departure_with_assumed_return_stays_provisional():
+    result=planning_disclosure({'confirmed':{'start_date':{'value':'2027-02-01'}}},
+        {'departure_date':'2027-02-01','return_date':'2027-02-07'})
+    assert '**Proposed travel dates:** Feb 01, 2027 → Feb 07, 2027.' in result
+
+
+def test_date_heading_uses_displayed_inventory_instead_of_older_candidates():
+    draft={'assumptions':{'departure_date':'2027-01-19','return_date':'2027-01-25'},
+        'windows':[{'start_date':'2027-01-19','end_date':'2027-01-25'}]}
+    results=[{'results':[
+        {'domain':'flights','status':'completed','criteria':{'destination':'Aruba','departure_date':'2027-02-07','return_date':'2027-02-14'}},
+        {'domain':'hotels','status':'completed','criteria':{'destination':'Aruba','check_in':'2027-02-08','check_out':'2027-02-14'}},
+    ]}]
+    window=displayed_travel_window(results)
+    result=planning_disclosure(draft,{},window)
+    assert '**Proposed travel dates:** Feb 07, 2027 → Feb 14, 2027.' in result
+    assert 'Jan 19' not in result
+    confirmed=planning_disclosure(draft,{},window,'Use February 7–14, 2027.')
+    assert '**Travel dates:** Feb 07, 2027 → Feb 14, 2027.' in confirmed
+    assert 'Proposed' not in confirmed
+
+
+def test_multiple_checked_windows_do_not_get_one_misleading_date_heading():
+    results=[{'results':[{'domain':'hotels','status':'completed','criteria':{
+        'destination':'Aruba','check_in':start,'check_out':end}} for start,end in [
+        ('2027-01-19','2027-01-25'),('2027-02-07','2027-02-14')]]}]
+    result=planning_disclosure({'assumptions':DEFAULTS},{},displayed_travel_window(results))
+    assert 'travel dates' not in result.lower()
+    results[0]['results'].append({'domain':'flights','status':'completed','criteria':{
+        'destination':'Aruba','departure_date':'2027-02-07','return_date':'2027-02-14'}})
+    assert displayed_travel_window(results)=={'multiple_windows':True}
 from conftest import SummaryModel, StubBrowsers
 from test_agent import ScriptedModel, ScriptedBrowser, wait_service
 from test_availability import H, F, service_for

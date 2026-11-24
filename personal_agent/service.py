@@ -586,10 +586,11 @@ class Service:
                 buffer=customer_text(vetted_text(illustrated,sources))
             intent=self.db.one("SELECT payload FROM events WHERE run_id=? AND kind='travel_intent' ORDER BY id DESC LIMIT 1",(run,))
             if assumptions or intent and json.loads(intent['payload'])['intent'] in {'explore','compare','check_availability'}:
-                from .travel_planning import planning_disclosure
+                from .travel_planning import planning_disclosure,displayed_travel_window
                 from availability.trips import active_scope
                 draft=TravelPlans(self.db).load(user,session) if intent else None
-                disclosure=planning_disclosure(draft,assumptions,active_scope(self.db,user,run),
+                checked_dates=displayed_travel_window([json.loads(row['payload']) for row in structured])
+                disclosure=planning_disclosure(draft,assumptions,checked_dates or active_scope(self.db,user,run),
                     context.get('combined_user_request',(context.get('current_user_message') or {}).get('content','')))
                 if disclosure:buffer=disclosure+'\n\n'+buffer
             mid = self.db.message(user, session, 'assistant', buffer)
