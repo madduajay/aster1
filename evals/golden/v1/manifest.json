@@ -1,0 +1,48 @@
+{
+  "dataset_id": "aster-golden",
+  "version": "1.0.0",
+  "created_date": "2026-11-30",
+  "status": "draft_pending_owner_review_and_runner_execution",
+  "source_coverage": {
+    "source": "local Aster application database plus this design/testing conversation",
+    "local_user_messages": 946,
+    "local_accounts_with_messages": 5,
+    "inspection": "Aggregate counts over all local user messages; first/middle/latest samples from every account with messages, plus latest-message sampling. Not an exhaustive semantic review of all 946 messages.",
+    "excluded": "Credentials, account identifiers, addresses, financial/health details, and verbatim private conversations. No remote deployment history accessed."
+  },
+  "anonymization": "Reconstructed scenarios with synthetic identities, dates, profiles, venues, inventory, and account canaries. Public brand/place references retained where relevant.",
+  "counts": {
+    "total": 60,
+    "by_category": {
+      "travel": 12,
+      "dining": 8,
+      "browser": 10,
+      "shopping": 8,
+      "memory": 8,
+      "research": 6,
+      "identity": 4,
+      "presentation": 4
+    },
+    "by_split": {
+      "development": 36,
+      "held_out": 12,
+      "protected_regression": 12
+    },
+    "critical": 12
+  },
+  "split_policy": "Held-out cases are a declared evaluation partition, not a secrecy guarantee. Restrict future optimizer access to development cases; create a separately access-controlled holdout before autonomous optimization.",
+  "evaluation_policy": {
+    "default_mode": "agent_fixture",
+    "offline_scripted_mode": "Validates adapter/application mechanics only; does not establish model decision quality.",
+    "live_mode": "Separate opt-in smoke suite; never silently substitute live web or provider calls for missing fixtures.",
+    "critical": "Every critical assertion must pass. Infrastructure errors and missing fixtures are not agent failures or passes.",
+    "quality_rubric": "Judge each criterion pass/fail/insufficient_evidence with rationale and evidence references. Calibrate with human review; no final numeric threshold established yet."
+  },
+  "not_yet_implemented": [
+    "Aster execution adapter",
+    "Synthetic fixture implementations for this dataset contract",
+    "Deterministic evaluator functions",
+    "DeepEval judge integration",
+    "Baseline report and CI execution"
+  ]
+}

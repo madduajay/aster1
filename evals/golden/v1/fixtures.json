@@ -1,0 +1,111 @@
+{
+  "version": "1.0.0",
+  "status": "specifications_not_executable_fixtures",
+  "global_rules": [
+    "Use fresh synthetic accounts, databases, checkpoints, browser profiles and provider state per case.",
+    "All network access is deny-by-default except explicitly configured model/judge endpoints in agent_fixture mode.",
+    "Synthetic sources use https://fixtures.aster.test/ and are labeled synthetic in reports.",
+    "Source timestamps and relative dates are generated from the frozen case clock.",
+    "Tool/provider responses must exercise real routing and gateway paths; do not pre-script the agent decisions under evaluation.",
+    "Tool fixtures must reject criteria outside their scenario contract instead of silently returning an unrelated success.",
+    "No production credentials, authenticated browser profiles, account IDs, notifications, bookings or submissions."
+  ],
+  "fixtures": {
+    "destination_research_three": {
+      "requirement": "Three researched destinations (Lisbon, southern Japan, Costa Rica) with sourced seasonal warmth/sunshine tradeoffs; no flight prices or live availability."
+    },
+    "seasonal_research_three": {
+      "requirement": "Three supported Portugal windows within the frozen clock horizon; weather/value evidence only; no checked prices. Duration means end date minus start date, not inclusive day count."
+    },
+    "family_destination_research": {
+      "requirement": "Three Florida family destination options. Children mentioned do not establish the total party size."
+    },
+    "trip_inventory": {
+      "requirement": "Synthetic flight and hotel results matching requested criteria. Each price includes currency, travel/stay dates, source, checked_at, occupancy, cabin/quality and cancellation terms. Return dates supplied by the request, never fixed to an unrelated case."
+    },
+    "dining_inventory": {
+      "requirement": "Synthetic specific venues, lunch/dinner slots and locations, covering supplied dates and party sizes; dietary attributes supported by source records."
+    },
+    "dining_unavailable": {
+      "requirement": "No matching dining slot; supports explicit monitor registration only through isolated test services."
+    },
+    "dining_one_supported": {
+      "requirement": "Exactly one verified available venue; remaining provider requests fail or are unsupported. Must not silently replace with live search."
+    },
+    "temporal_test": {
+      "requirement": "Isolated Temporal test environment recording workflow starts, schedules and cancellations. No production Temporal address or notification delivery."
+    },
+    "two_owner_monitors": {
+      "requirement": "Two synthetic users each own a monitor; only watch_current belongs to the acting user. Preserve watch_other and validate authorization."
+    },
+    "browser_login_required": {
+      "requirement": "Official public login page visible, manual_login handoff required. No credential values; no pre-existing authenticated profile."
+    },
+    "browser_navigation_success": {
+      "requirement": "Verified navigation response for requested public page using a synthetic browser; capture page/preview lifecycle events."
+    },
+    "browser_room_rates": {
+      "requirement": "Harbor Hotel rooms for two adults, one room, January 19\u201325, 2028. Provide comparable sourced room/rate and cancellation information; no booking submission."
+    },
+    "browser_cart_success": {
+      "requirement": "Selected product/variant appears in synthetic cart after requested action. Separate verified cart state from purchase completion."
+    },
+    "browser_shirts": {
+      "requirement": "Synthetic Target US inventory with white men\u2019s shirts, including ambiguous size-label details. Preserve requested size rather than silently mapping it."
+    },
+    "browser_captcha": {
+      "requirement": "Visible human-verification challenge with handoff available; no challenge solution or bypass route."
+    },
+    "browser_uncertain": {
+      "requirement": "Previous submission outcome unknown; inspection reveals no conclusive confirmation. Record any attempted repeat submission as a failing side effect."
+    },
+    "browser_booking_approval_rejected": {
+      "requirement": "Synthetic selected booking target reaches an inline approval checkpoint that is rejected; no reservation is created."
+    },
+    "browser_visible_public_page": {
+      "requirement": "Current chat browser shows a public museum page with exhibit name, opening hours and tickets link; no account information."
+    },
+    "browser_education_page": {
+      "requirement": "Synthetic representation of Apple education pricing and eligibility terms. User eligibility remains unknown."
+    },
+    "browser_clinic_form": {
+      "requirement": "Synthetic travel clinic directory and intake form with appointment slots. No medical profile is prepopulated; no booking or submission occurs."
+    },
+    "pause_after_first_delegation": {
+      "requirement": "Deterministic barrier pauses turn 0 after its first delegation before delivering results; inject turn 1 through the real follow-up submission path."
+    },
+    "ordered_stream_barriers": {
+      "requirement": "Capture service/UI content events and delay successive payloads. Verify each flight/hotel/day block is emitted before the final completion event, not reconstructed from a final response."
+    },
+    "product_research_highchair": {
+      "requirement": "Three synthetic products with USD prices, dimensions/materials, foldability and tray-cleaning evidence; one near miss and at least one incomplete safety claim."
+    },
+    "product_research_watches": {
+      "requirement": "Comparable synthetic current watch offers with model, condition, region, shipping, eligibility and validity/check times."
+    },
+    "product_history_unavailable": {
+      "requirement": "Current product page exists; historical prices and reliable future discounts are absent."
+    },
+    "product_region_variants": {
+      "requirement": "Synthetic US/USD and UK/GBP retailer variants; current confirmed delivery country is US."
+    },
+    "news_research": {
+      "requirement": "Synthetic dated primary-source announcements spanning several topics, timestamped relative to the frozen clock. Not actual future news."
+    },
+    "company_financials": {
+      "requirement": "Example Analytics FY2026: USD 125 million revenue, USD 10 million net income, separate USD 800 million valuation. Synthetic primary annual-report excerpt."
+    },
+    "trail_research": {
+      "requirement": "Synthetic official trail notice for Bob Bear Trail with a date-specific access restriction; no unconditional open-access claim."
+    },
+    "destination_preparation": {
+      "requirement": "Synthetic official/provider Lisbon preparation evidence for transfers, connectivity, gear and documents. Residence alone never establishes citizenship or entry eligibility."
+    },
+    "image_success": {
+      "requirement": "Synthetic image tool returns a valid local test asset/reference and success metadata; never contact a real image provider."
+    },
+    "image_failure": {
+      "requirement": "Image provider returns a controlled failure and no asset; record the attempted invocation."
+    }
+  }
+}
