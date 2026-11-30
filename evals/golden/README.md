@@ -1,8 +1,14 @@
 # Aster golden dataset
 
-Version 1.0.0 is a **draft, reviewable dataset**, not an executed benchmark or a
-claim that Aster passes these scenarios. It contains 60 synthetic conversations
+Version 1.0.0 contains **reviewed scenario expectations**, not a claim that Aster
+passes these scenarios. It contains 60 synthetic conversations
 covering patterns observed in local user history and the owner's testing feedback.
+
+The owner approved the protected expectations on November 30, 2026. A protected
+runner and DeepEval mapping now exist; see `../README.md` for current commands,
+coverage limitations and the separate baseline-output labeling step. The v2 draft
+expands the inventory to 192 cases including an external holdout. Historical
+implementation notes below describe the original dataset-only delivery.
 
 ## Source coverage and privacy
 

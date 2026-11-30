@@ -2,7 +2,7 @@
   "dataset_id": "aster-golden",
   "version": "1.0.0",
   "created_date": "2026-11-30",
-  "status": "draft_pending_owner_review_and_runner_execution",
+  "status": "owner_reviewed_expectations_baseline_labels_pending",
   "source_coverage": {
     "source": "local Aster application database plus this design/testing conversation",
     "local_user_messages": 946,
@@ -39,10 +39,20 @@
     "quality_rubric": "Judge each criterion pass/fail/insufficient_evidence with rationale and evidence references. Calibrate with human review; no final numeric threshold established yet."
   },
   "not_yet_implemented": [
-    "Aster execution adapter",
-    "Synthetic fixture implementations for this dataset contract",
-    "Deterministic evaluator functions",
-    "DeepEval judge integration",
-    "Baseline report and CI execution"
-  ]
+    "Adapters and executable fixtures for remaining v1/v2 cases",
+    "Human-label judge calibration and quality release thresholds",
+    "CI pipeline wiring",
+    "True optimizer/holdout permission separation"
+  ],
+  "owner_review": {
+    "date": "2026-11-30",
+    "source": "Owner chat message: I have reviewed , pls proceed",
+    "scope": "Expected behavior; not baseline output labels"
+  },
+  "implementation_status": {
+    "protected_adapter": "Implemented for 12 original protected IDs: 11 main-agent fixture runs and one BrowserHost component run.",
+    "remaining_cases": "No execution support yet for remaining v1 cases or v2 variants.",
+    "deepeval": "Conversation/tool/structured metric mapping implemented; quality scoring disabled pending human baseline labels.",
+    "baseline_labels": "Owner reviewed expectations; actual-output human labels are still pending."
+  }
 }

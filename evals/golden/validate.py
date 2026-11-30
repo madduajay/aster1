@@ -3,6 +3,8 @@ import json
 import sys
 from collections import Counter
 from pathlib import Path
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from jsonschema import Draft202012Validator, FormatChecker
 
@@ -29,6 +31,15 @@ def validate(directory: Path) -> dict:
         if document['version'] != dataset['version']:
             raise ValueError('Document versions differ')
     for case in cases:
+        instant = datetime.fromisoformat(case['clock'])
+        zone = ZoneInfo(case['timezone'])
+        if instant.utcoffset() != instant.astimezone(zone).utcoffset():
+            raise ValueError(f"Clock offset disagrees with timezone: {case['id']}")
+        if not 0 <= case.get('target_turn_index',len(case['turns'])-1) < len(case['turns']):
+            raise ValueError(f"Invalid target turn: {case['id']}")
+        for turn in case['initial_context'].get('reconstructed_history',[]):
+            if turn.get('role') not in {'user','assistant'} or not turn.get('content','').strip():
+                raise ValueError(f"Invalid reconstructed history: {case['id']}")
         if case['critical'] and case['split'] != 'protected_regression':
             raise ValueError(f"Critical case outside protected partition: {case['id']}")
         for name in case['fixture_requirements']:

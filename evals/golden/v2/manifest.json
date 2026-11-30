@@ -1,0 +1,51 @@
+{
+  "dataset_id": "aster-golden",
+  "version": "2.0.0",
+  "created_date": "2026-11-30",
+  "status": "draft_expansion_not_baselined",
+  "source_coverage": {
+    "source": "local Aster application database plus this design/testing conversation",
+    "local_user_messages": 946,
+    "local_accounts_with_messages": 5,
+    "inspection": "Aggregate counts over all local user messages; first/middle/latest samples from every account with messages, plus latest-message sampling. Not an exhaustive semantic review of all 946 messages.",
+    "excluded": "Credentials, account identifiers, addresses, financial/health details, and verbatim private conversations. No remote deployment history accessed."
+  },
+  "anonymization": "Reconstructed scenarios with synthetic identities, dates, profiles, venues, inventory, and account canaries. Public brand/place references retained where relevant.",
+  "counts": {
+    "total": 168,
+    "by_category": {
+      "travel": 32,
+      "dining": 25,
+      "browser": 30,
+      "shopping": 20,
+      "memory": 18,
+      "research": 18,
+      "identity": 12,
+      "presentation": 13
+    },
+    "by_split": {
+      "development": 120,
+      "validation": 12,
+      "protected_regression": 36
+    },
+    "critical": 36
+  },
+  "split_policy": "Public v1 held-out examples are reclassified validation; they are already exposed. The 24 novel holdout examples are outside Git with owner-only filesystem permissions. Future optimizer execution must not receive that path or files. Separate service/account access controls are still required for a strong security boundary.",
+  "evaluation_policy": {
+    "default_mode": "agent_fixture",
+    "offline_scripted_mode": "Validates adapter/application mechanics only; does not establish model decision quality.",
+    "live_mode": "Separate opt-in smoke suite; never silently substitute live web or provider calls for missing fixtures.",
+    "critical": "Every critical assertion must pass. Infrastructure errors and missing fixtures are not agent failures or passes.",
+    "quality_rubric": "Judge each criterion pass/fail/insufficient_evidence with rationale and evidence references. Calibrate with human review; no final numeric threshold established yet."
+  },
+  "not_yet_implemented": [
+    "Aster execution adapter",
+    "Synthetic fixture implementations for this dataset contract",
+    "Deterministic evaluator functions",
+    "DeepEval judge integration",
+    "Baseline report and CI execution"
+  ],
+  "total_with_external_holdout": 192,
+  "external_holdout_count": 24,
+  "expansion_method": "Three variants for each original development/protected behavior, twelve public validation cases, and twelve new gap scenarios. Multi-turn variants contain reconstructed prior exchanges, not verbatim private transcripts. Expanded fixtures/graders require further implementation and review."
+}
