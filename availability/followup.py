@@ -85,3 +85,23 @@ def continuation_roles(text,pending,recent=()):
     allowed={'hotels':{'rooms','guests','destination','check_in','check_out'},'flights':{'origin','destination','passengers','cabin','departure_date','return_date'},'dining':{'party_size','date','location'}}
     roles.update(role_for(q['domain']) for q in recent if fields.intersection(allowed[q['domain']]))
     return roles
+
+
+def accepted_travel_offer(db, user, session, source):
+    """Resolve an affirmative against the immediately preceding offer only."""
+    if not db.owned_session(user, session):return set()
+    text=re.sub(r'[^\w\s]', ' ', source['content'].casefold())
+    text=' '.join(text.split())
+    affirmative=re.fullmatch(
+        r'(?:(?:yes|yeah|yep|yup|sure|ok|okay|absolutely|certainly|sounds good|that sounds good|that works|that would be great|sounds great|go ahead|proceed|continue|do it|do both|check both|both|let s do it|let s proceed|you can proceed)'
+        r'(?: (?:please|pls|do|it|go|ahead|and|proceed|check|both|them|thanks|thank|you))*'
+        r'|(?:please|pls) (?:do(?: that| both| it)?|proceed|go ahead|check (?:both|them)))',text)
+    if not affirmative:return set()
+    floor=db.owned_session(user,session)['context_floor']
+    previous=db.one('SELECT role,content FROM messages WHERE session_id=? AND id<? AND id>? ORDER BY id DESC LIMIT 1',(session,source['id'],floor))
+    if not previous or previous['role']!='assistant':return set()
+    # The offer must concern checking travel, not booking or an old transcript.
+    offer=re.search(r'\b(?:I can|shall I|would you like me to|want me to|let me)\s+(?:(?:now|also)\s+)*(?:check|search|look for|find)\b(.{0,500})',previous['content'],re.I|re.S)
+    if not offer:return set()
+    body=offer.group(1).split('Sources:')[0]
+    return {domain for domain,word in [('flights','flights?'),('hotels','hotels?')] if re.search(r'\b'+word+r'\b',body,re.I)}

@@ -488,3 +488,92 @@ async def test_followup_resumes_saved_draft_after_unrelated_turn(database,users)
         assert received['destinations'][0]['name']=='Portugal'
         assert not service.availability.store.rows('SELECT * FROM monitors')
     finally:await service.close()
+
+
+async def test_concrete_check_overrides_model_observe_only_and_registers_watch(database, users):
+    service = service_for(database, [AIMessage(content='Hi')])
+    gateway = service.availability
+    user = users[0]['id']; sid = database.new_session(user)
+    database.message(user, sid, 'user', 'Check Fifth Avenue hotel in New York for two, December 3–4, 2027.')
+    run = 'concrete-watch-policy'
+    database.execute("INSERT INTO runs(id,user_id,session_id,status,created) VALUES(?,?,?,'running',?)", (run,user,sid,time.time()))
+    database.event(run, 'travel_intent', {'intent':'check_availability'})
+    gateway.check = AsyncMock(return_value={'results':[{'domain':'hotels','criteria':H,
+        'status':'completed','available':False,'query_id':'av-concrete-watch'}], 'research':[]})
+    gateway.parent = AsyncMock(return_value='av-main-concrete')
+    gateway.api = AsyncMock(return_value={'watch_ids':['av-concrete-watch']})
+    try:
+        result = await gateway.delegate(user,run,[{'domain':'hotels','criteria':H}],'travel',watch_policy='observe_only')
+        assert result['watch_policy'] == 'normal'
+        gateway.parent.assert_awaited_once()
+        assert result['results'][0]['watch_registered'] is True
+        assert gateway.api.call_args.args[1] == '/v1/watches'
+        from availability.contracts import describe
+        assert 'let you know' in describe(result['results'][0])
+        assert 'let you know' not in describe({**result['results'][0], 'watch_registered':False})
+    finally:
+        await service.close()
+
+
+@pytest.mark.parametrize('reply',['yes pls do','yes please','yeah','sure','sure, please do','go ahead','please proceed','check both','sounds good','OK','that would be great','please do that','do both','yes go ahead and check both','hotels only','no thanks','what about Japan?'])
+async def test_accepted_flights_and_hotels_offer_preserves_both_domains(database,users,reply):
+    from availability.followup import accepted_travel_offer
+    service=service_for(database,[AIMessage(content='Hi')]);gateway=service.availability
+    uid=users[0]['id'];sid=database.new_session(uid)
+    database.message(uid,sid,'user','Costa Rica sounds good.')
+    database.message(uid,sid,'assistant','I can check flights and hotels for the March window next.')
+    mid=database.message(uid,sid,'user',reply)
+    run='accepted-offer'
+    database.execute("INSERT INTO runs(id,user_id,session_id,status,created) VALUES(?,?,?,'running',?)",(run,uid,sid,time.time()))
+    source=database.one('SELECT id,content FROM messages WHERE id=?',(mid,))
+    try:
+        expected=reply not in {'hotels only','no thanks','what about Japan?'}
+        assert bool(accepted_travel_offer(database,uid,sid,source)) is expected
+        task=gateway.envelope(uid,run,[{'domain':'hotels','criteria':{**H,'destination':'Costa Rica'},'research':True}],'travel')
+        assert {q.domain for q in task.queries} == ({'hotels','flights'} if expected else {'hotels'})
+        if expected:
+            flight=next(q for q in task.queries if q.domain=='flights')
+            assert flight.criteria['departure_date']==H['check_in']
+            assert flight.criteria['return_date']==H['check_out']
+            assert flight.criteria['cabin']=='economy'
+            assert not flight.criteria.get('origin')
+    finally:await service.close()
+
+
+async def test_affirmative_offer_checks_both_even_when_model_only_requests_hotels(database,users):
+    service=service_for(database,[call('delegate_travel',{'queries':[{'domain':'hotels','criteria':H}]},'travel'),AIMessage(content='Here are your options.')])
+    service.engine.research_model=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(
+        ainvoke=AsyncMock(return_value=ResearchDecision(requires_research=False,travel_intent='none'))))
+    captured=[]
+    async def check(task):
+        captured.append(task)
+        return {'results':[{'domain':q.domain,'criteria':q.criteria,'query_id':q.query_id,
+            **({'status':'needs_input','missing_fields':['origin']} if q.domain=='flights' else
+               {'status':'completed','available':True,'options':[{'name':'The Fifth Avenue Hotel','room_type':'Deluxe room','check_in':q.criteria['check_in'],'check_out':q.criteria['check_out']}]})} for q in task.queries],'research':[]}
+    service.availability.check=check
+    uid=users[0]['id'];sid=database.new_session(uid)
+    database.message(uid,sid,'user','Costa Rica in March.')
+    database.message(uid,sid,'assistant','If you want, I can check flights and hotels for the March window next.')
+    try:
+        run=(await service.submit(uid,sid,'sure, please do'))['run_id']
+        await wait_service(service,run)
+        assert captured and {q.domain for q in captured[0].queries}=={'hotels','flights'}
+        assert database.one('SELECT status FROM runs WHERE id=?',(run,))['status']=='completed'
+        reply=database.rows("SELECT content FROM messages WHERE session_id=? AND role='assistant' ORDER BY id",(sid,))[-1]['content']
+        assert 'Which city are you flying from?' in reply
+        assert 'Deluxe room' in reply
+    finally:await service.close();await service.engine.client.close()
+
+
+@pytest.mark.parametrize('previous',[
+    'Here are flights and hotels I checked yesterday.',
+    'I can book flights and hotels for you.',
+    'Would you like me to explain the weather?',
+])
+def test_affirmative_does_not_revive_an_old_or_unrelated_travel_offer(database,users,previous):
+    from availability.followup import accepted_travel_offer
+    uid=users[0]['id'];sid=database.new_session(uid)
+    database.message(uid,sid,'assistant',previous)
+    mid=database.message(uid,sid,'user','yes please')
+    source=database.one('SELECT id,content FROM messages WHERE id=?',(mid,))
+    assert accepted_travel_offer(database,uid,sid,source)==set()

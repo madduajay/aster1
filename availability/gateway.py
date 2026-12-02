@@ -155,6 +155,25 @@ class Gateway:
             pending=[q for q in expanded if (q['criteria']['date'],q['criteria']['meal']) not in done]
             if pending:expanded=pending
             raw=expanded
+        if role=='travel':
+            from .followup import accepted_travel_offer
+            accepted=accepted_travel_offer(self.db,user,owned['session_id'],source)
+            present={q.get('domain') for q in raw}
+            if accepted-present:
+                raw=[{**q,'criteria':dict(q.get('criteria',{}))} for q in raw]
+                hotel=next((q['criteria'] for q in raw if q['domain']=='hotels'),{})
+                flight=next((q['criteria'] for q in raw if q['domain']=='flights'),{})
+                if 'flights' in accepted-present:
+                    raw.append({'domain':'flights','research':True,'criteria':{
+                        k:v for k,v in {'destination':hotel.get('destination'),
+                        'departure_date':hotel.get('check_in'),'return_date':hotel.get('check_out'),
+                        'passengers':hotel.get('guests')}.items() if v is not None}})
+                if 'hotels' in accepted-present:
+                    raw.append({'domain':'hotels','research':True,'criteria':{
+                        k:v for k,v in {'destination':flight.get('destination'),
+                        'check_in':flight.get('departure_date'),'check_out':flight.get('return_date'),
+                        'guests':flight.get('passengers')}.items() if v is not None}})
+                self.db.event(run,'accepted_travel_offer',{'domains':sorted(accepted)})
         queries=[Query.model_validate({'domain':q.get('domain'),'criteria':q.get('criteria',{}),'research':q.get('research',False)}) for q in raw]
         if any(role_for(q.domain)!=role for q in queries):raise ValueError('Unsupported delegation domain')
         from .followup import room_counts,party_counts,cabins,cabin_value,explicit_reply,star_ratings,flight_origin
@@ -271,6 +290,9 @@ class Gateway:
             for query in queries:
                 if query.domain!='flights':continue
                 c=query.criteria;destination=c.get('destination','')
+                if not c.get('origin'):
+                    confirmed_origin=draft.get('confirmed',{}).get('origin',{}).get('value')
+                    if confirmed_origin:c['origin']=confirmed_origin
                 dates={}
                 if same_city(destination,trip.get('location','')):dates={'departure_date':trip['start'],'return_date':trip['end']}
                 else:
@@ -328,7 +350,10 @@ class Gateway:
 
     async def delegate(self,user,run,raw,role,monitor=False,deadline='',watch_policy='normal'):
         marker=self.db.one("SELECT payload FROM events WHERE run_id=? AND kind='travel_intent' ORDER BY id DESC LIMIT 1",(run,))
-        if marker and json.loads(marker['payload'])['intent'] in {'explore','compare'}:watch_policy='observe_only'
+        if marker:
+            intent=json.loads(marker['payload'])['intent']
+            if intent in {'explore','compare'}:watch_policy='observe_only'
+            elif intent=='check_availability':watch_policy='normal'
         task=self.envelope(user,run,raw,role,watch_policy)
         if monitor and task.watch_policy=='observe_only':raise ValueError('Exploratory checks cannot create monitors')
         if monitor:
@@ -348,6 +373,11 @@ class Gateway:
                 if identity('dining',json.loads(draft['criteria'])).get('venue')==venue:
                     self.db.execute("UPDATE dining_watches SET status='cancelled',updated=? WHERE id=? AND status='needs_details'",(time.time(),draft['id']))
         await self.prepare_watches(task,response)
+        for result in leaves(response['results']):
+            result['watch_policy']=task.watch_policy
+            sub=self.store.one("SELECT request_id FROM subscriptions WHERE id=? AND state='active'",(result.get('query_id',''),))
+            delivered=sub and self.store.one("SELECT id FROM delivery WHERE id=? AND state='done'",('watch:'+sub['request_id'],))
+            result['watch_registered']=bool(delivered)
         self.db.event(run,'dining_lookup' if role=='dining' else 'travel_lookup',response)
         self.db.event(run,'availability_result',response)
         from .streaming import publish

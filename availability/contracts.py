@@ -182,7 +182,7 @@ def describe(result):
         if domain=='dining':details=f" for {c.get('party_size','')} in {c.get('location','')} on {c.get('date','')}"
         elif domain=='hotels':details=f" for {c.get('guests','')} guests, {c.get('check_in','')} to {c.get('check_out','')}"
         else:details=f" {c.get('cabin','')} from {c.get('origin','')} to {c.get('destination','')} on {c.get('departure_date','')}"
-        return label+' is currently unavailable'+details+'. I’ll let you know when an option opens up.'
+        return label+' is currently unavailable'+details+'.'+(' I’ll let you know when an option opens up.' if result.get('watch_registered') else '')
     options=result.get('options',[])
     if domain=='dining':return '; '.join(o['name']+': '+', '.join(o['times']) for o in options)
     if domain=='hotels':return '; '.join(o['name']+' — '+(str(o['stars'])+'-star, ' if o.get('stars') else '')+o['room_type']+', '+o['check_in']+' to '+o['check_out'] for o in options)

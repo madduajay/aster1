@@ -377,7 +377,7 @@ class Engine:
                 if not scope(db,user,run):return json.dumps({'status':'planning_gap','message':'Choose and save a sourced best_overall_fit date window first. Do not ask the user for dates or run partial hotel/flight checks.'})
             exploratory=travel_intent in {'explore','compare'}
             if research_required is not None and not (dining_required if role=='dining' else travel_required) and not (role=='travel' and travel_intent=='compare'):return json.dumps({'status':'blocked','message':'This request does not require that availability subagent.'})
-            if exploratory:watch_policy='observe_only'
+            watch_policy='observe_only' if exploratory else 'normal'
             if monitor and not monitoring_requested:return json.dumps({'status':'blocked','message':'Recurring monitoring requires an explicit user request.'})
             if exploratory and monitor:return json.dumps({'status':'blocked','message':'Exploratory comparisons cannot create monitors.'})
             if travel_intent=='compare':
@@ -611,6 +611,12 @@ class Engine:
                         if not db.one("SELECT id FROM events WHERE run_id=? AND kind='trip_requested' LIMIT 1",(run,)):
                             db.event(run,'trip_requested',{'criteria':{'start':decision.trip_start,'end':decision.trip_end,'location':decision.trip_destination,'party_size':decision.trip_party_size}})
                     db.event(run,'availability_continuation',{'roles':sorted(continuation)})
+                from availability.followup import accepted_travel_offer
+                offered=accepted_travel_offer(db,user,db.one('SELECT session_id FROM runs WHERE id=?',(run,))['session_id'],context.get('current_user_message') or {'id':0,'content':''})
+                if offered and not booking_required:
+                    travel_required=True
+                    travel_intent='check_availability'
+                    db.event(run,'travel_intent',{'intent':travel_intent})
                 if choose_dates:research_required=True
                 if research_required:db.event(run,'research_required',{'required':True})
                 if dining_required:db.event(run,'dining_required',{'required':True})
