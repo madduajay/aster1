@@ -44,6 +44,15 @@ def test_exploration_disclosure_keeps_dates_unselected_or_proposed():
     assert 'travel dates' not in result.lower()
 
 
+def test_discovery_omits_logistics_defaults_but_keeps_researched_dates():
+    draft={'assumptions':DEFAULTS}
+    assert planning_disclosure(draft,{},discovery=True)==''
+    result=planning_disclosure(draft,{}, {'start':'2027-02-01','end':'2027-02-07'},discovery=True)
+    assert 'Proposed travel dates' in result and 'Feb 01, 2027' in result
+    assert 'Planning defaults' not in result and 'economy' not in result
+    assert 'economy cabin' in planning_disclosure(draft,{})
+
+
 def test_confirmed_dates_override_stale_assumption_labels_without_active_trip():
     draft={'confirmed':{'start_date':{'value':'2027-02-01'},'end_date':{'value':'2027-02-07'}}}
     result=planning_disclosure(draft,{'departure_date':'2027-01-19','return_date':'2027-01-25'})
@@ -137,6 +146,28 @@ def test_draft_survives_restart_is_scoped_and_does_not_promote_assumptions(datab
     assert database.facts(user, inspect=True) == []
 
 
+def test_source_resolution_uses_unique_same_chat_user_quotes(database,users):
+    plans,user,sid,mid=seed(database,users,'full Dubai itinerary.')
+    patch=DraftUpdate(confirmed=[confirmed('destination','Dubai',-1,'Dubai')])
+    repaired=plans.resolve_sources(user,sid,patch)
+    assert repaired.confirmed[0].source_message_id==mid
+    assert patch.confirmed[0].source_message_id==-1
+    assert plans.update(user,sid,mid,repaired,[],TODAY)['confirmed']['destination']['value']=='Dubai'
+
+
+def test_source_resolution_does_not_accept_foreign_assistant_or_ambiguous_evidence(database,users):
+    plans,user,sid,mid=seed(database,users,'Show travel ideas.')
+    database.message(user,sid,'assistant','Dubai')
+    other=database.new_session(users[1]['id'])
+    foreign=database.message(users[1]['id'],other,'user','Dubai')
+    patch=DraftUpdate(confirmed=[confirmed('destination','Dubai',foreign,'Dubai')])
+    assert plans.resolve_sources(user,sid,patch).confirmed[0].source_message_id==foreign
+    with pytest.raises(ValueError):plans.update(user,sid,mid,plans.resolve_sources(user,sid,patch),[],TODAY)
+    database.message(user,sid,'user','Dubai')
+    database.message(user,sid,'user','Dubai later')
+    assert plans.resolve_sources(user,sid,patch).confirmed[0].source_message_id==foreign
+
+
 def test_draft_corrections_win_and_clear_stale_windows(database, users):
     plans, user, session, mid = seed(database, users, 'Portugal, two weeks.')
     windows = [{'start_date': '2090-05-01', 'end_date': '2090-05-14', 'label': 'best_overall_fit',
@@ -222,7 +253,9 @@ async def run_planning(database, users, intent, user_text, responses, **decision
 
 
 @pytest.mark.parametrize('itinerary',[False,True])
-async def test_undated_trip_researches_chooses_and_shares_dates_before_inventory(database,users,monkeypatch,itinerary):
+@pytest.mark.parametrize('bad_source_id',[False,True])
+@pytest.mark.parametrize('initial_intent',['check_availability','none','inferred_dates'])
+async def test_undated_trip_researches_chooses_and_shares_dates_before_inventory(database,users,monkeypatch,itinerary,bad_source_id,initial_intent):
     from availability.gateway import Gateway
     monkeypatch.setattr('personal_agent.agent.clock_context',lambda:{'date':TODAY.isoformat()})
     captured=[]
@@ -245,12 +278,14 @@ async def test_undated_trip_researches_chooses_and_shares_dates_before_inventory
     monkeypatch.setattr('availability.presentation.compose',compose)
     monkeypatch.setattr('availability.presentation.render',lambda plan:'A sourced itinerary.')
     replies=[call('web_search',{'query':'Portugal best sunny travel season','official_domains':['visitportugal.com']},'season'),
-        call('update_travel_plan',{'update':{'windows':[window]}},'dates'),
+        call('update_travel_plan',{'update':{'windows':[window],
+            'confirmed':[{'field':'origin','value':'Phoenix','source_message_id':-1,'evidence':'Phoenix'}] if bad_source_id else []}},'dates'),
         call('delegate_travel',{'queries':queries},'inventory')]
     if itinerary:replies += [call('web_search',{'query':'Lisbon sights','official_domains':['visitportugal.com']},'sights'),call('compose_trip',{'days':[]},'compose')]
     replies += [AIMessage(content='I chose May 1–7 for seasonal fit; you can change these proposed dates. No matching inventory was returned.')]
-    service,model,router,user,sid,run=await run_planning(database,users,'check_availability','Phoenix AZ',replies,
-        trip_destination='Portugal',travel_availability=True,trip_itinerary=itinerary)
+    flags={'trip_start':'2090-02-01','trip_end':'2090-02-07'} if initial_intent=='inferred_dates' else {}
+    service,model,router,user,sid,run=await run_planning(database,users,'check_availability' if initial_intent=='inferred_dates' else initial_intent,'Phoenix AZ',replies,
+        trip_destination='Portugal',travel_availability=True,trip_itinerary=itinerary,**flags)
     try:
         assert database.one('SELECT status FROM runs WHERE id=?',(run,))['status']=='completed'
         assert [c['function']['name'] for c in model.choices[:3]]==['web_search','update_travel_plan','delegate_travel']
@@ -260,10 +295,17 @@ async def test_undated_trip_researches_chooses_and_shares_dates_before_inventory
         assert flight.criteria['return_date']==hotel.criteria['check_out']=='2090-05-07'
         assert flight.criteria['cabin']=='economy'
         draft=TravelPlans(database).load(user,sid)
+        if bad_source_id:
+            assert draft['confirmed']['origin']['source_message_id']==database.one("SELECT id FROM messages WHERE session_id=? AND role='user'",(sid,))['id']
+            assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='travel_draft_error'",(run,))
         assert 'start_date' not in draft['confirmed'] and 'window_label' not in draft['selected']
         reply=database.rows("SELECT content FROM messages WHERE session_id=? AND role='assistant'",(sid,))[-1]['content']
         assert 'Proposed travel dates' in reply and 'May 01, 2090 → May 07, 2090' in reply
         assert 'Please provide departure date' not in reply
+        if not itinerary:
+            assert 'day-by-day itinerary could not be completed' not in reply
+            assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='itinerary_requested'",(run,))
+        else:assert database.one("SELECT id FROM events WHERE run_id=? AND kind='itinerary_requested'",(run,))
         assert sightseeing.await_count==int(itinerary)
         if itinerary:assert [c['function']['name'] for c in model.choices[:5]]==['web_search','update_travel_plan','delegate_travel','web_search','compose_trip']
     finally:await service.close()
@@ -283,17 +325,22 @@ def test_proposed_window_survives_restart_and_explicit_correction_clears_it(data
 
 
 @pytest.mark.parametrize('intent,text', [('explore', 'Somewhere warm with good food for two weeks. Just choose.'),
+                                       ('explore', 'I need to travel to a place that is warm with blue skies'),
                                        ('compare', 'I can take two weeks off; show options for Japan without exact dates.')])
 async def test_loose_requests_research_before_questions_without_availability(database, users, intent, text):
     replies = [call('web_search', {'query': text, 'official_domains': ['visitportugal.com']}, 'research'),
                call('update_travel_plan', {'update': {'destinations': [destination()]}}, 'save'),
-               AIMessage(content='My pick is [Portugal](https://visitportugal.com/plan). Assuming economy, midrange hotels, two travelers and one room. What airport would you leave from?')]
+               AIMessage(content='My pick is [Portugal](https://visitportugal.com/plan) for its spring sunshine; evenings can be cool. Which month would you like to travel?')]
     service, model, router, uid, sid, run = await run_planning(database, users, intent, text, replies,
         trip_itinerary=True, travel_availability=True, dining_availability=True)
     try:
         assert database.one('SELECT status FROM runs WHERE id=?', (run,))['status'] == 'completed'
         assert model.choices[0]['function']['name'] == 'web_search'
+        assert database.one("SELECT id FROM events WHERE run_id=? AND kind='travel_discovery_skill'",(run,))
+        answer=database.rows("SELECT content FROM messages WHERE session_id=? AND role='assistant'",(sid,))[-1]['content']
+        assert 'Planning defaults' not in answer and '7 days' not in answer
         assert not {'compose_trip', 'delegate_dining'} & set(model.offered)
+        assert 'generate_illustration' not in model.offered
         if intent == 'explore':assert 'delegate_travel' not in model.offered
         assert not database.one("SELECT id FROM events WHERE run_id=? AND kind IN ('trip_requested','availability_required','availability_pending')", (run,))
         draft = TravelPlans(database).load(uid, sid)
@@ -312,6 +359,22 @@ async def test_unrelated_turn_does_not_expose_update_tool_or_resume_draft(databa
         assert TravelPlans(database).load(uid, sid) is None
         assert database.rows("SELECT content FROM messages WHERE session_id=? AND role='assistant'", (sid,))[-1]['content']=='4'
         assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='availability_pending'", (run,))
+        assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='travel_discovery_skill'",(run,))
+    finally:await service.close()
+
+
+async def test_exhausted_date_grounding_reports_planning_failure_instead_of_dining_failure(database,users):
+    bad={'confirmed':[{'field':'origin','value':'invented','source_message_id':-1,'evidence':'invented'}]}
+    replies=[call('web_search',{'query':'Dubai January season','official_domains':['visitportugal.com']},'season')]
+    replies += [call('update_travel_plan',{'update':bad},'bad-'+str(i)) for i in range(3)]
+    replies += [AIMessage(content='I could not establish the travel dates.')]
+    service,model,router,user,sid,run=await run_planning(database,users,'check_availability','full Dubai itinerary.',replies,
+        trip_destination='Dubai',trip_itinerary=True,travel_availability=True,dining_availability=True)
+    try:
+        answer=database.rows("SELECT content FROM messages WHERE session_id=? AND role='assistant'",(sid,))[-1]['content']
+        assert 'travel-date window' in answer and 'flight, hotel, and dining availability checks have not run' in answer
+        assert "I couldn't check dining availability" not in answer
+        assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='availability_pending'",(run,))
     finally:await service.close()
 
 

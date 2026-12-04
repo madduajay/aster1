@@ -67,7 +67,7 @@ class Service:
 
     def browser_outcome(self,user,run,text):
         if self.db.one("SELECT name FROM sqlite_master WHERE type='table' AND name='browser_use_tasks'"):
-            task=self.db.one('SELECT status,result FROM browser_use_tasks WHERE user_id=? AND run_id=? ORDER BY created DESC LIMIT 1',(user,run))
+            task=self.db.one('SELECT id,status,result,inspect_only FROM browser_use_tasks WHERE user_id=? AND run_id=? ORDER BY created DESC LIMIT 1',(user,run))
             if task and task['result']:
                 result=json.loads(task['result'])
                 verification=result.get('verification',{})
@@ -75,6 +75,12 @@ class Service:
                 if result.get('status')!='verified':
                     if result.get('status') in {'unverified','blocked'} and self.db.one("SELECT id FROM events WHERE run_id=? AND kind='browser_research_fallback'",(run,)) and self.db.one("SELECT id FROM events WHERE run_id=? AND kind='research_evidence'",(run,)):
                         return text
+                    if task['inspect_only'] and result.get('status')=='unverified' and not self.db.one("SELECT id FROM browser_use_actions WHERE task_id=? AND category IN ('approval','mutation') LIMIT 1",(task['id'],)):
+                        reason=verification.get('reason') or 'The requested details were not retrieved.'
+                        gap='Website research is incomplete: '+reason
+                        # Keep grounded partial findings, but never turn an
+                        # uncertain submission into a research summary.
+                        return text+'\n\n'+gap if verification.get('evidence') and text.strip() else gap
                     return 'I couldn’t confirm that the website completed your request. Please check the current page before trying again.'
                 clean='\n'.join(line for line in text.splitlines() if not re.search(r'please confirm|would you like|shall i|before i|ready to|only after your approval',line,re.I))
                 return 'Verified browser result: '+verification.get('reason','The requested result was observed.')+'\n\n'+clean
@@ -545,14 +551,17 @@ class Service:
                 planning=self.db.one("SELECT payload FROM events WHERE run_id=? AND kind='travel_intent' ORDER BY id DESC LIMIT 1",(run,))
                 preserve=planning and json.loads(planning['payload'])['intent'] in {'explore','compare','prepare'}
                 buffer=(buffer+'\n\nChecked options:\n'+checked_options) if preserve else checked_options
-                if not plan and self.db.one("SELECT id FROM events WHERE run_id=? AND kind='trip_requested' LIMIT 1",(run,)) and not any(r['status']=='needs_input' for g in results for r in g['results']):buffer+='\n\nThe day-by-day itinerary could not be completed; the checked options are listed above.'
+                if not plan and self.db.one("SELECT id FROM events WHERE run_id=? AND kind='itinerary_requested' LIMIT 1",(run,)) and not any(r['status']=='needs_input' for g in results for r in g['results']):buffer+='\n\nThe day-by-day itinerary could not be completed; the checked options are listed above.'
                 from availability.intervals import label
                 intervals={r.get('interval_seconds',300) for r in results if r.get('status')=='monitoring'}
                 for interval in sorted(intervals):buffer+='\n\nI’ll check every '+label(interval)+' and post changes here.'
                 self.db.event(run,'token',buffer)
             elif self.unchecked_dining(run):
                 candidates=unverified_link_candidates(buffer)
-                buffer="I couldn't check dining availability. Any suggested restaurants are candidates; their table times have not been confirmed."
+                from availability.trips import scope
+                if self.db.one("SELECT id FROM events WHERE run_id=? AND kind='travel_dates_required'",(run,)) and not scope(self.db,user,run):
+                    buffer="I couldn't establish a researched travel-date window, so flight, hotel, and dining availability checks have not run. Any destination or sightseeing suggestions remain unverified for specific dates."
+                else:buffer="I couldn't check dining availability. Any suggested restaurants are candidates; their table times have not been confirmed."
                 if candidates:buffer+='\n\n'+vetted_text(candidates,[])
                 self.db.event(run,'token',buffer)
             elif self.unverified_research(run, sources):
@@ -591,7 +600,8 @@ class Service:
                 draft=TravelPlans(self.db).load(user,session) if intent else None
                 checked_dates=displayed_travel_window([json.loads(row['payload']) for row in structured])
                 disclosure=planning_disclosure(draft,assumptions,checked_dates or active_scope(self.db,user,run),
-                    context.get('combined_user_request',(context.get('current_user_message') or {}).get('content','')))
+                    context.get('combined_user_request',(context.get('current_user_message') or {}).get('content','')),
+                    discovery=bool(intent and json.loads(intent['payload'])['intent'] in {'explore','compare'} and not structured))
                 if disclosure:buffer=disclosure+'\n\n'+buffer
             mid = self.db.message(user, session, 'assistant', buffer)
             if illustrated:illustrations.attach(run,mid)

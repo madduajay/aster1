@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-02
+
+- Flight/hotel-only responses no longer append a day-by-day itinerary failure message. That message now requires an explicit itinerary-request marker, separate from the general trip context used for availability lookups.
+
+- Comparison answers now default to Markdown tables with aligned criteria, concise cells, source links and explicit evidence gaps. Website-research and travel-discovery skills follow the same format; explicit user format requests take precedence.
+
+- Restricted self-introductions to explicit identity/introduction requests in the current turn. Ordinary answers, browser summaries, greetings and resumed tasks now explicitly omit identity reminders and signatures, even after an earlier introduction.
+
+- Fixed itinerary follow-ups stalling on model-generated source IDs: unique exact user quotes can rebind draft references within the same visible chat; ambiguous, foreign and assistant evidence remain invalid. Date research also runs when itinerary flags disagree with a `none` label or the router invents unsourced dates. Date-window exhaustion now reports the planning failure rather than a misleading dining error. Validation: 134 focused tests passed, and an isolated real-model January/Dubai replay saved a sourced window, reached hotel delegation, and requested the missing departure city using fixture inventory responses.
+
+- Added the runtime `travel-discovery` skill for open-ended destination and seasonal comparisons. Explore/compare routing loads it on each model turn, including resumed planning, and records activation. It guides weather research, relevant context, comparable options, specific tradeoffs, and one useful follow-up without inventing departure location or travel convenience. Destination-only responses omit unused itinerary defaults; checked inventory and itinerary disclosures remain available.
+- Discovery validation: 177 planning, routing, website-skill, trip, and illustration regression tests passed. The isolated real-model warm-weather request completed in 17.6 seconds with sourced candidates and skill activation, without inventory calls or an irrelevant planning-defaults header. Discovery now hides illustration generation unless an image/story was requested, after live validation exposed an unsolicited illustration detour.
+
+- Added Aster's runtime `website-research` skill for reading item details from overview pages, including tabs and card selectors without URL hints. Fresh read-only requests now share the existing preview continuation loop; missing facts can trigger one bounded follow-up even without discovered links. Incomplete reads retain grounded partial findings and explain the specific evidence gap rather than using a transaction-completion error.
+- Validation: 274 focused tests passed (one optional browser test skipped). A real-model isolated browser fixture automatically activated the skill, followed three card buttons to their detail pages, and returned the requested fees and rewards with no web search in 43.8 seconds. This fixture does not establish compatibility with live Amex pages.
+
+- Browser research now routes necessary controls with uncertain effects to inline approval instead of stopping with an inspection-only rejection. This includes account/card selection controls that lack recognizable navigation metadata. Routine navigation remains automatic; approvals resume the same task and revalidate the target before dispatch. Private input remains a manual handoff, and duplicate-submission and target-validation checks remain in place.
+
 ## 2026-11-23
 
 - Date headings now distinguish user-supplied/accepted dates from agent-chosen windows. They use the dates in displayed flight/hotel checks rather than repeating earlier candidate ranges; multiple checked windows retain their own per-option dates without one misleading heading. Stale assumptions cannot relabel confirmed dates as proposed.

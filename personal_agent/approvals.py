@@ -10,6 +10,7 @@ def approval_text(approval):
     title=action.get('summary') or action.get('control') or 'Continue this browser action'
     if operation=='request_domain':title='Allow the browser to open another website'
     lines=['Approval needed',str(title)]
+    if action.get('approval_reason'):lines.append(str(action['approval_reason']))
     url=action.get('destination') or action.get('url')
     if url:
         try:host=urlsplit(url).hostname

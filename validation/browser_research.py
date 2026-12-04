@@ -29,6 +29,11 @@ CASES={
          'title':'API retry reference','open':'Open the API retry reference',
          'question':'Summarize retry behavior by operation, including retry count and delay for each operation.'}}
 
+CASES['card-controls']={**CASES['cards'],'fresh':True,
+ 'hub':'<title>Card benefits</title><main><h1>Benefits by card</h1><p>Select a card to read its benefits.</p>'+''.join(
+     '<button type="button" onclick="location.href=\'/cards/'+name+'\'">'+name.title()+' Card</button>' for name in CARDS)+'</main>',
+ 'question':'Open https://cards.fixture.test/benefits and summarize benefits by card, including the annual fee and rewards for each listed card. Read the individual details on this website.'}
+
 
 CATALOG={name:'<h1>'+name.title()+' model specifications</h1><p>'+('Reference background. '*350)+'</p><p>Warranty: '+str(i+1)+' years. Capacity: '+str((i+1)*20)+' GB.</p>' for i,name in enumerate(['alder','birch','cedar','dune','elm','fern'])}
 CASES['catalog']={'host':'catalog.fixture.test','hub_path':'/models','prefix':'/models/',
@@ -107,7 +112,7 @@ async def main(scenario):
        if case['prefix'] in state.get('url',''):seen.add(urlsplit(state['url']).path)
      searches=db.one('select searches from run_usage where run_id=?',(rid,))['searches']
      final=db.one("select content from messages where session_id=? and role='assistant' order by id desc limit 1",(sid,))['content']
-     report={'status':db.one('select status from runs where id=?',(rid,))['status'],'task_statuses':status,'operations':ops,'visited_detail_pages':sorted(seen),'searches':searches,'elapsed_seconds':round(time.monotonic()-started,1),'browser_model_calls':sum(t['model_calls'] for t in tasks),'direct_reads':ops.count('read_page'),'extraction_calls':ops.count('extract'),'answer':final}
+     report={'status':db.one('select status from runs where id=?',(rid,))['status'],'task_statuses':status,'operations':ops,'visited_detail_pages':sorted(seen),'searches':searches,'elapsed_seconds':round(time.monotonic()-started,1),'browser_model_calls':sum(t['model_calls'] for t in tasks),'direct_reads':ops.count('read_page'),'extraction_calls':ops.count('extract'),'skill_activated':bool(db.one("SELECT id FROM events WHERE run_id=? AND kind='browser_research_skill'",(rid,))),'answer':final}
      (production/('browser-linked-reading-'+scenario+'-acceptance.json')).write_text(json.dumps(report,indent=2))
      print(json.dumps(report),flush=True)
      assert report['status']=='completed' and status[-1]=='verified' and searches==0

@@ -74,7 +74,7 @@ def displayed_travel_window(results):
     return {'start':start,'end':end} if start and end else {'multiple_windows':True}
 
 
-def planning_disclosure(draft, assumptions, trip=None, text=''):
+def planning_disclosure(draft, assumptions, trip=None, text='', *, discovery=False):
     """Show the working dates and provisional inputs before the itinerary."""
     from availability.followup import cabins, party_counts, room_counts, star_ratings
     values=dict((draft or {}).get('assumptions',{}))
@@ -88,7 +88,7 @@ def planning_disclosure(draft, assumptions, trip=None, text=''):
     if trip_duration(text,default=None) is not None:values.pop('duration_days',None)
     if trip and trip.get('start') and trip.get('end'):values.pop('duration_days',None)
     labels={'duration_days':'days','cabin':'cabin','hotel_quality':'hotels','travelers':'travelers','rooms':'room' if values.get('rooms')==1 else 'rooms'}
-    defaults=[f'{values[key]} {label}' for key,label in labels.items() if key in values]
+    defaults=[] if discovery else [f'{values[key]} {label}' for key,label in labels.items() if key in values]
     lines=[]
     if defaults:lines.append('**Planning defaults (assumed):** '+', '.join(defaults)+'.')
     if (trip or {}).get('multiple_windows'):return '\n\n'.join(lines)
@@ -293,6 +293,17 @@ class TravelPlans:
         if not source or (evidence and evidence.casefold() not in source['content'].casefold()):
             raise ValueError('Use an exact quote from a visible user message in this chat.')
         return source
+
+    def resolve_sources(self,user,session,patch):
+        """Repair model-supplied IDs only from unique exact user quotes in this chat."""
+        self.db.owned_session(user,session)
+        messages=[m for m in self.db.visible_messages(user,session) if m['role']=='user']
+        def resolve(item):
+            if any(m['id']==item.source_message_id and item.evidence.casefold() in m['content'].casefold() for m in messages):return item
+            matches=[m for m in messages if item.evidence.casefold() in m['content'].casefold()]
+            return item.model_copy(update={'source_message_id':matches[0]['id']}) if len(matches)==1 else item
+        return patch.model_copy(update={'confirmed':[resolve(item) for item in patch.confirmed],
+            'selected':resolve(patch.selected) if patch.selected else None})
 
     def activate(self, user, session, mid, *, reset=False):
         self._source(user, session, mid)

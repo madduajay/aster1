@@ -128,12 +128,12 @@ def test_cancelled_browser_task_does_not_reappear_on_followup(boundary):
     assert browser_preview_run(db,user,sid) is None
 
 
-def test_policy_blocks_host_tools_private_fields_and_readonly_mutations():
+def test_policy_blocks_host_tools_and_private_fields_but_approves_readonly_mutations():
     assert classify_action('evaluate',{'code':'anything'},observed())[0]=='blocked'
     assert classify_action('write_file',{},observed())[0]=='blocked'
     private=observed();private['node'].update(tag='INPUT',type='password',sensitive=True)
     assert classify_action('input',{'text':'password'},private)[0]=='blocked'
-    assert classify_action('click',{},observed(),inspect_only=True)[0]=='blocked'
+    assert classify_action('click',{},observed(),inspect_only=True)[0]=='approval'
     assert classify_action('click',{},observed())[0]=='approval'
     assert classify_action('navigate',{'url':'https://example.com/cart/add'},observed())[0]=='approval'
 
@@ -236,6 +236,45 @@ async def test_approval_is_owned_and_consumed_once(boundary,users):
     assert manager.send.await_count==1
     assert manager.send.call_args.args[1]['category']=='approval'
     assert manager.db.one('SELECT status FROM browser_use_actions WHERE id=?',(row['id'],))['status']=='approved'
+
+
+@pytest.mark.parametrize('decision',['approve','reject'])
+async def test_readonly_account_selection_asks_for_approval_and_resumes(boundary,decision):
+    manager,user=boundary
+    manager.db.execute("UPDATE browser_use_tasks SET inspect_only=1,objective='Read remaining hotel credit' WHERE id='browser-task'")
+    state=observed('Platinum Card Total Balance Payment not required at this time')
+    state['url']='https://example.com/overview'
+    params={'index':7}
+    await manager.before('browser-task',{'seq':1,'operation':'click','params':params,'observed':state,
+        'fingerprint':action_binding('click',params,state)})
+    row=manager.db.one("SELECT * FROM browser_use_actions WHERE task_id='browser-task' AND seq=1")
+    assert row['category']=='approval' and row['status']=='proposed'
+    assert 'read-only' in json.loads(row['description'])['approval_reason']
+    assert manager.owned(user,'browser-run','browser-task')['status']=='approval'
+    manager.send.assert_not_awaited()  # No click until the user decides.
+    await manager.decide(user,'browser-run','browser-task',row['id'],decision)
+    assert manager.send.call_args.args[1]['decision']==('allow' if decision=='approve' else 'deny')
+    assert manager.owned(user,'browser-run','browser-task')['status']=='running'
+    await manager.decide(user,'browser-run','browser-task',row['id'],decision)
+    assert manager.send.await_count==1
+
+
+@pytest.mark.parametrize('operation,params,state',[
+    ('click',{},observed('Place order')),
+    ('click_selector',{'selector':'#account-card'},{**observed('Card ending 1234'),'url':'https://example.com/account/overview'}),
+    ('navigate',{'url':'https://example.com/order/submit'},observed()),
+    ('input',{'text':'Jane'},{**observed('First name'),'node':{'tag':'INPUT','type':'text','name':'First name'}}),
+    ('upload_file',{'path':'document.pdf'},observed('Upload')),
+    ('send_keys',{'keys':'Enter'},observed('Confirm booking')),
+])
+def test_inspection_uses_approval_for_uncertain_or_consequential_actions(operation,params,state):
+    assert classify_action(operation,params,state,inspect_only=True)[0]=='approval'
+
+
+def test_inspection_keeps_keyboard_validation_and_manual_secrets():
+    assert classify_action('send_keys',{'keys':'UNSUPPORTED'},observed(),inspect_only=True)[0]=='blocked'
+    private=observed('Password');private['node'].update(tag='INPUT',type='password',sensitive=True)
+    assert classify_action('input',{'text':'secret'},private,inspect_only=True)[0]=='blocked'
 
 
 async def test_rejection_and_duplicate_unknown_never_dispatch(boundary):

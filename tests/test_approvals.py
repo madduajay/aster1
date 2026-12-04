@@ -12,6 +12,12 @@ def test_approval_uses_readable_task_options_and_price():
     assert '"operation"' not in text and 'internal schema' not in text and '{' not in text
 
 
+def test_uncertain_navigation_approval_explains_why_it_paused():
+    text=approval_text({'action':{'summary':'Select Platinum card','operation':'click',
+        'approval_reason':'This control needs your approval because its effect could not be confirmed as read-only.'}})
+    assert 'Select Platinum card' in text and 'could not be confirmed as read-only' in text
+
+
 def test_existing_approval_history_hides_json_and_codes(client,database,users,credentials):
     authenticate(client,credentials)
     user=users[0]['id'];sid=database.new_session(user)

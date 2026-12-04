@@ -60,6 +60,7 @@ def policy_instructions(policy=None):
     return ('Browser policy: PoC. Complete routine browsing, searches, form navigation, ordinary field preparation, option selection and requested cart additions without conversational permission. '
         'Color/size/date/time selection, applying filters, opening sign-in UI and ordinary Next/Continue steps do not need individual approvals. Prefer necessary-only or reject-optional choices on cookie banners when available. '
         'Judge the actual target and form, not a risky-sounding word alone or an unrelated field elsewhere on the page. '
+        'If a control cannot be confidently classified as routine, propose the concrete action through application approval instead of stopping or asking a conversational permission question. This also applies during read-only research. '
         'Follow relevant observed public provider links/redirects; request_domain handles scope automatically. '
         'Ask only for genuinely missing information that blocks the current task. An empty field is not by itself a blocker. '
         'Final submissions/purchases/messages/destructive actions use the application approval flow; financial applications and transactions remain a direct user handoff. '
@@ -222,7 +223,8 @@ def classify_action(name,params,observed,inspect_only=False,policy=None):
     navigation = navigation_action(name, params, observed,profile.name)
     routine=profile.routine_controls and routine_preparation(name,params,observed,inspect_only)
     search=search_action(name,params,observed)
-    if inspect_only and not navigation and not routine and not (search and profile.routine_controls):return 'blocked','This recovery task is inspection only.'
+    if inspect_only and not navigation and not routine and not (search and profile.routine_controls) and name not in {'request_domain','send_keys'}:
+        return 'approval','This control needs your approval because its effect could not be confirmed as read-only.'
     if navigation:return 'read',''
     if routine or search:return 'preparation',''
     if name=='input' and (node.get('sensitive') or PRIVATE.search(params.get('text',''))):
@@ -231,7 +233,6 @@ def classify_action(name,params,observed,inspect_only=False,policy=None):
     if name=='navigate':
         destination=action_url(params.get('url',''))
         if URL_MUTATION.search(destination):
-            if inspect_only:return 'blocked','Inspection cannot navigate to a transaction URL.'
             return 'approval',''
         # Viewing an application, cart or checkout page does not submit it.
         return 'read',''

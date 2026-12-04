@@ -167,8 +167,10 @@ class BrowserTasks:
                 'The bracketed positions returned by find_elements are NOT clickable indices. Never use them as action indices. '
                 'Authoritative current clock: '+json.dumps(clock_context())+'.')
             if inspect_only:
-                if profile.routine_controls:instructions+=' This task is read-only website research. Navigate links, open menus/tabs, apply filters, choose view options, and type public search queries as needed without asking permission. These viewing controls are allowed. Do not add items to a cart, change account data, upload files, send messages, purchase, book, delete, or submit non-search forms.'
-                else:instructions+=' This task is INSPECTION ONLY. Do not click controls, type, upload, or submit anything.'
+                from .website_research import skill_instructions
+                instructions+='\n'+skill_instructions()
+                if profile.routine_controls:instructions+=' This task is read-only website research. Navigate links, select accounts/cards to view their details, open menus/tabs, apply filters, choose view options, and type public search queries as needed without asking permission. If a needed control has uncertain effects, attempt the intended action so the application can present it for approval; do not abandon the task. Do not perform unrelated actions. Cart additions, account changes, uploads, messages, purchases, bookings, deletions and non-search submissions require application approval in this mode.'
+                else:instructions+=' This task starts in inspection mode. Read and follow proven navigation. For other necessary controls, propose the concrete action through application approval instead of stopping.'
             if native_entry_used:instructions+=' Chrome already opened the provider entry page natively before automation attached. Inspect the current page first and continue from it; do not repeat homepage or login navigation merely to start the task.'
             preview=self.db.one("SELECT payload FROM events WHERE run_id=? AND kind='browser_context' ORDER BY id DESC LIMIT 1",(run,))
             if preview:
@@ -306,6 +308,7 @@ class BrowserTasks:
             'selected_options':observed.get('selections',[]),'displayed_prices':observed.get('prices',[]),
             'verification':'The resulting page will be inspected independently against the task after the action.'}
         if name=='send_keys':description['summary']='Press '+params.get('keys','key')+' in '+(node.get('name') or 'the focused control')
+        if category=='approval' and reason:description['approval_reason']=reason
         if category=='blocked':description['blocked_reason']=reason
         if name=='request_domain':description['destination']=audit_url(params.get('url',''))
         automatic_scope=category=='scope' and browser_policy().follow_providers
@@ -518,6 +521,7 @@ class BrowserTasks:
         status='rejected' if rejected else 'verified' if check['success'] else 'unknown' if unknown else 'blocked' if blocked else 'unverified'
         if status!='unverified' or consequences or event.get('recovery_exhausted'):followup_links=[]
         return {'browser_engine':'browser-use','task_id':tid,'status':status,'verification':check,
+            'research_continuation_allowed':bool(task['inspect_only'] and not consequences and not event.get('recovery_exhausted')),
             'observed_pages':[{k:p[k] for k in ('url','title')} for p in pages],
             'browser_followup':{'links':followup_links,'missing_information':missing},
             'diagnostics':load_diagnostics(self.db,w.user,task=tid),
