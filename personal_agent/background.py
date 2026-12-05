@@ -43,6 +43,8 @@ class Background:
         try:
             if job['kind']=='dining_start':
                 await self.service.dining.dispatch(job);return
+            if getattr(getattr(self.service,'dreaming',None),'running',False):
+                self.finish(job,config.MEMORY_CONSOLIDATION_INTERVAL);return
             user=job['user_id'];lock=self.service.user_lock(user)
             last=self.db.one('SELECT MAX(m.created) AS created FROM messages m JOIN sessions s ON s.id=m.session_id WHERE s.user_id=?',(user,))['created'] or 0
             if lock.locked() or self.db.one("SELECT id FROM runs WHERE user_id=? AND status IN ('running','resuming')",(user,)) or self.clock()-last<config.MEMORY_IDLE_SECONDS:

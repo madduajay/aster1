@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-04
+
+- Expanded L3 beyond a durable-fact sentence: D2 now synthesizes structured explicit facts and labeled cross-chat request patterns from diverse L1 evidence and L2 context. Each insight has independent grounding, source citations, confidence and dates; observations require three messages across two chats and expire after 90 days. Forgetting and corrections invalidate dependent profiles.
+- Added insight cards to Memory Explorer and `--profiles-only` regeneration. Profile citations are derived from the insights. Failed profile-only jobs now retry and cannot be reported complete merely because graph reviews are already finished.
+
+- Fixed silent empty dreaming completion: source-by-source D1 reviews and note-by-note D2 graph decisions now gate completion, with independently validated skip reasons and mandatory profile disposition. Legacy watermarks no longer hide unreviewed evidence. Added a backed-up, resumable historical backfill that preserves user/context/forget exclusions, plus visible review metrics in Memory Explorer.
+- Promoted Global Ontology to a highlighted owner control in the top navigation.
+- Made the active memory owner explicit with a prominent username, full user ID and copy action. Owner selectors also show ID prefixes; ontology is labeled as a global schema. Verified identity updates on user switches and remains visible on mobile.
+- Added the separate `/memory` Memory Explorer with polished desktop/mobile layouts, searchable L0/L1 records, L3 profiles and an interactive L2 knowledge graph with labeled arrows, drag, zoom/pan and evidence details.
+- Added separate owner access for all-user selection and the global ontology graph, properties, schema versions and evolution proposals. Normal users remain restricted to their own L0–L3. Inspection performs no model calls or memory writes; owner access does not grant chat/account permissions.
+
+## 2026-12-03
+
+- Added the Aster `itinerary-recovery` runtime skill for day-by-day trips and retry follow-ups. Fixed repeated Day 1 composition, missing sightseeing research on known-date retries, and redundant post-completion tools. Stalled prefixes use stored structured evidence through the full itinerary validator; missing categories are explicit, travel tool summaries are bounded, and planning-limit replies retain checked options and validated days.
+- Added SQLite L0–L3 shared memory, separate per-agent checkpoints, L1 semantic retrieval, a user-scoped knowledge graph, and versioned global ontology.
+- Implemented D1/D2 as restricted DeepAgents with independently grounded proposals, source lineage, stale-write protection, and Temporal idle/daily scheduling. D2 can apply validated additive ontology evolution.
+- Connected Aster, Dining and Travel to scoped retrieval and candidate-note tools. Existing facts and commands remain; corrections and forgetting invalidate dependent derived memories. Added inspection and scheduling controls.
+- Validation: 933 regression tests passed (47 optional skips), 24 final memory/API checks passed, and real-model and Temporal acceptance passed. Migrated and restarted the local runtime after a consistent database backup; existing records were preserved and both automatic dreaming stages completed.
+
+
 ## 2026-12-02
 
 - Flight/hotel-only responses no longer append a day-by-day itinerary failure message. That message now requires an explicit itinerary-request marker, separate from the general trip context used for availability lookups.

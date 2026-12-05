@@ -146,6 +146,8 @@ class Database:
             db.execute("""CREATE TRIGGER IF NOT EXISTS facts_au AFTER UPDATE OF text ON facts BEGIN
                 INSERT INTO facts_fts(facts_fts,rowid,text) VALUES('delete',old.id,old.text);
                 INSERT INTO facts_fts(rowid,text) VALUES(new.id,new.text); END""")
+        from .layered_memory import MemoryStore
+        MemoryStore.migrate(self)
 
     @contextmanager
     def connect(self):
@@ -259,6 +261,9 @@ class Database:
     def _invalidate(self, db, user, facts):
         """Remove only dependent context; retain unrelated messages and sessions."""
         db.execute('DELETE FROM memory_profiles WHERE user_id=?',(user,))
+        db.execute('DELETE FROM memory_l3 WHERE user_id=?',(user,))
+        for fact in facts:
+            db.execute('DELETE FROM memory_l1 WHERE user_id=? AND source_fact=?',(user,fact['id']))
         affected = set()
         for fact in facts:
             ids = [fact['source_message']]
@@ -345,5 +350,10 @@ class Database:
                     raise LookupError("Memory not found")
                 facts = db.execute('SELECT * FROM facts WHERE user_id=? AND memory_key=?', (user, row['memory_key'])).fetchall()
             self._invalidate(db, user, facts)
+            if fact_id=='all':
+                for note in db.execute('SELECT source_message FROM memory_l1 WHERE user_id=?',(user,)).fetchall():
+                    db.execute("INSERT OR IGNORE INTO context_exclusions VALUES(?,'All memory withdrawn')",(note['source_message'],))
+                db.execute('DELETE FROM memory_l1 WHERE user_id=?',(user,))
+                db.execute('UPDATE users SET memory_opt_in_after=COALESCE((SELECT MAX(m.id) FROM messages m JOIN sessions s ON s.id=m.session_id WHERE s.user_id=?),0) WHERE id=?',(user,user))
             for fact in facts:
                 db.execute('DELETE FROM facts WHERE id=?', (fact['id'],))

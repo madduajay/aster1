@@ -66,6 +66,39 @@ def test_invalid_or_out_of_order_days_never_publish(database,users,tmp_path):
     assert plan['status']=='in_progress' and '**Budget' not in render(plan)
 
 
+def test_repeated_prefix_requests_research_without_publishing_duplicate_progress(database,users,tmp_path):
+    user,run,days=setup(database,users,tmp_path)
+    assert compose(database,None,user,run,days[:1],complete=False)['status']=='in_progress'
+    again=compose(database,None,user,run,days[:1],complete=False)
+    assert again['status']=='needs_research'
+    assert len(database.rows("SELECT id FROM events WHERE run_id=? AND kind='trip_plan_progress'",(run,)))==1
+
+
+def test_repeated_prefix_finishes_from_checked_structured_evidence(database,users,tmp_path):
+    user,run,days=setup(database,users,tmp_path)
+    # Date 2 arrives at 17:00, so the independently sourced evening slot is sufficient.
+    database.event(run,'research_evidence',{'answer':'Dubai Museum','sources':[{'url':'https://example.com/dubai','title':'Dubai Museum'}],
+        'attractions':[{'name':'Dubai Museum','source_url':'https://example.com/dubai','period':'evening','evidence_quote':'Dubai Museum'}]})
+    assert compose(database,None,user,run,days[:1],complete=False)['status']=='in_progress'
+    again=compose(database,None,user,run,days[:1],complete=False)
+    # Skeleton repair cannot bypass a missing meal selection.
+    assert again['status']=='needs_plan' and again['dining_choices']
+    group=json.loads(database.one("SELECT payload FROM events WHERE kind='availability_result'")['payload'])
+    dining=next(r for r in group['results'] if r['domain']=='dining')
+    dining['criteria']['meal']='dinner'
+    database.event(run,'availability_result',{'results':[dining]})
+    # Add any missing travel-day meal checks without inventing a venue.
+    result=compose(database,None,user,run,days[:1],complete=False)
+    if result['status']=='needs_checks':
+        for missing in result.get('meals',[]):
+            database.event(run,'availability_result',{'results':[{**dining,'query_id':'meal-'+missing['date']+'-'+missing['meal'],'criteria':{**dining['criteria'],**missing}}]})
+        result=compose(database,None,user,run,days[:1],complete=False)
+    assert result['status']=='completed'
+    plan=json.loads(database.one("SELECT payload FROM events WHERE run_id=? AND kind='trip_plan'",(run,))['payload'])
+    assert [d['date'] for d in plan['days']]==[d['date'] for d in days]
+    assert plan['days'][1]['activities'][0]['name']=='Dubai Museum'
+
+
 def test_streaming_is_scoped_to_owned_itinerary(database,users,tmp_path):
     user,run,days=setup(database,users,tmp_path)
     publish(database,users[1]['id'],run)

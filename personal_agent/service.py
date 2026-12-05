@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from langgraph.types import Command
 
 from .agent import text_content
+from . import config
 from .memory import Memory, TEMPORARY, fact_context, safe_fact
 from .sources import evidence_sources, vetted_text, unverified_link_candidates
 from .clock import clock_context
@@ -31,6 +32,10 @@ class Service:
     def __init__(self, db, engine):
         self.db, self.engine = db, engine
         self.memory = Memory(db, engine.model)
+        from .dreaming_agents import MemoryService
+        from .memory_temporal import MemoryTemporal
+        self.layered_memory=MemoryService(db,engine.model,getattr(engine,'client',None))
+        self.dreaming=MemoryTemporal(self)
         self.tasks = {}
         self.graphs = {}
         self.user_locks = {}
@@ -246,11 +251,28 @@ class Service:
     def command(self, user, session, mid, text):
         parts = text.split(maxsplit=2)
         name = parts[0]
+        if text.strip()=='/memory layers':
+            state=self.layered_memory.store.inspect(user);counts=state['counts']
+            return ('Memory: '+str(counts['l0'])+' captured experiences, '+str(counts['l1'])+' extracted notes, '
+                +str(counts['l2_entities'])+' graph entities and '+str(counts['l2_edges'])+' relationships. '
+                +('A curated profile is available.' if counts['l3'] else 'No curated profile yet.')
+                +' Ontology version: '+str(state['ontology_version'])+'.'
+                +(' Last dreaming run: '+state['runs'][0]['stage']+' '+state['runs'][0]['state']+'.' if state['runs'] else ' No dreaming runs yet.'))
+        if text.strip() in {'/memory dreaming on','/memory dreaming off'}:
+            enabled=int(text.strip().endswith(' on'))
+            self.db.execute('INSERT INTO memory_user_settings(user_id,enabled,timezone) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled',(user,enabled,config.TIMEZONE))
+            return 'Background dreaming '+('enabled.' if enabled else 'disabled.')
         if text.strip()=='/memory profile':
+            self.layered_memory.store.reconcile(user)
+            curated=self.db.one('SELECT summary FROM memory_l3 WHERE user_id=?',(user,))
+            if curated:return curated['summary']
             profile=self.background.snapshot(user)['profile']
             return profile['summary'] if profile else 'No current consolidated profile yet. Use /memory consolidate to queue an idle review.'
         if text.strip()=='/memory consolidate':
             self.background.queue_memory(user)
+            if self.dreaming.running:
+                now=time.time()
+                self.db.execute("INSERT OR IGNORE INTO background_jobs(id,kind,user_id,payload,next_at,updated) VALUES(?,'memory_manual_d2',?,'{}',?,?)",('manual-dream:'+user+':'+str(mid),user,now,now))
             return 'Memory review queued. It runs when you are idle and checks existing facts against their original user evidence.'
         if name=='/watches':
             watches=self.background.snapshot(user)['watches']
@@ -469,6 +491,9 @@ class Service:
             context['long_term_facts'] = [fact_context(f) for f in facts]
             dependencies = sorted(set(context.pop('memory_dependencies') + [f['id'] for f in facts]))
             context=prepare_context(self.db,user,run,context)
+            if config.MEMORY_LAYERED_RETRIEVAL:
+                context['shared_memory']=await self.layered_memory.retrieve(user,latest+' '+topic,session)
+                dependencies=sorted(set(dependencies+[n['source_fact'] for n in context['shared_memory']['notes'] if n['source_fact']]))
             graph = self.graphs.get(run) or self.engine.graph(user, run, context, max_calls, max_searches)
             self.graphs[run] = graph
             cfg = {"configurable": {"thread_id": f"{user}:{session}:{run}"}, "recursion_limit": 110}
@@ -604,6 +629,10 @@ class Service:
                     discovery=bool(intent and json.loads(intent['payload'])['intent'] in {'explore','compare'} and not structured))
                 if disclosure:buffer=disclosure+'\n\n'+buffer
             mid = self.db.message(user, session, 'assistant', buffer)
+            note_ids=set(context.get('shared_memory',{}).get('dependency_note_ids',[]))
+            for retrieved in self.db.rows("SELECT payload FROM events WHERE run_id=? AND kind='memory_retrieved'",(run,)):
+                note_ids.update(json.loads(retrieved['payload']).get('note_ids',[]))
+            self.layered_memory.store.record_response(user,mid,note_ids)
             if illustrated:illustrations.attach(run,mid)
             self.db.record_dependencies(user, session, mid, dependencies)
             self.db.event(run, 'answer', buffer)
@@ -624,6 +653,13 @@ class Service:
             if type(exc) is RuntimeError and str(exc) in limits:self.db.event(run,'planner_limit',{'reason':limits[str(exc)]})
             buffer = vetted_text(buffer, evidence_sources(self.db, run))
             body="I couldn’t complete this request. Your conversation is saved. Please try again."
+            if type(exc) is RuntimeError and str(exc) in limits and self.db.one("SELECT id FROM events WHERE run_id=? AND kind='itinerary_requested'",(run,)):
+                from availability.presentation import availability_text,render,run_results
+                partial=self.db.one("SELECT payload FROM events WHERE run_id=? AND kind='trip_plan_progress' ORDER BY id DESC LIMIT 1",(run,))
+                results=run_results(self.db,run)
+                if partial or results:
+                    checked=render(json.loads(partial['payload'])) if partial else availability_text(results,trip=True)
+                    body='The day-by-day itinerary is incomplete. Here are the checked options'+(' and validated days' if partial else '')+':\n\n'+vetted_text(checked,evidence_sources(self.db,run))
             if self.db.one("SELECT name FROM sqlite_master WHERE name='browser_use_tasks'") and self.db.one("SELECT id FROM browser_use_tasks WHERE run_id=? LIMIT 1",(run,)):
                 body="I couldn’t complete this request. Your conversation is saved. Check the website’s current state before trying again."
             mid = self.db.message(user, session, 'assistant', body)
@@ -712,6 +748,7 @@ class Service:
 
     async def close(self):
         await self.background.stop()
+        await self.dreaming.close()
         await self.availability.close()
         await self.dining.close()
         tasks = list(self.tasks.values())

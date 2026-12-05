@@ -121,7 +121,10 @@ def compose(db,gateway,user,run,days,hotel_name='',flight_carrier='',dining_esti
     records=checked(all_results)
     hotel=[r for r in records if r['domain']=='hotels' and r.get('available')]
     flights=[r for r in records if r['domain']=='flights' and r.get('available')]
-    if not hotel or not flights:return {'status':'needs_checks','category':'travel','message':'Complete hotel and flight availability before composing the trip.'}
+    if not hotel or not flights:
+        missing=([ 'hotels' ] if not hotel else [])+([ 'flights' ] if not flights else [])
+        return {'status':'needs_checks','category':'travel','missing_domains':missing,
+                'message':'Check the missing categories: '+', '.join(missing)+'. Preserve the completed checks.'}
     selected=next((r for r in flights if not flight_carrier or any(canonical(o['carrier'])==canonical(flight_carrier) for o in r['options'])),flights[0])
     arrival=selected['options'][0].get('arrival','');returning=selected['options'][0].get('return_departure','')
     start=min(r['criteria'].get('check_in',r['criteria'].get('departure_date','9999')) for r in hotel+flights)
@@ -144,6 +147,19 @@ def compose(db,gateway,user,run,days,hotel_name='',flight_carrier='',dining_esti
         for evidence in group.get('research',[]):
             for source in evidence.get('sources',[]):
                 key=canonical_url(source['url']);actual_urls[key]=source['url'];by_url.setdefault(key,[]).append(evidence.get('answer','')+' '+source['title'])
+    previous=db.one("SELECT payload FROM events WHERE run_id=? AND kind='trip_plan_progress' ORDER BY id DESC LIMIT 1",(run,))
+    previous=json.loads(previous['payload']) if previous else None
+    if not complete and previous and len(days)<=len(previous['days']):
+        # Structured evidence already supplies activities and checked meals.
+        # Finish the remaining date skeleton through the same full validator
+        # rather than accepting an unchanged prefix indefinitely.
+        if not entities:
+            return {'status':'needs_research','message':'The itinerary has not advanced. Research destination activities before extending it.',
+                    'dates':expected[len(previous['days']):]}
+        supplied={d['date']:d for d in days}
+        days=[supplied.get(d,{'date':d,'dining':[],'activities':[]}) for d in expected]
+        complete=True
+        db.event(run,'trip_progress_repair',{'previous_days':len(previous['days']),'target_days':len(expected)})
     inventory_names={canonical(o.get('name') or o.get('carrier')) for r in records for o in r.get('options',[])}
     from .activities import concrete
     entities={k:e for k,e in entities.items() if concrete(e['name']) and k not in inventory_names}

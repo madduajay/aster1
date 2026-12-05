@@ -35,6 +35,70 @@ class StrictToolModel(ScriptedModel):
         return super().bind_tools(tools,**kwargs)
 
 
+async def test_retry_researches_missing_attractions_and_loads_recovery_skill(database,users,monkeypatch,tmp_path):
+    from test_trip_streaming import setup
+    from availability.presentation import compose
+    user,run,days=setup(database,users,tmp_path)
+    assert compose(database,None,user,run,days[:1],complete=False)['status']=='in_progress'
+    sid=database.one('SELECT session_id FROM runs WHERE id=?',(run,))['session_id']
+    mid=database.message(user,sid,'user','ok try again')
+    # There is no travel_dates_required marker on a retry with known dates.
+    model=StrictToolModel(responses=[call('web_search',{'query':'Dubai activities','official_domains':[]},'sights'),
+        call('compose_trip',{'days':days},'compose'),AIMessage(content='Ready.')])
+    route=AsyncMock(return_value=ResearchDecision(requires_research=False,trip_itinerary=True))
+    router=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(ainvoke=route))
+    engine=Engine(database,StubBrowsers(),InMemorySaver(),'sk-test',model=model,research_model=router)
+    engine.availability=None
+    async def sights(*args,**kwargs):
+        return {'answer':'Dubai Museum','sources':[],'attractions':[{'name':'Dubai Museum','source_url':'https://example.com/dubai','period':'evening'}]}
+    monkeypatch.setattr('availability.activities.search',sights)
+    try:
+        graph=engine.graph(user,run,{'session_id':sid,'current_user_message':{'id':mid,'content':'ok try again'}})
+        await graph.ainvoke({'messages':[HumanMessage(content='Resume the known trip.')]},{'configurable':{'thread_id':run},'recursion_limit':16})
+        assert model.choices[0]=={'type':'function','function':{'name':'web_search'}}
+        assert database.one("SELECT id FROM events WHERE run_id=? AND kind='itinerary_recovery_skill'",(run,))
+        assert any('Itinerary recovery' in str(m.content) for m in model.seen[0])
+        assert database.one("SELECT id FROM events WHERE run_id=? AND kind='trip_plan'",(run,))
+    finally:await engine.client.close()
+
+
+async def test_planning_limit_preserves_checked_options_and_days(database,users,tmp_path):
+    from test_trip_streaming import setup
+    from availability.presentation import compose
+    from conftest import SummaryModel
+    from personal_agent.memory import Memory
+    user,run,days=setup(database,users,tmp_path)
+    assert compose(database,None,user,run,days[:1],complete=False)['status']=='in_progress'
+    database.event(run,'itinerary_requested',{})
+    sid=database.one('SELECT session_id FROM runs WHERE id=?',(run,))['session_id']
+    engine=Engine(database,StubBrowsers(),InMemorySaver(),'sk-test',model=ScriptedModel(responses=[AIMessage(content='Unused')]))
+    service=Service(database,engine);service.memory=Memory(database,SummaryModel())
+    try:
+        await service.execute(user,sid,run,max_calls=0)
+        answer=database.one("SELECT content FROM messages WHERE session_id=? AND role='assistant' ORDER BY id DESC LIMIT 1",(sid,))['content']
+        assert 'incomplete' in answer and 'Hotel Alpha' in answer and 'British Airways' in answer and 'Day 1' in answer
+        assert 'Please try again' not in answer
+    finally:await service.close();await engine.client.close()
+
+
+async def test_exhausted_attraction_search_stops_instead_of_repeating_web_tool(database,users,tmp_path):
+    from test_trip_streaming import setup
+    user,run,days=setup(database,users,tmp_path)
+    sid=database.one('SELECT session_id FROM runs WHERE id=?',(run,))['session_id']
+    mid=database.message(user,sid,'user','finish the day-by-day itinerary')
+    database.event(run,'trip_gap',{'status':'needs_research','message':'Evening activities still need evidence.'})
+    model=StrictToolModel(responses=[AIMessage(content='The checked options are available, but evening activity evidence is missing.')])
+    router=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(ainvoke=AsyncMock(return_value=ResearchDecision(requires_research=False,trip_itinerary=True))))
+    engine=Engine(database,StubBrowsers(),InMemorySaver(),'sk-test',model=model,research_model=router)
+    database.execute('INSERT INTO run_usage(run_id,searches) VALUES(?,3)',(run,))
+    try:
+        graph=engine.graph(user,run,{'session_id':sid,'current_user_message':{'id':mid,'content':'finish the day-by-day itinerary'}})
+        await graph.ainvoke({'messages':[HumanMessage(content='Continue the known itinerary.')]},{'configurable':{'thread_id':run}})
+        assert len(model.seen)==1 and model.offered==[]
+        assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='planner_limit'",(run,))
+    finally:await engine.client.close()
+
+
 def call(name,args,ident):
     return AIMessage(content='',tool_calls=[{'name':name,'args':args,'id':ident,'type':'tool_call'}])
 

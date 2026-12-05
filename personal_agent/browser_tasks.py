@@ -520,7 +520,7 @@ class BrowserTasks:
             check={'success':False,'reason':'Recovery stopped after '+str(len(attempts))+' attempts. Last issue: '+(attempts[-1]['phase'] if attempts else 'no progress')+'. The requested outcome has not been confirmed.','evidence':check['evidence']}
         status='rejected' if rejected else 'verified' if check['success'] else 'unknown' if unknown else 'blocked' if blocked else 'unverified'
         if status!='unverified' or consequences or event.get('recovery_exhausted'):followup_links=[]
-        return {'browser_engine':'browser-use','task_id':tid,'status':status,'verification':check,
+        result={'browser_engine':'browser-use','task_id':tid,'status':status,'verification':check,
             'research_continuation_allowed':bool(task['inspect_only'] and not consequences and not event.get('recovery_exhausted')),
             'observed_pages':[{k:p[k] for k in ('url','title')} for p in pages],
             'browser_followup':{'links':followup_links,'missing_information':missing},
@@ -531,6 +531,9 @@ class BrowserTasks:
             'actions':[{'operation':a['operation'],'control':json.loads(a['description']).get('control',a['operation']),
                 'status':'verified' if check['success'] and a['status']=='executed' else a['status']} for a in actions],
             'instruction':'Report the independent verification status. The agent report alone is not proof. For read/research summaries, write the final answer from observed_text and verification evidence; omit any agent_report claims unsupported by that content. If unverified, inspect; never retry a possibly completed submission. A rejected action must stop.'}
+        self.db.event(w.run,'browser_result',{'task_id':tid,'status':status,'user_approved_action':any(a['decision']=='approve' for a in consequences),
+            'task_goal':task['objective'][:1000] if consequences and check['success'] else None})
+        return result
 
     async def delegate(self,user,run,call_id,task,domains,inspect_only=False):
         tid=await self.start(user,run,call_id,task,domains,inspect_only)

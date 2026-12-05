@@ -22,6 +22,8 @@ Dining and travel use the independent services described in [Dining and Travel S
 | `dining.py` / `dining_workflow.py` | Compatibility worker and activities for previously started dining workflows |
 | `dining_company/` | Independent Company MCP server, its own inventory database and durable event outbox |
 | `dining_stack.py` | Lifecycle for three Company services, two subagents and persistent local Temporal |
+| `layered_memory.py` / `memory_schema.sql` | Shared per-user SQLite L0–L3, retrieval, lineage and versioned ontology |
+| `dreaming_agents.py` / `memory_temporal.py` / `memory_workflows.py` | D1/D2 DeepAgents, scoped proposal tools and durable idle/daily scheduling |
 | `memory_profile.py` | Evidence-based idle consolidation, independent grounding check and version-checked derived profiles |
 | `attachments.py` | Owned file metadata and bounded image input for model calls |
 | `illustrations.py` | Main-agent image generation/editing, independent visual verification, bounded correction and private scene/image storage |
@@ -34,6 +36,8 @@ Dining and travel use the independent services described in [Dining and Travel S
 | `sources.py` | Source policy, domain constraints, provenance labels and safe link handling |
 | `static/` | Chat rendering, composer attachments, streaming and takeover UI |
 | `tunnel.py` | Optional ngrok lifecycle; public tunnel settings were not changed in maintenance |
+
+The current layered memory flow is documented in [SQLite memory and dreaming agents](memory-architecture.md). The idle-memory path below is retained as a fallback when the new dreaming worker is disabled.
 
 ## Retained dining workflow compatibility
 

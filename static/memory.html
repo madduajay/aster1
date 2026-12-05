@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory Explorer · Aster</title><link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/memory.css?v=profile-synthesis-1"><script src="/static/memory.js?v=profile-synthesis-1" defer></script></head>
+<body>
+<header class="topbar"><a href="/" class="brand"><span class="spark">✦</span> Aster <span class="product">Memory Explorer</span></a><div class="top-actions"><span id="access-badge" class="badge">Private workspace</span><button id="ontology-tab" class="ontology-primary" hidden>◇ Global Ontology</button><button id="owner-open" class="quiet">Owner access</button><a href="/" class="quiet">Back to chat ↗</a></div></header>
+<main>
+<section class="intro"><div><p class="eyebrow">THE CONTEXT BEHIND YOUR AGENT</p><h1>A clearer view of memory.</h1><p class="subhead">Explore experiences, extracted knowledge, relationships, and the understanding that connects them.</p></div><div class="user-control"><label for="user-select">Memory owner</label><select id="user-select" disabled><option>Sign in to view memory</option></select><span id="snapshot">No snapshot loaded</span></div></section>
+<div id="notice" role="status" hidden></div>
+<section id="signed-out" class="panel login-panel" hidden><h2>Your memory stays yours.</h2><p>Sign in to Aster to explore your personal memory, or unlock owner access to inspect all users and the ontology.</p><a href="/" class="primary link-button">Sign in to Aster</a></section>
+<section id="workspace" hidden>
+<div class="memory-identity" aria-live="polite"><div class="identity-body"><p class="eyebrow">CURRENT VIEW</p><h2 id="identity-title">Loading memory owner…</h2><div class="identity-id"><span id="identity-label">User ID</span><code id="identity-value">—</code></div></div><button id="copy-user-id" class="secondary" disabled>Copy user ID</button></div>
+<nav class="layer-cards" aria-label="Memory layers">
+<button class="layer-card selected" data-layer="l0"><span class="card-top"><span class="layer-icon blue">◷</span><span class="layer-name">L0 · Experiences</span></span><strong id="count-l0">—</strong><span class="card-description">Captured conversations & events</span></button>
+<button class="layer-card" data-layer="l1"><span class="card-top"><span class="layer-icon purple">≡</span><span class="layer-name">L1 · Extracted memory</span></span><strong id="count-l1">—</strong><span class="card-description">Facts, preferences & scoped notes</span></button>
+<button class="layer-card" data-layer="l2"><span class="card-top"><span class="layer-icon green">⌘</span><span class="layer-name">L2 · Knowledge graph</span></span><strong id="count-l2">—</strong><span class="card-description" id="graph-caption">Entities connected by evidence</span></button>
+<button class="layer-card" data-layer="l3"><span class="card-top"><span class="layer-icon amber">✧</span><span class="layer-name">L3 · Understanding</span></span><strong id="count-l3">—</strong><span class="card-description">Curated long-term user profile</span></button>
+</nav>
+<div class="section-nav"><div><span class="live-dot"></span><span id="scope-note">Personal memory · shared across this user's agents</span></div><span id="processing-note" class="small muted"></span></div>
+<section class="panel explorer"><div class="panel-heading"><div><p id="layer-eyebrow" class="eyebrow">L0 · CAPTURE</p><h2 id="layer-title">Raw experiences</h2><p id="layer-description">The original context behind extracted memories.</p></div><div class="search-actions"><input id="search" type="search" maxlength="200" placeholder="Search this layer…" aria-label="Search this memory layer"><button id="refresh" class="secondary">↻ Refresh</button></div></div><div id="content" aria-live="polite"></div><div id="pager" class="pager"><span id="page-summary"></span><div><button id="prev" class="quiet">← Previous</button><button id="next" class="quiet">Next →</button></div></div></section>
+<section class="bottom-grid"><div class="panel"><div class="mini-heading"><h3>Dreaming activity</h3><span id="dream-schedule" class="muted"></span></div><div id="dreams"></div></div><div class="panel boundary"><span class="layer-icon purple">◎</span><h3>Shared intelligence. Private context.</h3><p id="boundary-text">Aster, Dining and Travel share this user's persistent memory. Other users' personal memories stay separate.</p><div class="boundary-foot"><span id="ontology-version">Ontology —</span><span>Read-only inspection</span></div></div></section>
+</section>
+<footer>ASTER MEMORY EXPLORER <span>SQLite · L0 → L1 → L2 → L3</span></footer>
+</main>
+<dialog id="owner-dialog"><form id="owner-form"><div class="dialog-heading"><h2>Owner access</h2><button type="button" id="owner-close" class="quiet" aria-label="Close owner access">✕</button></div><p>Unlock read-only inspection of all users and the global ontology. Your normal Aster login remains separate.</p><label for="owner-key">Owner access key</label><input id="owner-key" type="password" autocomplete="off" maxlength="128" required><p id="owner-error" role="alert"></p><button class="primary" type="submit">Unlock for one hour</button><p class="small muted">The local access key is stored in <code>.runtime/memory-inspector-owner.key</code>. It is never included in a URL or saved in browser storage.</p></form></dialog>
+</body></html>

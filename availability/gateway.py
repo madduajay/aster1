@@ -333,6 +333,11 @@ class Gateway:
         preferences=[p for p in preferences if any(term in p['memory_key'].removeprefix('preference.') for term in terms)]
         if role=='travel':self.db.event(run,'trip_context',{'queries':[q.model_dump() for q in queries]})
         prefs={p['memory_key']:p['text'] for p in preferences}
+        if config.MEMORY_LAYERED_RETRIEVAL:
+            from personal_agent.layered_memory import MemoryStore
+            memory=MemoryStore(self.db)
+            prefs['shared_memory']=memory.retrieve(user,role+' '+source['content'],owned['session_id'])
+            memory.track_retrieval(user,owned['session_id'],prefs['shared_memory'],run)
         if role=='travel':
             from .option_counts import policy
             prefs['option_counts']=policy(self.db,run,source['content'],{q.domain for q in queries})

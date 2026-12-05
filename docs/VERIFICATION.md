@@ -1,5 +1,88 @@
 # Verification history — October 27–28, 2026
 
+## December 4, 2026 — L3 synthesis across chats
+
+- Full regression: 960 passed, 47 optional skips. Final focused profile, backfill,
+  API and inspector checks: 45 passed; the explicit sensitivity regression passed
+  separately. A daily-scheduler integration check verifies D2 produces observations
+  after D1 evidence coverage, without a manual profile write.
+- Real-model synthetic acceptance passed for observed request patterns, compact
+  alias-to-source citation mapping, confidence/label requirements, no durable-fact
+  promotion, and cross-user isolation. Chromium acceptance passed for insight
+  cards with source links, confidence and expiry, plus graph and owner scope flows.
+- The normal runtime was restarted with the final D2 synthesis tool and independent
+  per-insight grounding/sensitivity checks. Rejected claims and omitted unsupported
+  graph citations are audited; supported insights can still be saved.
+- Owner-approved regeneration completed for user01–user05. User01 has three explicit
+  facts and four observations; user02 has four observations; user03 has one explicit
+  fact; user04 has one observation; user05 has three observations. Every profile
+  remains current after normal retrieval. All observation citations satisfy three
+  source messages across two chats, and all five users retain zero pending source
+  and graph reviews. Sparse evidence did not force additional observations.
+- SQLite integrity/foreign keys, live HTTPS and owner/anonymous scope checks passed.
+  Automatic dreaming is enabled and unpaused. Private backups and the final report
+  `.runtime/l3-synthesis-final-verification.json` remain outside source control.
+
+## December 4, 2026 — Memory Explorer
+
+- 41 authentication, inspection, memory/API and background API tests passed.
+  Coverage includes cross-user denial, owner-only ontology, bounded/searchable
+  snapshots, complete graph endpoints, read-only inspection, forged/expired owner
+  sessions, rate limiting, and separation from normal chat/account permissions.
+- Real Chromium acceptance passed against isolated synthetic users: L0 records,
+  L1 search, L2 nodes and labeled relationships, node dragging, zoom/reset,
+  relationship confidence/source evidence, L3 profiles, owner unlock, ontology
+  graph, user switching, mobile layout and owner logout. No page errors occurred.
+  Screenshots: `.runtime/memory-inspector-preview/`.
+- Inspected desktop graph/ontology and mobile screenshots. A pointer-capture issue
+  found by the relationship-selection test was corrected and the browser flow
+  rerun successfully.
+- Deployed smoke checks passed: `/memory`, all four layers, owner selection of
+  25 accounts, ontology, owner logout, and denial of normal account access with an
+  owner-only session. The owner key file has mode 0600. No private memory values
+  or access keys were printed by the smoke check.
+
+## December 3, 2026 — Itinerary recovery
+
+- Full regression suite: 938 passed, 47 optional skips. Final targeted progress
+  and search-budget checks: 20 passed.
+- Added the packaged `itinerary-recovery` skill and verified activation on a
+  known-date retry without a date-selection marker. Skill metadata validation
+  passed.
+- 132 focused planner, itinerary, travel and agent tests passed. Regression cases
+  cover repeated Day 1 prefixes, recovery through validated structured evidence,
+  missing meals/attractions, preserved partial results at planning limits, and
+  schema-valid forced tool choices.
+- An isolated synthetic “yes pls” → failure → “ok try again” conversation passed
+  with the real planner and sightseeing search: all seven dates completed in
+  7 model calls and one search, with skill activation and no planner limit.
+  Flights, hotels and meals used fixture inventory; no real booking or live
+  availability claim was tested. Report: `.runtime/itinerary-recovery-acceptance.json`.
+- Restarted the idle local Aster application with the fix; HTTPS health returned
+  200 and the recovery skill loaded. Existing domain agents and Temporal remained
+  running.
+
+## December 3, 2026 — SQLite memory and dreaming agents
+
+- Full regression suite passed: 933 tests, with 47 optional tests skipped.
+- Real-model isolated acceptance passed: D1 extracted two explicit user preferences
+  into L1, created embeddings and L2 graph links; D2 produced a grounded L3 profile.
+  Cross-user retrieval returned no notes. The synthetic report is saved locally in
+  `.runtime/memory-dreaming-acceptance.json`.
+- The real local Temporal integration passed (2 tests): a sweep dispatched a child
+  dreaming workflow, executed a checkpointed DeepAgent, persisted its note, and
+  recovered the existing schedule across worker restart.
+- Final focused memory/API tests passed (24 tests), including message/episode ID
+  mapping, forgotten candidates, ontology versions, inheritance, ownership,
+  settings, stale writes and dependent-memory invalidation.
+- Local rollout used a consistent SQLite backup before migration. Integrity and
+  foreign-key checks passed; the original 25 users, 257 chats, 2,373 messages,
+  4 facts and 51 login records were preserved. Main, Dining and Travel health
+  checks, the scoped HTTPS memory API and the installed Temporal schedule passed.
+  Both automatic D1 and D2 jobs subsequently completed on the local runtime.
+- These checks do not establish compatibility with live booking websites, which
+  were not exercised by this memory change.
+
 The sections below record successive versions. The latest Browser Use migration section describes the current implementation; earlier custom-executor checks are historical.
 
 The application was built fresh in `aster1`. The previous Aster listener was stopped with SIGTERM after its working directory and ownership of port 55468 were verified. Its source and historical databases were preserved.
@@ -309,4 +392,34 @@ Completed exchanges with failed/interrupted extraction have a persistent, user-o
 `tests-memory-retention-full.xml`: **278 passed, 13 optional real-Chromium tests skipped**. An additional Service → retry → new DeepAgents context integration test passed after that suite, verifying that a failed preference extraction is retried before the first answer in a new chat without importing old conversation content. The isolated live acceptance check used **two capped GPT-4.1 mini calls**: four stable disclosures, including a misspelling and unrelated preference topics, were retained; nine unsupported sources (tasks, questions, third-party claims, roleplay, contact information, opt-out and assistant inference) were rejected; restart/new-chat recall succeeded. No search or browser actions occurred. Report: `.runtime/memory-retention-live.json`.
 
 One further capped GPT-4.1 mini call prepared a repair of the two reported recent preference statements in an isolated database copy. Deployment applied their validated facts with original source-message evidence and rebuilt only that chat's summary. It preserved accounts, login sessions, raw messages, other chat summaries, pending browser input IDs, prior facts, consequential-action receipts and TLS bytes. Local HTTPS, SQLite integrity and fresh-chat fact retrieval passed. Reports and owner-only backups remain under `.runtime` and are excluded from source control.
+
+## Memory review accountability and ontology navigation — December 4, 2026
+
+Per-source D1 decisions and per-note D2 decisions now gate completion; durable
+profile evidence is selected independently of recent temporary notes. Legacy
+watermarks cannot hide unreviewed sources. Explicit backfill selections are
+bounded, disjoint and ownership checked. Focused checks passed: 25 layered-memory
+tests and 11 API/inspector tests (one optional Temporal skip). Earlier full
+regression: 948 passed, 47 skipped; isolated real Temporal acceptance: two passed.
+Real-model synthetic extraction, graph, profile, embedding and isolation checks
+passed. Chromium acceptance verified owner-only top Global Ontology navigation,
+graph interaction, identities, scope isolation and mobile layout.
+
+The idle local server was restarted with these fixes. Live HTTPS health and owner
+inspection returned 200; anonymous inspection returned 401. The owner explicitly
+approved historical-conversation processing with OpenAI. Backfill and consolidation
+completed for user01–user05: respectively 759, 115, 30, 39 and 43 eligible sources
+reviewed, with zero pending source or graph reviews for every user. L1 counts are
+527, 75, 11, 16 and 19; graph-edge counts are 28, 5, 3, 5 and 7. User01 and user03
+have L3 profiles; the others have no eligible durable profile notes. L0 records
+remain preserved, and consent/context/forget exclusions remain enforced.
+
+Final bounded-batch and inspector checks: 36 passed; ontology-routing regression:
+one passed. D2 may select ontology evolution while graph evidence is pending;
+tool selection no longer forces it past that opportunity. Disjoint graph batches
+validate pending status and ownership. Failed step-limited jobs retained their
+completed decisions, and all outstanding notes were subsequently reviewed.
+SQLite integrity and foreign-key checks passed. Automatic dreaming was explicitly
+restored and confirmed unpaused. Owner-only backups and final coverage report
+(`.runtime/memory-repair-final-verification.json`) remain outside source control.
 
