@@ -16,13 +16,32 @@ class Invocation(BaseModel):
     asynchronous: bool=False
 
 
+
+@asynccontextmanager
+async def maintain_cache(app,kernel):
+    await asyncio.to_thread(kernel.cache.purge)
+    async def cleanup():
+        while True:
+            await asyncio.sleep(30)
+            try:await asyncio.to_thread(kernel.cache.purge)
+            except Exception:
+                import logging
+                logging.getLogger(__name__).warning('Context cache cleanup deferred')
+    task=asyncio.create_task(cleanup());app.state.context_cache_task=task
+    try:yield
+    finally:
+        task.cancel();await asyncio.gather(task,return_exceptions=True)
+
+
 def create_app(engine=None, runtime=None):
     runtime=runtime or config.RUNTIME
     security=MemorySecurity(runtime)
     @asynccontextmanager
     async def lifespan(app):
         if engine is not None:
-            app.state.engine=engine;yield;return
+            app.state.engine=engine
+            async with maintain_cache(app,engine):yield
+            return
         from ..db import Database
         from ..memory_temporal import MemoryTemporal
         from langchain_openai import ChatOpenAI
@@ -40,7 +59,7 @@ def create_app(engine=None, runtime=None):
             temporal=await Client.connect(config.TEMPORAL_ADDRESS,namespace=config.TEMPORAL_NAMESPACE)
             await dreaming.start(temporal)
             kernel.writer.dreaming_running=dreaming.running
-            yield
+            async with maintain_cache(app,kernel):yield
         finally:
             await dreaming.close();await client.close()
     app=FastAPI(title='Aster Memory & Knowledge Service',lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)

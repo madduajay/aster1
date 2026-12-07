@@ -163,7 +163,7 @@ class Memory:
                                       'profile.name', evidence=row['content'], origin='self_declared', conn=conn)
             return fid
 
-    def context(self, user, session, query):
+    def context(self, user, session, query, *, facts_reader=None, profile_reader=None):
         row = self.db.owned_session(user, session)
         messages = self.db.visible_messages(user, session)
         # Keep up to six recent exchanges exact. Choose an older summary snapshot
@@ -181,8 +181,8 @@ class Memory:
         covered = snapshot['covered'] if snapshot else row['context_floor']
         recent = [m for m in messages if covered < m['id'] <= row['covered']]
         tail = [m for m in messages if m['id'] > max(row['covered'], covered)]
-        facts = self.db.facts(user, query)
-        profile=read_profile(self.db,user)
+        facts = facts_reader(user,query,session) if facts_reader else self.db.facts(user, query)
+        profile=profile_reader(user,session) if profile_reader else read_profile(self.db,user)
         return {"summary": snapshot['summary'] if snapshot else '', "covered_through_message": covered,
                 "latest_summary_coverage": row['covered'], "recent_messages": recent,
                 "unsummarized_messages": tail, "long_term_facts": [fact_context(r) for r in facts],

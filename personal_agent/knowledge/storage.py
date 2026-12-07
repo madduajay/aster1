@@ -179,7 +179,7 @@ class StorageDesign:
     def status(self,user):
         row=self.db.one('SELECT * FROM memory_active_registry WHERE user_id=?',(user,))
         if not row:raise LookupError('Unknown memory owner')
-        return {'schema_version':SCHEMA_VERSION,'backend':'sqlite','scope':['A','B','C','G'],
+        return {'schema_version':self.db.one('SELECT MAX(version) v FROM memory_migrations')['v'],'backend':'sqlite','scope':['A','B','C','G'],
                 'customer_prefix':customer_prefix(user,row['tenant_id']), 'registry':row,
                 'summaries':self.db.rows('SELECT domain,summary_type,memory_version,generated_at,valid_until FROM memory_l3_summaries WHERE user_id=?',(user,)),
                 'due':self.db.rows('SELECT * FROM memory_dreaming_due_index WHERE user_id=?',(user,))}

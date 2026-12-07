@@ -76,11 +76,16 @@ def test_migration_preserves_populated_old_database_and_is_repeatable(database,u
         # Reconstruct the actual pre-upgrade database by dropping only new storage objects.
         for r in c.execute("SELECT name FROM sqlite_master WHERE type='view' AND name LIKE 'aster_%'").fetchall():c.execute('DROP VIEW '+r[0])
         for r in c.execute("SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'storage_%'").fetchall():c.execute('DROP TRIGGER '+r[0])
+        for r in c.execute("SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'context_cache_%'").fetchall():c.execute('DROP TRIGGER '+r[0])
+        c.execute('DROP TABLE memory_context_cache')
+        c.execute('DELETE FROM memory_migrations WHERE version=3')
         names=[r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")]
         for table in ('memory_entity_references','memory_shared_entities','memory_ontology_current','memory_ontology_registry','memory_ontology_rules','memory_ontology_relationships','memory_ontology_entities','memory_dreaming_execution','memory_schedule_dirty','memory_dreaming_due_index','memory_l3_summaries','memory_l2_entity_index','memory_l2_reverse_edges','memory_l2_node_metadata','memory_l1_metadata','memory_l0_records','memory_active_registry'):
             if table in names:c.execute('DROP TABLE '+table)
         c.execute('DELETE FROM memory_migrations WHERE version=2')
     migrate(database);migrate(database)
+    from personal_agent.knowledge.cache import migrate as migrate_cache
+    migrate_cache(database);migrate_cache(database)
     with database.connect() as c:
         for t,rows in core.items():assert [tuple(r) for r in c.execute('SELECT * FROM '+t)]==rows
         assert c.execute('PRAGMA foreign_key_check').fetchall()==[]

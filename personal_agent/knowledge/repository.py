@@ -28,10 +28,10 @@ class SQLiteRepository:
     def notes(self, user, session=None):
         self.owner(user, session)
         notes=self.store.notes(user, session, limit=1000)
-        now=time.time()
+        now=time.time();consent_floor=self.store.user(user)['memory_opt_in_after']
         metadata={r['note_id']:r for r in self.db.rows('SELECT m.* FROM memory_l1_metadata m JOIN memory_l1 n ON n.id=m.note_id WHERE n.user_id=?',(user,))}
         return [{**n,**{k:v for k,v in metadata.get(n['id'],{}).items() if k!='note_id'}} for n in notes
-                if metadata.get(n['id'],{}).get('valid_from',0)<=now and (metadata.get(n['id'],{}).get('valid_until') is None or metadata[n['id']]['valid_until']>now)]
+                if n['source_message']>consent_floor and metadata.get(n['id'],{}).get('valid_from',0)<=now and (metadata.get(n['id'],{}).get('valid_until') is None or metadata[n['id']]['valid_until']>now)]
 
     def lexical(self,user,notes,terms):
         if not notes or not terms:return []

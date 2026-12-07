@@ -153,6 +153,8 @@ class Database:
         MemoryStore.migrate(self)
         from .knowledge.storage import migrate as migrate_storage_design
         migrate_storage_design(self)
+        from .knowledge.cache import migrate as migrate_context_cache
+        migrate_context_cache(self)
 
     @contextmanager
     def connect(self):
