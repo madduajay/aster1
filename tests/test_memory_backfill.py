@@ -13,11 +13,13 @@ async def test_profile_only_failures_retry_and_cannot_report_completion(database
     temporal=SimpleNamespace(get_schedule_handle=lambda name:schedule)
     monkeypatch.setattr(memory_backfill,'Client',SimpleNamespace(connect=AsyncMock(return_value=temporal)))
     monkeypatch.setattr(memory_backfill,'Database',lambda:database)
-    monkeypatch.setattr(config,'keychain_key',lambda:'synthetic-key')
-    monkeypatch.setattr(memory_backfill,'ChatOpenAI',lambda **kw:object())
-    monkeypatch.setattr(memory_backfill,'AsyncOpenAI',lambda **kw:SimpleNamespace(close=AsyncMock()))
+    # The owner CLI now calls the unified service; failures still exhaust the
+    # bounded retry budget and restore the Temporal schedule.
+    from personal_agent.memory_client import MemoryGateway
+    gateway=MemoryGateway(database,url='')
     runner=AsyncMock(side_effect=RuntimeError('synthetic model failure'))
-    monkeypatch.setattr(memory_backfill,'DreamingAgent',lambda *args:SimpleNamespace(run=runner))
+    gateway.kernel.agents.run=runner
+    monkeypatch.setattr(memory_backfill,'MemoryGateway',lambda **kwargs:gateway)
     await memory_backfill.run(['user01'],profiles_only=True)
     report=json.loads(next(config.RUNTIME.glob('memory-repair-*.json')).read_text())
     assert report['users'][0]['status']=='incomplete_review_failure'

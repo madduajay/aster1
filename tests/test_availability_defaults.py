@@ -51,7 +51,7 @@ def test_flight_validation_never_asks_for_hotel_room_fields():
 
 async def test_main_binds_defaults_and_inherits_provided_trip_dates(database,users):
     uid=users[0]['id'];sid=database.new_session(uid)
-    database.message(uid,sid,'user','Check business flights from LA to Paris December 3 to 21 and hotel options')
+    database.message(uid,sid,'user','Check business flights from LA to Paris December 3 to 21, 2099 and hotel options')
     database.execute("INSERT INTO runs(id,user_id,session_id,status,created) VALUES('defaults-run',?,?,'running',?)",(uid,sid,time.time()))
     service=service_for(database,[AIMessage(content='Hi')])
     try:

@@ -1,5 +1,4 @@
 import asyncio
-import hashlib
 import json
 import re
 import secrets
@@ -12,7 +11,7 @@ from langgraph.types import Command
 
 from .agent import text_content
 from . import config
-from .memory import Memory, TEMPORARY, fact_context, safe_fact
+from .memory import fact_context
 from .sources import evidence_sources, vetted_text, unverified_link_candidates
 from .clock import clock_context
 from .approvals import approval_text
@@ -29,13 +28,14 @@ class PreviewRelation(BaseModel):
 
 
 class Service:
-    def __init__(self, db, engine):
+    def __init__(self, db, engine, memory_url=None):
         self.db, self.engine = db, engine
-        self.memory = Memory(db, engine.model)
-        from .dreaming_agents import MemoryService
-        from .memory_temporal import MemoryTemporal
-        self.layered_memory=MemoryService(db,engine.model,getattr(engine,'client',None))
-        self.dreaming=MemoryTemporal(self)
+        from .memory_client import MemoryGateway
+        self.memory_gateway=MemoryGateway(db,engine.model,getattr(engine,'client',None),url=memory_url)
+        self.memory=self.memory_gateway.legacy
+        self.layered_memory=self.memory_gateway
+        self.dreaming=self.memory_gateway.dreaming
+        self.engine.memory_gateway=self.memory_gateway
         self.tasks = {}
         self.graphs = {}
         self.user_locks = {}
@@ -165,11 +165,11 @@ class Service:
         if text.startswith('/'):
             reply = self.command(user, session, mid, text)
             answer = self.db.message(user, session, 'assistant', reply)
-            dependencies = self.db.dependencies(user, session)
+            dependencies = self.memory_gateway.call('dependencies',user,session)
             if text.split()[0] == '/memory':
                 status = 'quarantined' if text.strip() == '/memory review' else 'active'
-                dependencies += [f['id'] for f in self.db.rows('SELECT id FROM facts WHERE user_id=? AND status=?', (user, status))]
-            self.db.record_dependencies(user, session, answer, dependencies)
+                dependencies += [f['id'] for f in self.memory_gateway.call('facts_by_status',user,status)]
+            self.memory_gateway.call('record_dependencies',user,session,answer,dependencies)
             self.memory.queue_summary(user, session)
             try:
                 await self.memory.summarize(user, session)
@@ -235,15 +235,7 @@ class Service:
             rid=json.loads(link['payload']).get('source_run') if link else None
         root=self.db.one('SELECT created FROM runs WHERE id=? AND user_id=?',(ancestors[-1],user))
         start=self.db.one("SELECT id FROM messages WHERE session_id=? AND role='user' AND created<=? ORDER BY id DESC LIMIT 1",(session,root['created'])) if root else None
-        with self.db.connect() as conn:
-            conn.execute('BEGIN IMMEDIATE')
-            for rid in ancestors:conn.execute("INSERT INTO events(run_id,kind,payload) VALUES(?,'browser_context_retired',?)",(rid,json.dumps({'next_run':run})))
-            if start:
-                conn.execute("INSERT OR IGNORE INTO context_exclusions SELECT id,'Browser working context retired' FROM messages WHERE session_id=? AND id>=? AND id<?",(session,start['id'],message))
-                conn.execute("UPDATE sessions SET summary='',covered=context_floor WHERE id=? AND user_id=?",(session,user))
-                conn.execute('DELETE FROM summary_snapshots WHERE session_id=?',(session,))
-                conn.execute('DELETE FROM summary_facts WHERE session_id=?',(session,))
-                conn.execute('UPDATE users SET memory_version=memory_version+1 WHERE id=?',(user,))
+        self.memory_gateway.call('retire_context',user,session,ancestors,run,start['id'] if start else None,message)
         host=self.engine.browsers
         if hasattr(host,'retire_view'):
             for rid in ancestors:host.retire_view(user,rid)
@@ -251,29 +243,8 @@ class Service:
     def command(self, user, session, mid, text):
         parts = text.split(maxsplit=2)
         name = parts[0]
-        if text.strip()=='/memory layers':
-            state=self.layered_memory.store.inspect(user);counts=state['counts']
-            return ('Memory: '+str(counts['l0'])+' captured experiences, '+str(counts['l1'])+' extracted notes, '
-                +str(counts['l2_entities'])+' graph entities and '+str(counts['l2_edges'])+' relationships. '
-                +('A curated profile is available.' if counts['l3'] else 'No curated profile yet.')
-                +' Ontology version: '+str(state['ontology_version'])+'.'
-                +(' Last dreaming run: '+state['runs'][0]['stage']+' '+state['runs'][0]['state']+'.' if state['runs'] else ' No dreaming runs yet.'))
-        if text.strip() in {'/memory dreaming on','/memory dreaming off'}:
-            enabled=int(text.strip().endswith(' on'))
-            self.db.execute('INSERT INTO memory_user_settings(user_id,enabled,timezone) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled',(user,enabled,config.TIMEZONE))
-            return 'Background dreaming '+('enabled.' if enabled else 'disabled.')
-        if text.strip()=='/memory profile':
-            self.layered_memory.store.reconcile(user)
-            curated=self.db.one('SELECT summary FROM memory_l3 WHERE user_id=?',(user,))
-            if curated:return curated['summary']
-            profile=self.background.snapshot(user)['profile']
-            return profile['summary'] if profile else 'No current consolidated profile yet. Use /memory consolidate to queue an idle review.'
-        if text.strip()=='/memory consolidate':
-            self.background.queue_memory(user)
-            if self.dreaming.running:
-                now=time.time()
-                self.db.execute("INSERT OR IGNORE INTO background_jobs(id,kind,user_id,payload,next_at,updated) VALUES(?,'memory_manual_d2',?,'{}',?,?)",('manual-dream:'+user+':'+str(mid),user,now,now))
-            return 'Memory review queued. It runs when you are idle and checks existing facts against their original user evidence.'
+        if name in {'/memory','/remember','/forget','/correct'}:
+            return self.memory_gateway.call('command',user,session,mid,text)
         if name=='/watches':
             watches=self.background.snapshot(user)['watches']
             return '\n'.join(f"{w['id']} — Dining: {w['status']} — {w['criteria']}" for w in watches) or 'No dining watches.'
@@ -288,39 +259,6 @@ class Service:
         if name == '/debug':
             details=load_diagnostics(self.db,user,session=session)
             return debug_text(details) if details else 'No browser exception details were captured in this chat. Earlier generic errors did not retain their underlying exceptions.'
-        if name == '/memory':
-            if len(parts) > 1 and parts[1] == 'review':
-                facts = self.db.rows("SELECT id,text FROM facts WHERE user_id=? AND status='quarantined' ORDER BY updated DESC,id DESC", (user,))
-                return ('Previously automatic memories, quarantined and excluded from chats:\n' +
-                        '\n'.join(f"{f['id']}: {f['text']}" for f in facts) +
-                        '\nUse /remember TEXT to explicitly save a lasting fact, or /forget ID to remove one.') if facts else 'No quarantined memories.'
-            facts = self.db.facts(user, inspect=True)
-            reply = '\n'.join(f"{f['id']}: {f['text']}" for f in facts) or "No permanent memory saved yet. Use /remember TEXT to save a lasting fact."
-            if self.db.one("SELECT 1 FROM facts WHERE user_id=? AND status='quarantined'", (user,)):
-                reply += '\nOlder automatic memories are quarantined. Use /memory review to inspect them.'
-            return reply
-        if name == '/remember' and len(parts) >= 2:
-            value = text[len('/remember'):].strip()
-            if len(value) > 600 or not safe_fact(value) or TEMPORARY.search(value):
-                return "Save only lasting facts or preferences, up to 600 characters. Keep secrets and temporary tasks out of permanent memory."
-            key = 'explicit.' + hashlib.sha256(value.casefold().encode()).hexdigest()[:24]
-            fid, _ = self.db.put_fact(user, value, mid, key, evidence=value)
-            return f"Saved permanent memory {fid}: {value}\nUse /correct {fid} NEW TEXT to replace it, or /forget {fid} to remove it."
-        if name == '/forget' and len(parts) >= 2:
-            self.db.forget(user, parts[1])
-            return "Memory forgotten. Dependent messages and summaries are excluded from future context; unrelated session history is retained."
-        if name == '/correct' and len(parts) == 3:
-            if len(parts[2]) > 600 or not safe_fact(parts[2]) or TEMPORARY.search(parts[2]):
-                return "That text cannot be stored as durable memory. Do not save secrets."
-            old = self.db.one('SELECT * FROM facts WHERE id=? AND user_id=?', (parts[1], user))
-            if not old:
-                raise LookupError('Memory not found')
-            with self.db.connect() as conn:
-                if old['status'] == 'quarantined':
-                    self.db._invalidate(conn, user, [old])
-                    conn.execute("UPDATE facts SET status='superseded' WHERE id=?", (old['id'],))
-                self.db.put_fact(user, parts[2], mid, old['memory_key'], evidence=parts[2], conn=conn)
-            return "Memory corrected; stale summary context cleared."
         if name == '/stop':
             return "No active run."
         return "Commands: /sessions, /open SESSION_ID, /files, /debug, /remember TEXT, /memory (or /memory review, /memory profile, /memory consolidate), /forget ID (or all), /correct ID TEXT, /watches, /watch cancel ID, /stop."
@@ -442,12 +380,62 @@ class Service:
         self.tasks[run_id]=asyncio.create_task(self.execute(user,run['session_id'],run_id,{'type':'browser_input','text':value,'completed_in_browser':completed_in_browser}))
         return {'run_id':run_id,'after':cursor}
 
+    def clarify_travel_dates(self,user,session,run,current,review):
+        if not review or review['status']!='clarify':return False
+        self.db.execute('UPDATE run_followups SET applied_at=? WHERE run_id=? AND message_id<=? AND applied_at IS NULL',(time.time(),run,current['id']))
+        self.db.event(run,'response_reset',{})
+        mid=self.db.message(user,session,'assistant',review['question'])
+        self.db.event(run,'travel_date_clarification',{**review,'answer_message':mid})
+        self.db.event(run,'answer',review['question'])
+        return True
+
+    async def attach_session_recall(self,user,session,run,context):
+        from .knowledge.session_history import candidate
+        context.pop('session_recall',None)
+        current=context.get('current_user_message') or {}
+        text=current.get('content','')
+        if not candidate(text):return []
+        recall=await self.memory_gateway.acall('session_recall',user,session,current['id'])
+        if not recall:return []
+        context['session_recall']=recall
+        self.db.event(run,'session_recalled',{'scope':recall['scope'],'status':recall['status'],
+            'request_message_id':current['id'],'offset':recall.get('offset'),'reference_label':recall.get('reference_label'),
+            'resolution_mode':recall.get('resolution_mode'),'filters':recall.get('filters'),'read_only':recall.get('read_only',True),
+            'session_id':recall['session']['id'] if recall['session'] else None,
+            'source_message_ids':[m['id'] for m in recall['messages']],'partial':recall['partial']})
+        self.db.event(run,'session_recall_skill',{'name':'session-recall','resolution':recall.get('resolution_mode'),'status':recall['status']})
+        return recall['fact_ids']
+
+    async def answer_history_table(self,user,session,run,context):
+        recall=context.get('session_recall')
+        if not recall or recall.get('resolution_mode')!='history' or not recall.get('read_only',True):return False
+        from .knowledge.history_queries import render_history_table
+        body=render_history_table(recall)
+        current=context['current_user_message']
+        self.db.execute('UPDATE run_followups SET applied_at=? WHERE run_id=? AND message_id<=? AND applied_at IS NULL',(time.time(),run,current['id']))
+        mid=self.db.message(user,session,'assistant',body)
+        self.layered_memory.store.record_response(user,mid,[])
+        self.memory_gateway.call('record_dependencies',user,session,mid,recall['fact_ids'])
+        self.db.event(run,'answer',body)
+        await self.digest(user,session,run)
+        return True
+
     async def execute(self, user, session, run, decision=None, max_calls=24, max_searches=3):
         buffer = ''
         pending = ''
         status = 'completed'
         dependencies = []
         try:
+            from datetime import date
+            from .travel_dates import review_request
+            current=self.db.one("SELECT id,role,content FROM messages WHERE session_id=? AND role='user' ORDER BY id DESC LIMIT 1",(session,))
+            from .knowledge.history_queries import history_candidate
+            if current and history_candidate(current['content']):
+                early_context={'current_user_message':current}
+                await self.attach_session_recall(user,session,run,early_context)
+                if await self.answer_history_table(user,session,run,early_context):return
+            date_review=review_request(self.db,user,session,current,date.fromisoformat(clock_context()['date'])) if current else None
+            if self.clarify_travel_dates(user,session,run,current,date_review):return
             try:
                 async with asyncio.timeout(25):
                     await self.memory.retry_pending(user, session)
@@ -487,13 +475,26 @@ class Service:
             # Retrieve with the current question plus recent user topic, never
             # the older assistant's inferred subject.
             topic = ' '.join(m['content'] for m in (context['recent_messages'] + context['unsummarized_messages'])[-6:] if m['role'] == 'user')
-            facts = self.db.facts(user, latest + ' ' + topic)
+            facts = self.memory_gateway.call('facts',user,latest+' '+topic)
             context['long_term_facts'] = [fact_context(f) for f in facts]
             dependencies = sorted(set(context.pop('memory_dependencies') + [f['id'] for f in facts]))
             context=prepare_context(self.db,user,run,context)
+            current=context.get('current_user_message',current)
+            date_review=review_request(self.db,user,session,current,date.fromisoformat(clock_context()['date']))
+            if self.clarify_travel_dates(user,session,run,current,date_review):return
+            if date_review and date_review['status']=='resolved':
+                context['travel_date_resolution']=date_review
+                self.db.event(run,'travel_date_resolution',date_review)
+                if date_review['source_message']!=current['id']:
+                    ids=date_review.get('source_message_ids',[date_review['source_message'],current['id']])
+                    sources=self.db.rows("SELECT id,role,content FROM messages WHERE session_id=? AND role='user' AND id IN ("+','.join('?' for _ in ids)+') ORDER BY id',(session,*ids))
+                    context['active_request_messages']=sources
+                    context['combined_user_request']='\n\n'.join(m['content'] for m in sources)
             if config.MEMORY_LAYERED_RETRIEVAL:
-                context['shared_memory']=await self.layered_memory.retrieve(user,latest+' '+topic,session)
+                context['shared_memory']=await self.layered_memory.retrieve(user,latest+' '+topic,session,current_request=latest)
                 dependencies=sorted(set(dependencies+[n['source_fact'] for n in context['shared_memory']['notes'] if n['source_fact']]))
+            dependencies=sorted(set(dependencies+await self.attach_session_recall(user,session,run,context)))
+            if await self.answer_history_table(user,session,run,context):return
             graph = self.graphs.get(run) or self.engine.graph(user, run, context, max_calls, max_searches)
             self.graphs[run] = graph
             cfg = {"configurable": {"thread_id": f"{user}:{session}:{run}"}, "recursion_limit": 110}
@@ -529,7 +530,7 @@ class Service:
                                                     (json.dumps(approval), approval_id, run))
                                     if buffer:
                                         mid = self.db.message(user, session, 'assistant', vetted_text(buffer, evidence_sources(self.db, run)))
-                                        self.db.record_dependencies(user, session, mid, dependencies)
+                                        self.memory_gateway.call('record_dependencies',user,session,mid,dependencies)
                                         buffer = ''
                                     waiting=approval.get('type')=='browser_input'
                                     if waiting:self.db.execute("UPDATE runs SET status='input' WHERE id=?",(run,))
@@ -546,6 +547,10 @@ class Service:
                     context['completed_work']=[{'tool':getattr(m,'name',''),'result':str(m.content)[:6000]}
                         for m in state.values.get('messages',[]) if m.type=='tool'][-12:]
                     context=prepare_context(self.db,user,run,context)
+                    corrected=review_request(self.db,user,session,context['current_user_message'],date.fromisoformat(clock_context()['date']))
+                    if self.clarify_travel_dates(user,session,run,context['current_user_message'],corrected):return
+                    dependencies=sorted(set(dependencies+await self.attach_session_recall(user,session,run,context)))
+                    if await self.answer_history_table(user,session,run,context):return
                     graph=self.engine.graph(user,run,context,max_calls,max_searches)
                     self.graphs[run]=graph
                     payload={'messages':[HumanMessage(content=CONTINUATION+'\n'+json.dumps(context,ensure_ascii=False))]}
@@ -620,21 +625,20 @@ class Service:
                 buffer=customer_text(vetted_text(illustrated,sources))
             intent=self.db.one("SELECT payload FROM events WHERE run_id=? AND kind='travel_intent' ORDER BY id DESC LIMIT 1",(run,))
             if assumptions or intent and json.loads(intent['payload'])['intent'] in {'explore','compare','check_availability'}:
-                from .travel_planning import planning_disclosure,displayed_travel_window
+                from .travel_planning import render_planning_response,displayed_travel_window
                 from availability.trips import active_scope
                 draft=TravelPlans(self.db).load(user,session) if intent else None
                 checked_dates=displayed_travel_window([json.loads(row['payload']) for row in structured])
-                disclosure=planning_disclosure(draft,assumptions,checked_dates or active_scope(self.db,user,run),
+                buffer=render_planning_response(buffer,draft,assumptions,checked_dates,active_scope(self.db,user,run),
                     context.get('combined_user_request',(context.get('current_user_message') or {}).get('content','')),
-                    discovery=bool(intent and json.loads(intent['payload'])['intent'] in {'explore','compare'} and not structured))
-                if disclosure:buffer=disclosure+'\n\n'+buffer
+                    discovery=bool(intent and json.loads(intent['payload'])['intent'] in {'explore','compare'} and not structured),resolved_dates=context.get('travel_date_resolution'))
             mid = self.db.message(user, session, 'assistant', buffer)
             note_ids=set(context.get('shared_memory',{}).get('dependency_note_ids',[]))
             for retrieved in self.db.rows("SELECT payload FROM events WHERE run_id=? AND kind='memory_retrieved'",(run,)):
                 note_ids.update(json.loads(retrieved['payload']).get('note_ids',[]))
-            self.layered_memory.store.record_response(user,mid,note_ids)
+            self.layered_memory.store.record_response(user,mid,sorted(note_ids))
             if illustrated:illustrations.attach(run,mid)
-            self.db.record_dependencies(user, session, mid, dependencies)
+            self.memory_gateway.call('record_dependencies',user,session,mid,dependencies)
             self.db.event(run, 'answer', buffer)
             TravelPlans(self.db).metrics(user,session,run,buffer)
             buffer = ''
@@ -645,7 +649,7 @@ class Service:
             note = self.cancel_reasons.get(run)
             body = (buffer + '\n\n' if buffer else '') + (note + " Previous task stopped." if note else "Stopped. Any in-flight browser action may have an unknown outcome; inspect before retrying.")
             mid = self.db.message(user, session, 'assistant', body)
-            self.db.record_dependencies(user, session, mid, dependencies)
+            self.memory_gateway.call('record_dependencies',user,session,mid,dependencies)
             self.db.event(run, 'answer', body)
         except Exception as exc:
             status = 'failed'
@@ -663,7 +667,7 @@ class Service:
             if self.db.one("SELECT name FROM sqlite_master WHERE name='browser_use_tasks'") and self.db.one("SELECT id FROM browser_use_tasks WHERE run_id=? LIMIT 1",(run,)):
                 body="I couldn’t complete this request. Your conversation is saved. Check the website’s current state before trying again."
             mid = self.db.message(user, session, 'assistant', body)
-            self.db.record_dependencies(user, session, mid, dependencies)
+            self.memory_gateway.call('record_dependencies',user,session,mid,dependencies)
             self.db.event(run, 'answer', body)
             # Record only exception class; SDK messages can contain sensitive request data.
             self.db.execute("UPDATE runs SET error=? WHERE id=?", (type(exc).__name__, run))

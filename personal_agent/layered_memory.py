@@ -278,6 +278,9 @@ class MemoryStore:
                 (job_id,user,stage,owner['memory_version'],watermark,last,time.time()))
         run=self.db.one('SELECT * FROM memory_dream_runs WHERE id=?',(job_id,))
         if run['user_id']!=user or run['stage']!=stage:raise ValueError('Dream ownership mismatch')
+        with self.db.connect() as c:
+            frontiers=[r[0] for episode in episodes for r in c.execute('SELECT ingest_sequence FROM memory_l0_records WHERE episode_id=? AND user_id=?',(episode['id'],user))]
+            if frontiers:c.execute('UPDATE memory_dreaming_execution SET from_sequence=?,to_sequence=? WHERE run_id=?',(min(frontiers),max(frontiers),job_id))
         return {'run':run,'episodes':episodes,'notes':notes,'ontology':self.ontology()}
 
     def prepare_backfill(self,user):
@@ -322,6 +325,8 @@ class MemoryStore:
                 (note_id,run,user,outcome,reason,note['text'],self.ontology()['version'],time.time()))
 
     def guard(self,c,user,run):
+        from .knowledge.storage import StorageDesign
+        StorageDesign.guard(c,user,run)
         job=c.execute('SELECT * FROM memory_dream_runs WHERE id=? AND user_id=?',(run,user)).fetchone()
         owner=c.execute('SELECT memory_version FROM users WHERE id=?',(user,)).fetchone()
         last=c.execute('SELECT COALESCE(MAX(m.id),0) FROM messages m JOIN sessions s ON s.id=m.session_id WHERE s.user_id=?',(user,)).fetchone()[0]
@@ -358,9 +363,10 @@ class MemoryStore:
                 fid,_=self.db.put_fact(user,p.text,p.source_message,p.memory_key,evidence=p.evidence,origin=origin,conn=c)
                 c.execute('UPDATE memory_dream_runs SET memory_version=(SELECT memory_version FROM users WHERE id=?) WHERE id=?',(user,run))
             note_id='fact:'+str(fid) if fid else 'note:'+digest([user,source['id'],p.kind,p.text])
-            c.execute("INSERT OR IGNORE INTO memory_l1 VALUES(?,?,?,?,?,?,?,?,?,?,'active',?,?,?)",
-                (note_id,user,None if p.durable else source['session_id'],p.kind,p.text,p.memory_key,p.source_message,p.evidence,fid,p.confidence,time.time(),time.time(),event_episode['source_id'] if event_note else None))
+            inserted=c.execute("INSERT OR IGNORE INTO memory_l1 VALUES(?,?,?,?,?,?,?,?,?,?,'active',?,?,?)",
+                (note_id,user,None if p.durable else source['session_id'],p.kind,p.text,p.memory_key,p.source_message,p.evidence,fid,p.confidence,time.time(),time.time(),event_episode['source_id'] if event_note else None)).rowcount
             c.execute('INSERT OR IGNORE INTO memory_l1_sources VALUES(?,?)',(note_id,episode['id']))
+            if inserted:c.execute('UPDATE memory_l1_metadata SET dreaming_run_id=? WHERE note_id=?',(run,note_id))
         return note_id
 
     def active_notes(self,user,ids,durable=False):
@@ -399,7 +405,8 @@ class MemoryStore:
             ids=[]
             for e in (p.subject,p.object):
                 eid=digest([user,e.entity_type,e.label.casefold()]);ids.append(eid)
-                c.execute('INSERT OR IGNORE INTO memory_l2_entities VALUES(?,?,?,?,?,?)',(eid,user,e.entity_type,e.label,json.dumps(e.properties),ontology['version']))
+                inserted=c.execute('INSERT OR IGNORE INTO memory_l2_entities VALUES(?,?,?,?,?,?)',(eid,user,e.entity_type,e.label,json.dumps(e.properties),ontology['version'])).rowcount
+                if inserted:c.execute('UPDATE memory_dreaming_execution SET nodes_created=nodes_created+1 WHERE run_id=?',(run,))
             eid=digest([user,*ids,p.relationship,sorted(s for s in session_ids if s)])
             properties=json.dumps({'session_id':next(iter(session_ids-{None}),None)})
             valid_from=max(n['updated'] for n in notes)
@@ -407,8 +414,9 @@ class MemoryStore:
                 prior=c.execute('SELECT valid_from FROM memory_l2_edges WHERE user_id=? AND subject_id=? AND relationship=? AND properties=? AND valid_until IS NULL',(user,ids[0],p.relationship,properties)).fetchall()
                 if any(r['valid_from']>valid_from for r in prior):raise ValueError('An older assertion cannot overwrite a newer relationship')
                 c.execute('UPDATE memory_l2_edges SET valid_until=? WHERE user_id=? AND subject_id=? AND relationship=? AND properties=? AND object_id!=? AND valid_until IS NULL',(valid_from,user,ids[0],p.relationship,properties,ids[1]))
-            c.execute('INSERT OR IGNORE INTO memory_l2_edges VALUES(?,?,?,?,?,?,?,?,?,?)',
-                (eid,user,ids[0],p.relationship,ids[1],properties,p.confidence,valid_from,None,ontology['version']))
+            inserted=c.execute('INSERT OR IGNORE INTO memory_l2_edges VALUES(?,?,?,?,?,?,?,?,?,?)',
+                (eid,user,ids[0],p.relationship,ids[1],properties,p.confidence,valid_from,None,ontology['version'])).rowcount
+            if inserted:c.execute('UPDATE memory_dreaming_execution SET edges_created=edges_created+1 WHERE run_id=?',(run,))
             c.executemany('INSERT OR IGNORE INTO memory_l2_evidence VALUES(?,?)',[(eid,n) for n in set(p.note_ids)])
         return eid
 
@@ -452,6 +460,9 @@ class MemoryStore:
                 c.execute('INSERT INTO memory_l3_insights VALUES(?,?,?,?,?,?,?,?,?,?)',
                     (digest([user,i.kind,i.text]),user,i.kind,i.text,i.confidence,json.dumps(sorted(set(i.note_ids))),json.dumps(sorted(set(i.edge_ids))),first,last,expires))
 
+            from .knowledge.storage import publish_summaries
+            publish_summaries(c,user,run)
+
     def evolve(self,user,run,proposal,activate=True):
         p=OntologyChange.model_validate(proposal);notes=self.active_notes(user,p.note_ids)
         if len({n['source_message'] for n in notes})<2:raise ValueError('Ontology evolution needs independent supporting experiences')
@@ -489,7 +500,10 @@ class MemoryStore:
             if c.execute('SELECT MAX(id) FROM ontology_versions').fetchone()[0]!=current['version']:raise ValueError('Ontology changed; revalidate proposal')
             c.execute('INSERT OR IGNORE INTO ontology_proposals VALUES(?,?,?,?,?,?,?,?,?)',
                 (pid,user,run,current['version'],json.dumps(p.model_dump()),json.dumps(p.note_ids),status,reason,time.time()))
-            if activate:c.execute('INSERT OR IGNORE INTO ontology_versions(parent_id,schema_json,created,proposal_id) VALUES(?,?,?,?)',(current['version'],json.dumps(schema),time.time(),pid))
+            if activate:
+                c.execute('INSERT OR IGNORE INTO ontology_versions(parent_id,schema_json,created,proposal_id) VALUES(?,?,?,?)',(current['version'],json.dumps(schema),time.time(),pid))
+                from .knowledge.storage import normalize_ontology
+                normalize_ontology(c,c.execute('SELECT * FROM ontology_versions WHERE proposal_id=?',(pid,)).fetchone())
         return {'proposal_id':pid,'status':status}
 
     def retrieve(self,user,query='',session=None,limit=8,vector=None):

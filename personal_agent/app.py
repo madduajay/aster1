@@ -27,6 +27,7 @@ from .browser_recovery import input_text
 from .browser_diagnostics import load_diagnostics
 from .attachments import image_media, attachment_view, IMAGE_MEDIA
 from .layered_memory import NoteProposal
+from .memory_client import gateway_for, MEMORY_ORIGIN, MemoryUnavailable
 
 
 class MemoryRead(BaseModel):
@@ -129,7 +130,7 @@ def create_app(database=None, service=None):
             engine = Engine(db, browsers, saver, key)
             engine.browser_tasks.recover()
             del key
-            app.state.db, app.state.service = db, Service(db, engine)
+            app.state.db, app.state.service = db, Service(db, engine, memory_url=MEMORY_ORIGIN)
             app.state.service.recover()
             await app.state.service.dining.start()
             await app.state.service.availability.start()
@@ -194,7 +195,7 @@ def create_app(database=None, service=None):
 
     @app.post('/api/internal/memory/retrieve')
     async def retrieve_shared_memory(body:MemoryRead,request:Request,uid=Depends(memory_owner)):
-        memory=request.app.state.service.layered_memory
+        memory=gateway_for(request.app.state.service)
         result=await memory.retrieve(uid,body.query,body.session_id)
         if body.session_id:memory.store.track_retrieval(uid,body.session_id,result)
         return result
@@ -203,11 +204,11 @@ def create_app(database=None, service=None):
     async def propose_shared_memory(body:MemoryCandidate,request:Request,uid=Depends(memory_owner)):
         agent=request.headers.get('x-aster-agent','unknown')
         if agent not in {'aster','travel','dining'}:raise HTTPException(403,'Unknown memory client')
-        return request.app.state.service.layered_memory.store.enqueue(uid,body.session_id,agent,body.note)
+        return gateway_for(request.app.state.service).store.enqueue(uid,body.session_id,agent,body.note)
 
     @app.get('/api/memory/layers')
     async def memory_layers(request:Request,uid=Depends(user)):
-        return request.app.state.service.layered_memory.store.inspect(uid)
+        return gateway_for(request.app.state.service).store.inspect(uid)
 
     def inspector_scope(request:Request):
         from .memory_inspector import InspectorAuth
@@ -241,45 +242,40 @@ def create_app(database=None, service=None):
     @app.get('/api/memory/inspection/ontology')
     async def inspector_ontology(request:Request,scope=Depends(inspector_scope)):
         if scope is not None:raise HTTPException(403,'Owner access is required')
-        from .layered_memory import MemoryStore
-        schema=MemoryStore(db(request)).ontology()
-        versions=db(request).rows('SELECT id,parent_id,created,proposal_id FROM ontology_versions ORDER BY id DESC LIMIT 20')
-        proposals=db(request).rows('SELECT * FROM ontology_proposals ORDER BY created DESC LIMIT 20')
-        for proposal in proposals:
-            proposal['changes']=json.loads(proposal['changes']);proposal['evidence_ids']=json.loads(proposal['evidence_ids'])
-        return {'schema':schema,'versions':versions,'proposals':proposals}
+        return gateway_for(request.app.state.service).call('ontology_inspect')
 
     @app.get('/api/memory/inspection/users/{user_id}')
     async def inspector_state(user_id:str,request:Request,scope=Depends(inspector_scope),
                               layer:str=Query('all',pattern='^(all|l0|l1|l2|l3)$'),limit:int=Query(25,ge=1,le=100),
                               offset:int=Query(0,ge=0,le=1000000),q:str=Query('',max_length=200)):
         if scope is not None and scope!=user_id:raise HTTPException(403,'This memory belongs to another user')
-        from .memory_inspector import memory_state
-        return memory_state(db(request),user_id,layer,limit,offset,q.strip())
+        return gateway_for(request.app.state.service).call('inspect',user_id,layer=layer,limit=limit,offset=offset,query=q.strip())
 
     @app.get('/api/memory/settings')
     async def get_memory_settings(request:Request,uid=Depends(user)):
-        db(request).execute('INSERT OR IGNORE INTO memory_user_settings(user_id,timezone) VALUES(?,?)',(uid,config.TIMEZONE))
-        return db(request).one('SELECT enabled,timezone,d1_idle_seconds,d2_hour FROM memory_user_settings WHERE user_id=?',(uid,))
+        return gateway_for(request.app.state.service).call('settings',uid)
 
     @app.put('/api/memory/settings')
     async def set_memory_settings(body:MemorySettings,request:Request,uid=Depends(user)):
         from zoneinfo import ZoneInfo,ZoneInfoNotFoundError
         try:ZoneInfo(body.timezone)
         except (ZoneInfoNotFoundError,ValueError):raise ValueError('Choose a valid timezone') from None
-        db(request).execute('INSERT INTO memory_user_settings VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,timezone=excluded.timezone,d1_idle_seconds=excluded.d1_idle_seconds,d2_hour=excluded.d2_hour',
-            (uid,int(body.enabled),body.timezone,body.d1_idle_seconds,body.d2_hour))
+        gateway_for(request.app.state.service).call('settings',uid,body.model_dump())
         return body.model_dump()
 
     @app.get('/api/memory/ontology')
     async def memory_ontology(request:Request,scope=Depends(inspector_scope)):
         if scope is not None:raise HTTPException(403,'Owner access is required')
-        return request.app.state.service.layered_memory.store.ontology()
+        return gateway_for(request.app.state.service).store.ontology()
 
     @app.delete('/api/memory/notes/{note_id}')
     async def forget_memory_note(note_id:str,request:Request,uid=Depends(user)):
-        request.app.state.service.layered_memory.store.forget_note(uid,note_id)
+        gateway_for(request.app.state.service).store.forget_note(uid,note_id)
         return {'forgotten':True}
+
+    @app.exception_handler(MemoryUnavailable)
+    async def memory_unavailable(request,exc):
+        return JSONResponse(status_code=503,content={'detail':'Memory & Knowledge Service is temporarily unavailable. Please retry.'})
 
     @app.exception_handler(RequestValidationError)
     async def bad_request(request,exc):
@@ -627,7 +623,7 @@ def create_app(database=None, service=None):
 
     @app.get('/api/memory')
     def memory(request: Request, uid=Depends(user)):
-        return db(request).facts(uid, inspect=True)
+        return gateway_for(request.app.state.service).call('facts',uid,inspect=True)
 
     def memory_unlocked(request, uid):
         if request.app.state.service.active(uid):
@@ -636,7 +632,7 @@ def create_app(database=None, service=None):
     @app.delete('/api/memory/{fid}')
     def forget(fid: str, request: Request, uid=Depends(user)):
         memory_unlocked(request, uid)
-        db(request).forget(uid, fid)
+        gateway_for(request.app.state.service).call('forget',uid,fid)
         return {'ok': True}
 
     @app.patch('/api/memory/{fid}')

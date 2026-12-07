@@ -557,7 +557,7 @@ async def test_concrete_check_overrides_model_observe_only_and_registers_watch(d
     service = service_for(database, [AIMessage(content='Hi')])
     gateway = service.availability
     user = users[0]['id']; sid = database.new_session(user)
-    database.message(user, sid, 'user', 'Check Fifth Avenue hotel in New York for two, December 3–4, 2027.')
+    database.message(user, sid, 'user', 'Check Fifth Avenue hotel in New York for two, December 1–3, 2099.')
     run = 'concrete-watch-policy'
     database.execute("INSERT INTO runs(id,user_id,session_id,status,created) VALUES(?,?,?,'running',?)", (run,user,sid,time.time()))
     database.event(run, 'travel_intent', {'intent':'check_availability'})

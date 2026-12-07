@@ -60,7 +60,7 @@ async def test_fifth_avenue_alias_repairs_initial_inventory_but_retains_twenty_s
 async def test_user_named_fifth_avenue_city_alias_is_not_replaced_by_generic_discovery(database,users):
     service=service_for(database,[AIMessage(content='Hi')]);uid=users[0]['id'];sid=database.new_session(uid)
     try:
-        database.message(uid,sid,'user','Check Fifth avenue new york hotel December 1 to 5, 2099, two guests, one room.')
+        database.message(uid,sid,'user','Check Fifth avenue new york hotel December 1 to 3, 2099, two guests, one room.')
         database.execute("INSERT INTO runs(id,user_id,session_id,status,created) VALUES('hotel-alias',?,?,'running',?)",(uid,sid,time.time()))
         query=service.availability.envelope(uid,'hotel-alias',[{'domain':'hotels','criteria':{**H,'hotel':'Fifth avenue new york hotel'}}],'travel').queries[0]
         assert query.criteria['hotel']=='Fifth avenue new york hotel'

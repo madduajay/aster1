@@ -1,0 +1,77 @@
+"""Independent local HTTPS process owning long-term memory and Temporal dreaming."""
+import asyncio
+from contextlib import asynccontextmanager
+from types import SimpleNamespace
+from fastapi import FastAPI, HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field
+from .engine import KnowledgeService
+from .security import MemorySecurity
+from .. import config
+
+
+class Invocation(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    args: list = Field(default_factory=list,max_length=12)
+    kwargs: dict = Field(default_factory=dict,max_length=12)
+    asynchronous: bool=False
+
+
+def create_app(engine=None, runtime=None):
+    runtime=runtime or config.RUNTIME
+    security=MemorySecurity(runtime)
+    @asynccontextmanager
+    async def lifespan(app):
+        if engine is not None:
+            app.state.engine=engine;yield;return
+        from ..db import Database
+        from ..memory_temporal import MemoryTemporal
+        from langchain_openai import ChatOpenAI
+        from openai import AsyncOpenAI
+        from temporalio.client import Client
+        key=config.keychain_key()
+        model=ChatOpenAI(model=config.MODEL,api_key=key,base_url='https://api.openai.com/v1',max_tokens=4096,max_retries=config.MODEL_MAX_RETRIES,timeout=45,reasoning_effort='low',use_responses_api=True,store=False)
+        client=AsyncOpenAI(api_key=key,base_url='https://api.openai.com/v1',max_retries=config.MODEL_MAX_RETRIES,timeout=45)
+        selector_model=ChatOpenAI(model=config.MODEL,api_key=key,base_url='https://api.openai.com/v1',max_tokens=1200,max_retries=0,timeout=5,reasoning_effort='low',use_responses_api=True,store=False)
+        kernel=KnowledgeService(Database(),model,client,default_idle_seconds=900,selector_model=selector_model);del key
+        app.state.engine=kernel
+        dreaming=MemoryTemporal(SimpleNamespace(layered_memory=kernel,memory=kernel.writer.legacy))
+        app.state.dreaming=dreaming
+        try:
+            temporal=await Client.connect(config.TEMPORAL_ADDRESS,namespace=config.TEMPORAL_NAMESPACE)
+            await dreaming.start(temporal)
+            kernel.writer.dreaming_running=dreaming.running
+            yield
+        finally:
+            await dreaming.close();await client.close()
+    app=FastAPI(title='Aster Memory & Knowledge Service',lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
+    @app.get('/health')
+    def health():
+        result=app.state.engine.call('health')
+        dreaming=getattr(app.state,'dreaming',None)
+        if dreaming is not None:
+            running=bool(dreaming.running and dreaming.task and not dreaming.task.done())
+            result.update(dreaming_running=running,ready=running or not config.MEMORY_DREAMING_ENABLED)
+        return result
+    @app.post('/v1/{operation}')
+    async def invoke(operation:str,body:Invocation,request:Request):
+        role=security.role(request.headers)
+        if not role:raise HTTPException(403,'Memory service authentication required')
+        user=request.headers.get('x-aster-user','')
+        # No payload logging and no remotely selected method names outside the allowlist.
+        try:
+            if body.asynchronous or operation=='retrieve':return await app.state.engine.acall(operation,user,body.args,body.kwargs,role)
+            # SQLite work is short, but must not block asynchronous dreaming/model calls.
+            return await asyncio.to_thread(app.state.engine.call,operation,user,body.args,body.kwargs,role)
+        except PermissionError:raise HTTPException(403,'Memory operation denied') from None
+        except LookupError:raise HTTPException(404,'Owned memory source not found') from None
+        except (ValueError,TypeError) as exc:raise HTTPException(409,str(exc)[:300]) from None
+    return app
+
+
+def main():
+    import uvicorn
+    config.prepare()
+    uvicorn.run(create_app(),host='127.0.0.1',port=55474,ssl_certfile=str(config.RUNTIME/'tls/server.pem'),ssl_keyfile=str(config.RUNTIME/'tls/server.key'),access_log=False)
+
+
+if __name__=='__main__':main()

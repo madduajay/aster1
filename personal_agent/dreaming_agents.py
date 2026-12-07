@@ -108,10 +108,21 @@ class DreamingAgent:
         return len(pending)
 
     async def run(self,user,stage,job_id,episode_ids=None,note_ids=None):
+        from .knowledge.storage import worker_lease
+        context=worker_lease.set(None)
+        try:return await self._run(user,stage,job_id,episode_ids,note_ids)
+        finally:worker_lease.reset(context)
+
+    async def _run(self,user,stage,job_id,episode_ids=None,note_ids=None):
         if stage not in {'D1','D2'}:raise ValueError('Unknown dreaming stage')
         batch=self.store.snapshot(user,stage,job_id,episode_ids,note_ids)
         if batch['run']['state']=='completed':return {'status':'already_completed'}
         if batch['run']['attempts']>=3:raise RuntimeError('Dreaming retry budget exhausted')
+        from .knowledge.storage import StorageDesign
+        storage=StorageDesign(self.db)
+        lease_token=storage.acquire(user,job_id)
+        from .knowledge.storage import worker_lease
+        worker_lease.set((job_id,lease_token))
         # Failed runs resume against the same watermarks, not new evidence.
         self.db.execute("UPDATE memory_dream_runs SET state='running',error=NULL,attempts=attempts+1 WHERE id=?",(job_id,))
         profile_evidence=self.store.profile_evidence(user) if stage=='D2' else None
@@ -184,7 +195,7 @@ class DreamingAgent:
             if not source:return 'Unknown user evidence.'
             try:await self.grounded('note',note.model_dump(),source)
             except ValueError as exc:return str(exc)
-            result=record('note',note.model_dump(),lambda:self.store.save_note(user,job_id,note))
+            result=record('note',note.model_dump(),lambda:getattr(self,'writer',self.store).save_note(user,job_id,note))
             if result['status'] in {'accepted','already_applied'}:
                 episode=captured or next(e for e in batch['episodes'] if e['kind']=='message' and e['source_id']==note.source_message)
                 nid=result.get('result') or self.db.one('SELECT id FROM memory_l1 WHERE user_id=? AND source_message=? AND text=?',(user,note.source_message,note.text))['id']
@@ -223,7 +234,7 @@ class DreamingAgent:
                 evidence=self.store.active_notes(user,edge.note_ids)
                 await self.grounded('relationship',edge.model_dump(),evidence)
             except (ValueError,LookupError) as exc:return str(exc)
-            result=record('edge',edge.model_dump(),lambda:self.store.save_edge(user,job_id,edge))
+            result=record('edge',edge.model_dump(),lambda:getattr(self,'graph_engine',self.store).save_edge(user,job_id,edge))
             if result['status'] in {'accepted','already_applied'}:
                 for nid in edge.note_ids:self.store.review_graph_note(user,job_id,nid,'linked','Validated relationship links this note to the graph.')
             return json.dumps(result)
@@ -300,7 +311,7 @@ class DreamingAgent:
                 else:await self.grounded('profile',summary,evidence)
             except (ValueError,LookupError) as exc:return str(exc)
             result=record('profile',{'summary':summary,'note_ids':note_ids,'insights':[i.model_dump() for i in insights],'omitted_graph_citations':omitted_graph_citations,'rejected_insights':rejected_insights},
-                lambda:self.store.save_profile(user,job_id,summary,note_ids,[i.model_dump() for i in insights]))
+                lambda:getattr(self,'writer',self.store).save_profile(user,job_id,summary,note_ids,[i.model_dump() for i in insights]))
             if result['status'] in {'accepted','already_applied'}:profile_reviewed=True
             return json.dumps(result)
 
@@ -365,15 +376,23 @@ class DreamingAgent:
                 evidence=self.store.active_notes(user,change.note_ids)
                 await self.grounded('ontology',change.model_dump(),{'notes':evidence,'existing_ontology':self.store.ontology()})
             except (ValueError,LookupError) as exc:return str(exc)
-            return json.dumps(record('ontology',change.model_dump(),lambda:self.store.evolve(user,job_id,change)))
+            return json.dumps(record('ontology',change.model_dump(),lambda:getattr(self,'ontology_manager',self.store).evolve(user,job_id,change)))
 
+        coverage_attempts=0
         @tool
-        def finish_dream()->str:
+        async def finish_dream()->str:
             """Finish after reviewing this bounded batch. It is valid to make no changes when evidence does not justify them."""
-            nonlocal finished
+            nonlocal finished,coverage_attempts
             if not loaded:return 'Read the batch first.'
             if stage=='D1' and missing_episodes():return 'Incomplete review: call review_experiences for every unreviewed episode.'
             if stage=='D2' and (missing_notes() or not profile_reviewed):return 'Incomplete consolidation: review every note and either save a profile or justify skipping it.'
+            writer=getattr(self,'writer',None)
+            if stage=='D1' and writer is not None:
+                coverage_attempts+=1
+                missing=await writer.audit_light_batch(user,job_id,batch)
+                if missing:
+                    if coverage_attempts>=3:raise RuntimeError('Extraction coverage incomplete; omitted sources remain pending')
+                    return json.dumps({'status':'incomplete_coverage','missing_assertions':missing,'instruction':'Extract these supported assertions with distinct keys, then review and finish again.'})
             finished=True
             return 'Review complete. Return a brief completion acknowledgement.'
 
@@ -407,6 +426,7 @@ class DreamingAgent:
             'When a tool rejects a proposal, read its reason and repair the fields; do not treat rejection as a completed extraction. '
             'only ordinary notes are eligible. Never automatically retain health, financial, sensitive identity or contact details. '
             'A durable note must concern the user, not another person. Reuse existing memory_key values for the same attribute and avoid duplicate notes. '
+            'Extract every independent supported assertion in compound messages. For example Marriott hotels AND beachfront properties require both brand and location preferences; use distinct memory keys. '
             'D1 finishes after extracting and accounting for its sources; D2 builds graph relationships from saved L1 notes. '
             'D2 consolidates existing notes across conversations, '
             'resolves contradictions by source recency and explicit corrections, creates supported graph relationships, and curates L3 user understanding. '
@@ -445,12 +465,13 @@ class DreamingAgent:
             with self.db.connect() as c:
                 c.execute('BEGIN IMMEDIATE');self.store.guard(c,user,job_id)
                 c.execute("UPDATE memory_dream_runs SET state='completed',completed=?,error=NULL WHERE id=?",(time.time(),job_id))
+                storage.complete(c,user,job_id)
                 if stage=='D1':
                     ids=[e['source_id'] for e in batch['episodes'] if e['kind']=='message']
                     if ids:c.execute("UPDATE memory_note_inbox SET state='reviewed' WHERE user_id=? AND source_message IN ("+','.join('?' for _ in ids)+')',(user,*ids))
             return {'status':'completed','stage':stage,'model_calls':calls}
         except BaseException as exc:
-            self.db.execute("UPDATE memory_dream_runs SET state='failed',error=?,completed=? WHERE id=?",(type(exc).__name__,time.time(),job_id))
+            storage.release_failed(user,job_id,lease_token,type(exc).__name__)
             raise
 
 
@@ -475,7 +496,9 @@ class MemoryService:
         from zoneinfo import ZoneInfo
         now=time.time() if now is None else now
         self.store.drain();jobs=[]
-        for user in self.db.rows('SELECT id FROM users'):
+        from .knowledge.storage import StorageDesign
+        scheduling=StorageDesign(self.db)
+        for user in scheduling.candidates(now):
             uid=user['id'];self.store.sync_facts(uid)
             self.db.execute('INSERT OR IGNORE INTO memory_user_settings(user_id,timezone) VALUES(?,?)',(uid,config.TIMEZONE))
             settings=self.db.one('SELECT * FROM memory_user_settings WHERE user_id=?',(uid,))
@@ -507,4 +530,5 @@ class MemoryService:
                 key=digest([uid,'D2',local.date().isoformat(),owner['memory_version'],self.store.ontology()['version'],[(n['id'],n['text']) for n in pending_notes]])
                 if not self.db.one("SELECT id FROM memory_dream_runs WHERE id=? AND state='completed'",(key,)):
                     jobs.append({'user_id':uid,'stage':'D2','job_id':key})
+            if not any(j['user_id']==uid for j in jobs):scheduling.defer_unscheduled(uid,now)
         return [j for j in jobs if not self.db.one('SELECT id FROM memory_dream_runs WHERE id=? AND (attempts>=3 OR state=\'failed\' AND completed>?)',(j['job_id'],now-900))][:20]

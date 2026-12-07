@@ -13,7 +13,8 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 RUNTIME=ROOT/'.runtime'
 STATE=RUNTIME/'dining-processes.json'
-SERVICES={'company':('company-dining',55469,['-m','dining_company.app']),
+SERVICES={'memory-service':('aster-memory',55474,['-m','personal_agent.knowledge.app']),
+    'company':('company-dining',55469,['-m','dining_company.app']),
     'company-hotels':('company-hotels',55470,['-m','availability.company','hotels']),
     'company-flights':('company-flights',55471,['-m','availability.company','flights']),
     'dining-agent':('dining-subagent',55472,['-m','availability.subagent','dining']),
@@ -45,7 +46,15 @@ def ready(kind):
     if kind=='temporal':return asyncio.run(temporal_ready())
     try:
         service,port,_=SERVICES[kind]
-        with urllib.request.urlopen(f'http://127.0.0.1:{port}/health',timeout=1) as response:
+        import ssl
+        url=f'http://127.0.0.1:{port}/health'
+        options={}
+        if kind=='memory-service':
+            url=f'https://aster.localhost:{port}/health';options['context']=ssl.create_default_context(cafile=str(RUNTIME/'tls/server.pem'))
+        handlers=[urllib.request.ProxyHandler({})]
+        if options:handlers.append(urllib.request.HTTPSHandler(context=options['context']))
+        opener=urllib.request.build_opener(*handlers)
+        with opener.open(url,timeout=1) as response:
             health=json.load(response)
             return health.get('service')==service and health.get('ready',True)
     except (OSError,ValueError):return False
@@ -61,7 +70,8 @@ def start():
         read_fd=write_fd=None;env=os.environ.copy();fds=()
         for name in ('OPENAI_API_KEY','OPENAI_BASE_URL','OPENAI_API_BASE','OPENAI_PROXY','LANGCHAIN_API_KEY','LANGSMITH_API_KEY'):env.pop(name,None)
         env['LANGSMITH_TRACING']='false';env['LANGCHAIN_TRACING_V2']='false'
-        if kind.endswith('-agent'):
+        env['ASTER_MEMORY_SERVICE_URL']='https://aster.localhost:55474'
+        if kind.endswith('-agent') or kind=='memory-service':
             from personal_agent.config import keychain_key
             key=keychain_key();read_fd,write_fd=os.pipe();env['PERSONAL_AGENT_KEY_FD']=str(read_fd);fds=(read_fd,)
         with (RUNTIME/(kind+'.log')).open('ab',buffering=0) as log:
@@ -77,7 +87,7 @@ def start():
             if ready(kind):break
             time.sleep(.2)
         else:raise RuntimeError(kind+' readiness not confirmed; inspect its local log')
-    print('Temporal ready on 7233; Company dining/hotels/flights on 55469–55471; Dining/Travel agents on 55472–55473.')
+    print('Temporal ready on 7233; Company dining/hotels/flights on 55469–55471; Dining/Travel agents on 55472–55473; Memory & Knowledge HTTPS on 55474.')
 
 
 def stop():

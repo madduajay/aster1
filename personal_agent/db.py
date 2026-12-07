@@ -48,6 +48,8 @@ class Database:
                 id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL REFERENCES sessions(id),
                 role TEXT NOT NULL, content TEXT NOT NULL, created REAL NOT NULL);
             CREATE INDEX IF NOT EXISTS messages_session ON messages(session_id,id);
+            CREATE INDEX IF NOT EXISTS messages_session_created ON messages(session_id,created,id);
+            CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
             CREATE TABLE IF NOT EXISTS facts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL REFERENCES users(id),
                 text TEXT NOT NULL, normalized TEXT NOT NULL, source_message INTEGER NOT NULL REFERENCES messages(id),
@@ -66,6 +68,7 @@ class Database:
             CREATE TABLE IF NOT EXISTS events (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT NOT NULL REFERENCES runs(id),
                 kind TEXT NOT NULL, payload TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS events_kind_run ON events(kind,run_id);
             CREATE TABLE IF NOT EXISTS run_followups (
                 run_id TEXT NOT NULL REFERENCES runs(id), message_id INTEGER NOT NULL UNIQUE REFERENCES messages(id),
                 applied_at REAL, PRIMARY KEY(run_id,message_id));
@@ -148,6 +151,8 @@ class Database:
                 INSERT INTO facts_fts(rowid,text) VALUES(new.id,new.text); END""")
         from .layered_memory import MemoryStore
         MemoryStore.migrate(self)
+        from .knowledge.storage import migrate as migrate_storage_design
+        migrate_storage_design(self)
 
     @contextmanager
     def connect(self):

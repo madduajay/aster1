@@ -77,7 +77,7 @@ def declared_name(text):
     if not safe_fact(text) or TEMPORARY.search(text):
         return None
     match = re.fullmatch(
-        r"\s*(?:actually[, ]+)?(?:my (?:preferred )?name is|(?:please )?call me)\s+(.{1,120}?)\s*[.!]?\s*",
+        r"\s*(?:(?:ok(?:ay)?|actually)[, ]+){0,2}(?:my (?:preferred )?name is|(?:please )?call me)\s+(.{1,120}?)\s*[.!]?\s*",
         text, re.I)
     if not match:
         return None

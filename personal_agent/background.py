@@ -7,20 +7,18 @@ import sqlite3
 import time
 
 from . import config
-from .memory_profile import MemoryConsolidator,read_profile
+from .memory_client import gateway_for, MemoryUnavailable
 
 
 class Background:
     def __init__(self,service,clock=time.time):
         self.service,self.db,self.clock=service,service.db,clock
-        self.consolidator=MemoryConsolidator(self.db,service.engine.model)
+        self.memory=gateway_for(service)
+        self.consolidator=self.memory.consolidator
         self.runner=None;self.tasks={};self.last_seed=0
 
     def queue_memory(self,user,immediate=True):
-        now=self.clock();key='memory:'+user
-        self.db.execute('''INSERT OR IGNORE INTO background_jobs(id,kind,user_id,payload,next_at,updated)
-            VALUES(?,'memory',?,'{}',?,?)''',(key,user,now if immediate else now+60,now))
-        if immediate:self.db.execute("UPDATE background_jobs SET next_at=?,state='queued',last_error=NULL WHERE id=? AND state!='running'",(now,key))
+        self.memory.call('queue_review',user,immediate,now=self.clock())
 
     def cancel_watch(self,user,wid):
         with self.db.connect() as conn:
@@ -66,8 +64,7 @@ class Background:
             (self.clock()+delay,job['failures']+1 if error else 0,error,self.clock(),job['id'],job['lease_token']))
 
     def seed_memory(self):
-        for row in self.db.rows('''SELECT id FROM users WHERE EXISTS(SELECT 1 FROM facts WHERE user_id=users.id AND status='active')
-            OR EXISTS(SELECT 1 FROM pending_memory_summaries WHERE user_id=users.id)'''):
+        for row in self.memory.call('seed_users'):
             self.queue_memory(row['id'],immediate=False)
 
     async def loop(self):
@@ -80,8 +77,8 @@ class Background:
                     if job:
                         task=asyncio.create_task(self.run_job(job));self.tasks[job['id']]=(kind,task)
                         task.add_done_callback(lambda t,key=job['id']:self.tasks.pop(key,None))
-            except sqlite3.OperationalError:
-                logging.getLogger(__name__).warning('Background database operation failed; retrying')
+            except (sqlite3.OperationalError,MemoryUnavailable):
+                logging.getLogger(__name__).warning('Background storage or memory service unavailable; retrying')
                 await asyncio.sleep(1)
             await asyncio.sleep(.25)
 
@@ -108,5 +105,4 @@ class Background:
             WHERE s.user_id=? AND e.user_id=? ORDER BY m.id DESC LIMIT 50''',(user,user))
         return {'watches':watches,'notifications':notices,'chat_updates':chat_updates,
             'worker_running':bool(self.runner and not self.runner.done()),
-            'profile':read_profile(self.db,user),'memory_job':self.db.one('SELECT state,next_at,last_error FROM background_jobs WHERE id=?',('memory:'+user,)),
-            'memory_review':self.db.one('SELECT status,created FROM memory_reviews WHERE user_id=? ORDER BY id DESC LIMIT 1',(user,))}
+            **self.memory.call('status',user)}

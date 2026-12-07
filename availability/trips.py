@@ -59,14 +59,14 @@ def dining_followup(db,store,user,run,text,queries):
 
 def scope(db,user,run):
     if not db.one('SELECT id FROM runs WHERE id=? AND user_id=?',(run,user)):return {}
-    row=db.one("SELECT payload FROM events WHERE run_id=? AND kind='trip_requested' ORDER BY id DESC LIMIT 1",(run,))
+    row=db.one("SELECT payload FROM events WHERE run_id=? AND kind IN ('trip_requested','trip_dates_resolved') ORDER BY id DESC LIMIT 1",(run,))
     if not row:return {}
     result=json.loads(row['payload']).get('criteria',{}).copy()
     runs=[run]
     if db.one("SELECT id FROM events WHERE run_id=? AND kind='availability_continuation' LIMIT 1",(run,)):
         owned=db.one('SELECT session_id FROM runs WHERE id=? AND user_id=?',(run,user))
         floor=db.owned_session(user,owned['session_id'])['context_floor']
-        for previous in db.rows("SELECT e.run_id,e.payload FROM events e JOIN runs r ON r.id=e.run_id WHERE r.user_id=? AND r.session_id=? AND e.kind='trip_requested' AND e.run_id!=? ORDER BY e.id DESC LIMIT 5",(user,owned['session_id'],run)):
+        for previous in db.rows("SELECT e.run_id,e.payload FROM events e JOIN runs r ON r.id=e.run_id WHERE r.user_id=? AND r.session_id=? AND e.kind IN ('trip_requested','trip_dates_resolved') AND e.run_id!=? ORDER BY e.id DESC LIMIT 5",(user,owned['session_id'],run)):
             if json.loads(previous['payload']).get('source_message',0)<=floor:continue
             runs.append(previous['run_id']);break
     events=[]
@@ -92,12 +92,12 @@ def active_scope(db,user,run):
     """Reuse the latest scoped trip across follow-ups, never an older/different trip."""
     current=scope(db,user,run)
     if current:return current
-    if db.one("SELECT id FROM events WHERE run_id=? AND kind='trip_requested' LIMIT 1",(run,)):return {}
+    if db.one("SELECT id FROM events WHERE run_id=? AND kind IN ('trip_requested','trip_dates_resolved') LIMIT 1",(run,)):return {}
     owned=db.one('SELECT session_id FROM runs WHERE id=? AND user_id=?',(run,user))
     if not owned:return {}
     floor=db.owned_session(user,owned['session_id'])['context_floor']
     previous=db.one("""SELECT e.run_id,e.payload FROM events e JOIN runs r ON r.id=e.run_id
-        WHERE r.user_id=? AND r.session_id=? AND e.kind='trip_requested' ORDER BY e.id DESC LIMIT 1""",
+        WHERE r.user_id=? AND r.session_id=? AND e.kind IN ('trip_requested','trip_dates_resolved') ORDER BY e.id DESC LIMIT 1""",
         (user,owned['session_id']))
     if not previous:return {}
     source=json.loads(previous['payload']).get('source_message',0)

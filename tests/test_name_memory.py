@@ -6,6 +6,8 @@ from conftest import SummaryModel
 
 
 @pytest.mark.parametrize('text,name', [
+    ('ok my name is abc', 'abc'), ('Okay, my name is abc.', 'abc'),
+    ('ok actually my name is abc', 'abc'),
     ('my name is john', 'john'), ('My name is Jane Doe.', 'Jane Doe'),
     ('Actually, my name is Renée O’Connor!', 'Renée O’Connor'),
     ('Please call me 李明', '李明'), ('My preferred name is J. Smith', 'J. Smith'),
@@ -125,3 +127,21 @@ async def test_service_saves_before_model_and_supplies_name_to_fresh_graph_after
                 assert not context['recent_messages'] and not context['unsummarized_messages']
                 assert context['current_user_message']['content'] == 'what is my name'
             await engine.client.close()
+
+
+def test_acknowledged_name_correction_updates_service_memory_across_chats(database,users):
+    from personal_agent.knowledge.engine import KnowledgeService
+    uid=users[0]['id'];first=database.new_session(uid);kernel=KnowledgeService(database)
+    old=database.message(uid,first,'user','My name is xyz')
+    kernel.call('legacy.save_declared_name',uid,(first,old))
+    kernel.call('retrieve',uid,('name',first))
+    correction=database.message(uid,first,'user','ok my name is abc')
+    kernel.call('legacy.save_declared_name',uid,(first,correction))
+    reopened=KnowledgeService(Database(database.path));fresh=database.new_session(uid)
+    context=reopened.call('legacy.context',uid,(fresh,'whats my name'))
+    names=[f for f in context['long_term_facts'] if f['memory_key']=='profile.name']
+    assert len(names)==1 and names[0]['text']=="User's name is abc."
+    assert names[0]['source_message']==correction
+    retrieved=reopened.call('retrieve',uid,('whats my name',fresh))
+    assert all('xyz' not in n['text'] for n in retrieved['notes'])
+    assert 'xyz' not in retrieved['profile']

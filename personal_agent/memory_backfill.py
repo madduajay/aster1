@@ -6,14 +6,11 @@ import secrets
 import sqlite3
 import time
 
-from langchain_openai import ChatOpenAI
-from openai import AsyncOpenAI
 from temporalio.client import Client
 
 from . import config
 from .db import Database
-from .dreaming_agents import DreamingAgent
-from .layered_memory import MemoryStore
+from .memory_client import MemoryGateway,MEMORY_ORIGIN
 
 
 async def run(names,profiles_only=False):
@@ -21,23 +18,20 @@ async def run(names,profiles_only=False):
     path=config.RUNTIME/(batch+'.json');report={'batch':batch,'started':time.time(),'users':[]}
     def save():path.write_text(json.dumps(report,indent=2))
     temporal=await Client.connect(config.TEMPORAL_ADDRESS,namespace=config.TEMPORAL_NAMESPACE)
-    schedule=temporal.get_schedule_handle('aster-memory-dreaming-v1');prior=await schedule.describe();paused=False;client=None
+    schedule=temporal.get_schedule_handle('aster-memory-dreaming-v1');prior=await schedule.describe();paused=False
+    gateway=MemoryGateway(url=MEMORY_ORIGIN)
     try:
         if not prior.schedule.state.paused:await schedule.pause(note='Owner-authorized memory repair/backfill');paused=True
         database=config.RUNTIME/'application.sqlite'
         with sqlite3.connect(database) as c:
-            if c.execute("SELECT 1 FROM memory_dream_runs WHERE state='running' LIMIT 1").fetchone():raise RuntimeError('A dreaming job is already running')
+            if gateway.call('running_dreams'):raise RuntimeError('A dreaming job is already running')
             backup=config.RUNTIME/(batch+'-before.sqlite')
             with sqlite3.connect(backup) as target:c.backup(target)
             backup.chmod(0o600);report['backup']=str(backup)
-        db=Database();store=MemoryStore(db);store.drain()
+        db=Database();store=gateway.store;gateway.call('drain')
         users=db.rows('SELECT id,username FROM users WHERE username IN ('+','.join('?' for _ in names)+') ORDER BY username',names)
         if len(users)!=len(set(names)):raise ValueError('Unknown target user')
-        key=config.keychain_key()
-        client=AsyncOpenAI(api_key=key,base_url='https://api.openai.com/v1',max_retries=1,timeout=40)
-        model=ChatOpenAI(model=config.MODEL,api_key=key,base_url='https://api.openai.com/v1',max_retries=1,timeout=45,reasoning_effort='low',use_responses_api=True,store=False)
-        del key
-        agents=DreamingAgent(db,model,client);slots=asyncio.Semaphore(2)
+        slots=asyncio.Semaphore(2)
         def active(uid):return db.one("SELECT id FROM runs WHERE user_id=? AND status IN ('running','resuming','approval','input')",(uid,))
         async def process(user):
             async with slots:
@@ -59,7 +53,7 @@ async def run(names,profiles_only=False):
                             try:
                                 selected=[e['id'] for e in sources] if stage=='D1' else None
                                 graph_notes=[n['id'] for n in sources] if stage=='D2' and sources else None
-                                result=await agents.run(uid,stage,job,episode_ids=selected,note_ids=graph_notes);item.update(result)
+                                result=await gateway.acall('dream',uid,stage,job,episode_ids=selected,note_ids=graph_notes);item.update(result)
                             except asyncio.CancelledError:
                                 item['status']='interrupted';entry['status']='interrupted';save();raise
                             except Exception as exc:item.update(status='failed',error=type(exc).__name__)
@@ -73,7 +67,6 @@ async def run(names,profiles_only=False):
         report['completed']=time.time();report['ontology_version']=store.ontology()['version'];save()
         print(json.dumps({'report':str(path),'users':[{'user':u['username'],'status':u['status'],'counts':u.get('after')} for u in report['users']]}),flush=True)
     finally:
-        if client:await client.close()
         if paused:await schedule.unpause(note='Owner memory repair finished; automatic schedule restored')
         report['schedule_restored']=paused or not prior.schedule.state.paused;save()
 

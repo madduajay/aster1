@@ -1,0 +1,194 @@
+[
+  {
+    "project": "mem0",
+    "repository": "mem0ai/mem0",
+    "commit": "cae3d8cda89437863e047a311688d7f44cceef60",
+    "path": "mem0/memory/main.py",
+    "sha256": "e37b2775aafbc654113cb643dae2a8a9cf299d2e7eee29904f1ed212f89aa570",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "mem0",
+    "repository": "mem0ai/mem0",
+    "commit": "cae3d8cda89437863e047a311688d7f44cceef60",
+    "path": "mem0/configs/prompts.py",
+    "sha256": "10bc8a34b3b5f0ce24560a2a3190c9112b979a891b981f48393bbd168d915a5c",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "mem0",
+    "repository": "mem0ai/mem0",
+    "commit": "cae3d8cda89437863e047a311688d7f44cceef60",
+    "path": "LICENSE",
+    "sha256": "0bbcbe931c353293a2fafce08326181dfeea0e568c566afd4ce8337a70f5e219",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "graphiti",
+    "repository": "getzep/graphiti",
+    "commit": "736cc2a1bf96a375242c94d2642b5ecb1b1fe1e2",
+    "path": "graphiti_core/prompts/extract_edges.py",
+    "sha256": "8db3ce782d67592cffe70fc834d48d646273b4cf78b35da2b68b7d253598c07f",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "graphiti",
+    "repository": "getzep/graphiti",
+    "commit": "736cc2a1bf96a375242c94d2642b5ecb1b1fe1e2",
+    "path": "graphiti_core/prompts/dedupe_nodes.py",
+    "sha256": "b0eb896e7fcc59a923bc9aed3925483bd125f378b8fe2eb44cb306a76eca2748",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "graphiti",
+    "repository": "getzep/graphiti",
+    "commit": "736cc2a1bf96a375242c94d2642b5ecb1b1fe1e2",
+    "path": "LICENSE",
+    "sha256": "2825300b20d7b951209835a4a331f29e24725a39d65168e4b831df53aa372650",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "cognee",
+    "repository": "topoteretes/cognee",
+    "commit": "351fc3274bd7697307e5caec3cd487fdcac62329",
+    "path": "cognee/modules/ontology/base_ontology_resolver.py",
+    "sha256": "8be9db0c99a46a2481cb4a1fd7a48f7652af9e6f8f9f2d1d9fdab76b446e9b7f",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "cognee",
+    "repository": "topoteretes/cognee",
+    "commit": "351fc3274bd7697307e5caec3cd487fdcac62329",
+    "path": "cognee/modules/ontology/get_default_ontology_resolver.py",
+    "sha256": "c1dd0766fddd4eef811210710e060c3ed95d59ff11e76a47ca2169d0aa70a630",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "cognee",
+    "repository": "topoteretes/cognee",
+    "commit": "351fc3274bd7697307e5caec3cd487fdcac62329",
+    "path": "cognee/tasks/graph/extract_graph_from_data.py",
+    "sha256": "6114dc1ee723ee654fe8ad96edb4a61642355fd0143b72a2adc6e242ee2c1e82",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "cognee",
+    "repository": "topoteretes/cognee",
+    "commit": "351fc3274bd7697307e5caec3cd487fdcac62329",
+    "path": "LICENSE",
+    "sha256": "a471e34908f50c3f120e9a56f3c30cb34e133e4ede01a9cbd5ce718fc358ecd4",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "hindsight",
+    "repository": "vectorize-io/hindsight",
+    "commit": "75a7b99b197596afaad617a876341f6ea1114f5c",
+    "path": "hindsight-api-slim/hindsight_api/engine/reflect/prompts.py",
+    "sha256": "2a2212b7b3465b454410195424bb741881f7bf21298e6e3d791693552243ac66",
+    "license": "MIT"
+  },
+  {
+    "project": "hindsight",
+    "repository": "vectorize-io/hindsight",
+    "commit": "75a7b99b197596afaad617a876341f6ea1114f5c",
+    "path": "LICENSE",
+    "sha256": "01fde0bedf83bdc185065d7af524a61690efe576a67f922eaff3a1280c17b63a",
+    "license": "MIT"
+  },
+  {
+    "project": "letta",
+    "repository": "letta-ai/letta",
+    "commit": "56ba9c25552605eec89de8ed3dc6394b625c1993",
+    "path": "letta/schemas/block.py",
+    "sha256": "db805da329a276532510d9586c85adb49fb36e550da09584dc70d18a927e8f88",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "letta",
+    "repository": "letta-ai/letta",
+    "commit": "56ba9c25552605eec89de8ed3dc6394b625c1993",
+    "path": "letta/services/block_manager.py",
+    "sha256": "c6d7fcec90c9108cb80414285f68609cc420f22044c9bd67ebf9300bdec136b3",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "letta",
+    "repository": "letta-ai/letta",
+    "commit": "56ba9c25552605eec89de8ed3dc6394b625c1993",
+    "path": "LICENSE",
+    "sha256": "984c6db99fc6609803108dfc196762118662cd94b82a456dd9217583f18f3612",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "mem0",
+    "repository": "mem0ai/mem0",
+    "commit": "cae3d8cda89437863e047a311688d7f44cceef60",
+    "path": "integrations/claude-code-plugin/tests/test_memory_core.py",
+    "sha256": "8ec3b533106d4ee39dee3bd1f178b6cf92ab96488bc49721bc6d6e69e46a1321",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "graphiti",
+    "repository": "getzep/graphiti",
+    "commit": "736cc2a1bf96a375242c94d2642b5ecb1b1fe1e2",
+    "path": "tests/test_edge_db_queries.py",
+    "sha256": "de0b726e12493be3986f34a3aac98d0828f0dd2e43a7cd5dab57b7b53310e01c",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "cognee",
+    "repository": "topoteretes/cognee",
+    "commit": "351fc3274bd7697307e5caec3cd487fdcac62329",
+    "path": "cognee-mcp/tests/test_remember_ontology.py",
+    "sha256": "6378321404405e5615f566a4c4fbf5e08a54d3e7ca50464c30d47e7eb26dfd12",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "hindsight",
+    "repository": "vectorize-io/hindsight",
+    "commit": "75a7b99b197596afaad617a876341f6ea1114f5c",
+    "path": "hindsight-api-slim/tests/test_delta_editorial_fusion.py",
+    "sha256": "f5f550283c5e7e9a658c2b155cabf581ff8799eed6960dec9af8f90959c5a614",
+    "license": "MIT"
+  },
+  {
+    "project": "letta",
+    "repository": "letta-ai/letta",
+    "commit": "56ba9c25552605eec89de8ed3dc6394b625c1993",
+    "path": "tests/managers/test_agent_manager_block_update.py",
+    "sha256": "94d50e33e862223b4d9e2b8d63e177163c8d2d667a8c57b03f562797b0af9aef",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "mem0-v0.1.0",
+    "repository": "mem0ai/mem0",
+    "commit": "ad98f542f8c2c91507e61ac86f0d7de4a1374a79",
+    "path": "mem0/memory/main.py",
+    "sha256": "8942b64e4ae30791f30edf8b5bd4c3a5ae5187c812ca8a96aea9a02004d1fe4c",
+    "license": "Apache-2.0"
+  },
+  {
+    "project": "hindsight",
+    "repository": "vectorize-io/hindsight",
+    "commit": "75a7b99b197596afaad617a876341f6ea1114f5c",
+    "path": "hindsight-api-slim/hindsight_api/engine/search/fusion.py",
+    "sha256": "5db6743d61c20e2975b13dfd222abe6a7efda42397c09d1874aed2e1b28140b1",
+    "license": "MIT"
+  },
+  {
+    "project": "hindsight",
+    "repository": "vectorize-io/hindsight",
+    "commit": "75a7b99b197596afaad617a876341f6ea1114f5c",
+    "path": "hindsight-api-slim/hindsight_api/engine/search/retrieval.py",
+    "sha256": "720d7ee7573ee75a48efd634f846fb8876cdb180ef6a2819ff9c354a274b222c",
+    "license": "MIT"
+  },
+  {
+    "project": "hindsight",
+    "repository": "vectorize-io/hindsight",
+    "commit": "75a7b99b197596afaad617a876341f6ea1114f5c",
+    "path": "hindsight-api-slim/tests/test_fusion_merges_arm_signals.py",
+    "sha256": "fc7684ad2d91dcfa11b10925fd8e49dc6247c20d95219e0f40977447fccefe6e",
+    "license": "MIT"
+  }
+]

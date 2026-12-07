@@ -74,7 +74,7 @@ def displayed_travel_window(results):
     return {'start':start,'end':end} if start and end else {'multiple_windows':True}
 
 
-def planning_disclosure(draft, assumptions, trip=None, text='', *, discovery=False):
+def planning_disclosure(draft, assumptions, trip=None, text='', *, discovery=False, resolved_dates=None):
     """Show the working dates and provisional inputs before the itinerary."""
     from availability.followup import cabins, party_counts, room_counts, star_ratings
     values=dict((draft or {}).get('assumptions',{}))
@@ -105,10 +105,45 @@ def planning_disclosure(draft, assumptions, trip=None, text='', *, discovery=Fal
         confirmed_range=bool(start and end and confirmed.get('start_date',{}).get('value')==start and confirmed.get('end_date',{}).get('value')==end)
         explicit=itinerary_details(text,date.fromisoformat(start),destination='this destination',allow_defaults=True) if start and text else None
         supplied=bool(explicit and not explicit['assumptions'] and explicit['start']==start and explicit['end']==end)
-        chosen=not (accepted or confirmed_range or supplied)
+        resolved_match=bool(resolved_dates and resolved_dates.get('status')=='resolved' and resolved_dates['span']['start']==start and resolved_dates['span']['end']==end)
+        chosen=not (accepted or confirmed_range or supplied or resolved_match)
         lines.append(('**Proposed travel dates:** ' if chosen else '**Travel dates:** ')
                      +' → '.join(display(value) for value in (start,end) if value)+'.')
     return '\n\n'.join(lines)
+
+
+def render_planning_response(body, draft, assumptions, checked_dates=None, inherited_trip=None, text='', *, discovery=False, resolved_dates=None):
+    """Render one date heading; discovery never borrows another trip's dates."""
+    checked_dates=checked_dates or {}
+    if discovery and not checked_dates:
+        # The researched proposal/options in the response are the relevant dates.
+        # An old availability scope or draft does not establish this proposal's range.
+        return body
+    trip=checked_dates or inherited_trip or {}
+    if not checked_dates and trip:
+        from availability.contracts import canonical
+        known=(draft or {}).get('confirmed',{}).get('destination',{}).get('value') or (draft or {}).get('selected',{}).get('destination')
+        candidates=(draft or {}).get('destinations',[])
+        known=known or (candidates[0]['name'] if len(candidates)==1 else '')
+        if known and trip.get('location') and canonical(str(known))!=canonical(trip['location']):
+            # Remove only provisional dates inherited from that mismatched scope.
+            # Explicitly confirmed user dates and new proposal windows stay intact.
+            draft={**(draft or {}),'assumptions':dict((draft or {}).get('assumptions',{}))}
+            assumptions=dict(assumptions)
+            for field,key in [('departure_date','start'),('return_date','end')]:
+                for values in (draft['assumptions'],assumptions):
+                    if values.get(field)==trip.get(key):values.pop(field,None)
+            trip={}
+    disclosure=planning_disclosure(draft,assumptions,trip,text,discovery=discovery,resolved_dates=resolved_dates)
+    def date_heading(line):
+        plain=re.sub(r'[*_]', '', line)
+        return bool(re.match(r'^\s*(?:(?:[-+•]|\d+[.)])\s+|#{1,6}\s+)?(?:proposed\s+)?travel\s+dates\s*:',plain,re.I))
+    if any(date_heading(line) for line in disclosure.splitlines()) or checked_dates.get('multiple_windows'):
+        # Keep option tables, dates embedded in prose, and all supporting research.
+        # Only replace the standalone global heading owned by the renderer.
+        body='\n'.join(line for line in body.splitlines() if not date_heading(line)).strip()
+    return (disclosure+'\n\n'+body).strip() if disclosure else body
+
 
 MONTHS = ('january','february','march','april','may','june','july','august','september','october','november','december')
 MONTH_PATTERN = '|'.join(name+'|'+name[:3] for name in MONTHS)

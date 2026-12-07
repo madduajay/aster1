@@ -20,7 +20,7 @@ OYO='hey find availability for oyo time square hotel new york dec 1st to dec 3rd
 async def test_explicit_user_target_survives_missing_normalized_or_wrong_model_name(database,users,proposed):
     uid=users[0]['id'];sid=database.new_session(uid);service=service_for(database,[AIMessage(content='Hi')])
     try:
-        source=database.message(uid,sid,'user',OYO)
+        source=database.message(uid,sid,'user',OYO.replace('dec 3rd','dec 3rd, 2099'))
         database.execute("INSERT INTO runs(id,user_id,session_id,status,created) VALUES('oyo-binding',?,?,'running',?)",(uid,sid,time.time()))
         c={k:v for k,v in H.items() if k!='hotel'};c.update(proposed)
         task=service.availability.envelope(uid,'oyo-binding',[{'domain':'hotels','criteria':c}],'travel')

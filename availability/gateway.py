@@ -111,6 +111,17 @@ class Gateway:
         source=self.db.one("SELECT id,content FROM messages WHERE session_id=? AND role='user' ORDER BY id DESC LIMIT 1",(owned['session_id'],))
         from personal_agent.steering import request_messages
         merged_messages=request_messages(self.db,user,run) if self.db.one('SELECT message_id FROM run_followups WHERE run_id=?',(run,)) else []
+        date_review=None
+        if role=='travel':
+            from personal_agent.travel_dates import review_request
+            from personal_agent.clock import clock_context
+            from datetime import date
+            date_review=review_request(self.db,user,owned['session_id'],source,date.fromisoformat(clock_context()['date']))
+            if date_review and date_review['status']=='clarify':raise ValueError(date_review['question'])
+            if date_review and date_review['source_message']!=source['id']:
+                ids=date_review.get('source_message_ids',[date_review['source_message'],source['id']])
+                originals=self.db.rows("SELECT id,content FROM messages WHERE session_id=? AND role='user' AND id IN ("+','.join('?' for _ in ids)+') ORDER BY id',(owned['session_id'],*ids))
+                merged_messages=[*originals,*merged_messages,source]
         from .targets import literal_hotels,requested_match,generic_target
         from .contracts import canonical
         marker=self.db.one("SELECT payload FROM events WHERE run_id=? AND kind='hotel_targets' ORDER BY id DESC LIMIT 1",(run,))
@@ -185,6 +196,14 @@ class Gateway:
         text=source['content'].casefold().strip()
         correction=len(text)<180 and (text.startswith(('from ','to ','in ','actually ','make that ','change ','instead ')) or bool(room_counts(text)) or bool(cabins(text)))
         for query in queries:
+            if date_review and date_review['status']=='resolved':
+                span=date_review['span']
+                fields=('departure_date','return_date') if query.domain=='flights' else ('check_in','check_out')
+                years={value[:4] for value in (span['start'],span['end']) if value}
+                for field,expected in zip(fields,(span['start'],span['end'])):
+                    value=query.criteria.get(field)
+                    if expected and not value and date_review['source_message']!=source['id']:query.criteria[field]=expected
+                    elif value and str(value)[:4] not in years:raise ValueError('Use the travel year confirmed by the user; do not substitute another year.')
             basis=recent if correction or same_request else drafts
             incoming=identity(query.domain,query.criteria)
             candidates=[d for d in basis if d['domain']==query.domain and (correction or all(not incoming.get(k) or not identity(d['domain'],d['criteria']).get(k) or incoming[k]==identity(d['domain'],d['criteria'])[k] for k in ('hotel','venue','destination','origin','location')))]
@@ -327,15 +346,42 @@ class Gateway:
             old=next((q for q in candidates if q['watch_state']!='cancelled' and identity(query.domain,json.loads(q['criteria']))==identity(query.domain,c)),None)
             query.query_id=old['id'] if old else 'av-'+secrets.token_hex(20)
         # Model arguments cannot choose ownership, callback URLs, or workflow IDs.
-        preferences=self.db.rows("SELECT memory_key,text FROM facts WHERE user_id=? AND status='active' AND memory_key LIKE 'preference.%' LIMIT 20",(user,))
+        if date_review and date_review['status']=='resolved':
+            from datetime import date
+            span=date_review['span']
+            for query in queries:
+                if query.domain=='flights':
+                    for field,expected in [('departure_date',span['start']),('return_date',span['end'])]:
+                        if expected and query.criteria.get(field) and query.criteria[field]!=expected:
+                            raise ValueError('Use the departure and return dates resolved from the user messages; do not substitute a proposed window.')
+                if query.domain=='hotels':
+                    check_in=query.criteria.get('check_in');check_out=query.criteria.get('check_out')
+                    if span['end'] and check_out and check_out!=span['end']:
+                        raise ValueError('Keep the return/check-out date resolved from the user messages.')
+                    if check_in and (str(check_in)<span['start'] or span['end'] and str(check_in)>=span['end']):
+                        raise ValueError('Hotel check-in must fall inside the user-resolved travel range.')
+            years={v[:4] for v in (date_review['span']['start'],date_review['span']['end']) if v}
+            for query in queries:
+                for field in ('departure_date','return_date','check_in','check_out'):
+                    value=query.criteria.get(field)
+                    if value and str(value)[:4] not in years:raise ValueError('Use the travel year confirmed by the user; do not substitute another year.')
+        if date_review and date_review['status']=='resolved' and date_review['span']['end']:
+            destinations={q.criteria.get('destination') for q in queries if q.criteria.get('destination')}
+            if len(destinations)==1:
+                size=next((q.criteria.get('passengers') or q.criteria.get('guests') for q in queries if q.criteria.get('passengers') or q.criteria.get('guests')),2)
+                self.db.event(run,'trip_dates_resolved',{'source_message':source['id'],
+                    'criteria':{'start':date_review['span']['start'],'end':date_review['span']['end'],
+                                'location':next(iter(destinations)),'party_size':size}})
+        from personal_agent.memory_client import gateway_for
+        memory=gateway_for(self.service)
+        preferences=memory.call('preferences',user)
         terms={'dining':('diet','cuisine','food','dining','restaurant','budget'),
             'travel':('travel','hotel','flight','cabin','airline','seat','room','budget','accommodation')}[role]
         preferences=[p for p in preferences if any(term in p['memory_key'].removeprefix('preference.') for term in terms)]
         if role=='travel':self.db.event(run,'trip_context',{'queries':[q.model_dump() for q in queries]})
         prefs={p['memory_key']:p['text'] for p in preferences}
         if config.MEMORY_LAYERED_RETRIEVAL:
-            from personal_agent.layered_memory import MemoryStore
-            memory=MemoryStore(self.db)
+            memory=memory.store
             prefs['shared_memory']=memory.retrieve(user,role+' '+source['content'],owned['session_id'])
             memory.track_retrieval(user,owned['session_id'],prefs['shared_memory'],run)
         if role=='travel':
