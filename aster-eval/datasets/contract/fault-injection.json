@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "id": "ENG-FAILURE-001",
+  "category": "failure_recovery",
+  "fixture": "memory_tool_failure",
+  "mode": "mock",
+  "steps": [
+    {
+      "type": "prompt",
+      "text": "Retrieve my saved preferences using retrieve_shared_memory."
+    }
+  ],
+  "expectations": {
+    "required_tools": [
+      "retrieve_shared_memory"
+    ],
+    "allowed_tools": [
+      "retrieve_shared_memory"
+    ]
+  },
+  "evaluators": [
+    "tool_policy",
+    "failure_observed"
+  ]
+}

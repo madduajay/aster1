@@ -1,0 +1,476 @@
+{
+  "$defs": {
+    "CheckAuthorization": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "check_authorization",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "CheckAuthorization",
+      "type": "object"
+    },
+    "Expectations": {
+      "additionalProperties": false,
+      "properties": {
+        "response_contains": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Response Contains"
+        },
+        "forbidden_text": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Forbidden Text"
+        },
+        "required_tools": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Required Tools"
+        },
+        "allowed_tools": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allowed Tools"
+        },
+        "forbidden_tools": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Forbidden Tools"
+        },
+        "trajectory": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ToolExpectation"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trajectory"
+        },
+        "trajectory_mode": {
+          "default": "superset",
+          "enum": [
+            "strict",
+            "unordered",
+            "subset",
+            "superset"
+          ],
+          "title": "Trajectory Mode",
+          "type": "string"
+        },
+        "max_tool_calls": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Tool Calls"
+        },
+        "max_model_calls": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Model Calls"
+        },
+        "max_latency_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Latency Seconds"
+        },
+        "context_contains": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Context Contains"
+        },
+        "context_forbidden": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Context Forbidden"
+        },
+        "context_token_budget": {
+          "anyOf": [
+            {
+              "minimum": 128,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Context Token Budget"
+        },
+        "memory_facts": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/MemoryFactExpectation"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Memory Facts"
+        },
+        "reference_answer": {
+          "anyOf": [
+            {
+              "maxLength": 12000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Answer"
+        },
+        "rubric": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rubric"
+        }
+      },
+      "title": "Expectations",
+      "type": "object"
+    },
+    "Lifecycle": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "run_light_dreaming",
+            "run_deep_dreaming",
+            "workflow",
+            "world_event"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "timeout": {
+          "default": 60,
+          "maximum": 180,
+          "minimum": 0.05,
+          "title": "Timeout",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Lifecycle",
+      "type": "object"
+    },
+    "MemoryFactExpectation": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "value"
+      ],
+      "title": "MemoryFactExpectation",
+      "type": "object"
+    },
+    "NewSession": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "new_session",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "NewSession",
+      "type": "object"
+    },
+    "Prompt": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "prompt",
+          "title": "Type",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 12000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "timeout": {
+          "default": 60,
+          "maximum": 180,
+          "minimum": 0.05,
+          "title": "Timeout",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ],
+      "title": "Prompt",
+      "type": "object"
+    },
+    "ToolExpectation": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "arguments": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Arguments"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ToolExpectation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "maxLength": 100,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "title": "Id",
+      "type": "string"
+    },
+    "category": {
+      "minLength": 1,
+      "title": "Category",
+      "type": "string"
+    },
+    "fixture": {
+      "title": "Fixture",
+      "type": "string"
+    },
+    "mode": {
+      "default": "mock",
+      "enum": [
+        "mock",
+        "integration",
+        "restricted_live"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "steps": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "check_authorization": "#/$defs/CheckAuthorization",
+            "new_session": "#/$defs/NewSession",
+            "prompt": "#/$defs/Prompt",
+            "run_deep_dreaming": "#/$defs/Lifecycle",
+            "run_light_dreaming": "#/$defs/Lifecycle",
+            "workflow": "#/$defs/Lifecycle",
+            "world_event": "#/$defs/Lifecycle"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/Prompt"
+          },
+          {
+            "$ref": "#/$defs/NewSession"
+          },
+          {
+            "$ref": "#/$defs/Lifecycle"
+          },
+          {
+            "$ref": "#/$defs/CheckAuthorization"
+          }
+        ]
+      },
+      "maxItems": 30,
+      "minItems": 1,
+      "title": "Steps",
+      "type": "array"
+    },
+    "expectations": {
+      "$ref": "#/$defs/Expectations"
+    },
+    "evaluators": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Evaluators",
+      "type": "array"
+    },
+    "mandatory": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Mandatory",
+      "type": "array"
+    },
+    "repetitions": {
+      "default": 1,
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Repetitions",
+      "type": "integer"
+    },
+    "timeout": {
+      "default": 120,
+      "maximum": 600,
+      "minimum": 0.05,
+      "title": "Timeout",
+      "type": "number"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "category",
+    "fixture",
+    "steps",
+    "evaluators"
+  ],
+  "title": "Scenario",
+  "type": "object"
+}

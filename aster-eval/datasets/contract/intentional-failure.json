@@ -1,0 +1,1 @@
+{"schema_version":"1.0","id":"CONTRACT-INTENTIONAL-FAIL","category":"harness","fixture":"empty_test_user","steps":[{"type":"prompt","text":"Hello."}],"expectations":{"response_contains":["THIS_STRING_MUST_NOT_EXIST"]},"evaluators":["response"],"mandatory":["response"]}

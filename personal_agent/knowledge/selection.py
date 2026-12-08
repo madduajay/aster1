@@ -10,6 +10,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, ConfigDict, Field
 
 from .. import config
+from .diagnostics import record
 
 
 class EvidenceSelection(BaseModel):
@@ -83,6 +84,7 @@ class EvidenceSelector:
         try:
             payload, candidates, edges = self.payload(query, notes, graph, profile, retrieval_query)
             count = len(candidates)
+            record('llm_selection',{'status':'requested','payload':payload,'note_refs':{'n'+str(i):n['id'] for i,n in enumerate(candidates)},'edge_refs':{'e'+str(i):e['id'] for i,e in enumerate(edges)}})
             async with asyncio.timeout(self.timeout):
                 async with self.slots:
                     raw = await self.model.with_structured_output(EvidenceSelection, method='json_schema').ainvoke([
@@ -109,6 +111,9 @@ class EvidenceSelector:
             chosen_edges = [edge_map[ref] for ref in choice.edge_refs]
             if any(not set(e['note_ids']).issubset(selected) for e in chosen_edges):
                 raise ValueError('Relationship evidence was not selected')
+            from .diagnostics import collector
+            sink=collector.get()
+            if sink is not None:sink['llm_selection'].update(status='selected',selected_note_ids=selected,selected_edge_ids=[e['id'] for e in chosen_edges],include_profile=choice.include_profile,output=choice.model_dump())
             self.outcomes['selected'] += 1
             return SelectionResult('selected', selected, [e['id'] for e in chosen_edges], choice.include_profile, count)
         except TimeoutError:
@@ -117,5 +122,8 @@ class EvidenceSelector:
             reason = 'invalid_selection'
         except Exception:
             reason = 'provider_error'
+        from .diagnostics import collector
+        sink=collector.get()
+        if sink is not None:sink.setdefault('llm_selection',{}).update(status='fallback',reason=reason)
         self.outcomes[reason] += 1
         return SelectionResult(reason, candidate_count=count)

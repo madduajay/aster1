@@ -1,0 +1,253 @@
+{
+  "$defs": {
+    "Evaluation": {
+      "additionalProperties": false,
+      "properties": {
+        "evaluator_id": {
+          "title": "Evaluator Id",
+          "type": "string"
+        },
+        "version": {
+          "default": "1.0",
+          "title": "Version",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "SKIP",
+            "ERROR"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "duration_seconds": {
+          "default": 0,
+          "title": "Duration Seconds",
+          "type": "number"
+        },
+        "mandatory": {
+          "default": false,
+          "title": "Mandatory",
+          "type": "boolean"
+        },
+        "group": {
+          "default": "technical",
+          "enum": [
+            "technical",
+            "reference_free",
+            "product"
+          ],
+          "title": "Group",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evaluator_id",
+        "status",
+        "reason"
+      ],
+      "title": "Evaluation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "scenario_id": {
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "repetition": {
+      "title": "Repetition",
+      "type": "integer"
+    },
+    "mode": {
+      "enum": [
+        "mock",
+        "integration",
+        "restricted_live"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "model_mode": {
+      "title": "Model Mode",
+      "type": "string"
+    },
+    "user_id": {
+      "default": "",
+      "title": "User Id",
+      "type": "string"
+    },
+    "session_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Session Ids",
+      "type": "array"
+    },
+    "trace_id": {
+      "default": "",
+      "title": "Trace Id",
+      "type": "string"
+    },
+    "responses": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Responses",
+      "type": "array"
+    },
+    "prompts": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Prompts",
+      "type": "array"
+    },
+    "tools": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Tools",
+      "type": "array"
+    },
+    "model_calls": {
+      "default": 0,
+      "title": "Model Calls",
+      "type": "integer"
+    },
+    "tokens": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Tokens",
+      "type": "object"
+    },
+    "cost_estimate": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cost Estimate"
+    },
+    "contexts": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Contexts",
+      "type": "array"
+    },
+    "state": {
+      "additionalProperties": true,
+      "title": "State",
+      "type": "object"
+    },
+    "evidence": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "unavailable": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Unavailable",
+      "type": "array"
+    },
+    "spans": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Spans",
+      "type": "array"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "title": "Metadata",
+      "type": "object"
+    },
+    "evaluations": {
+      "items": {
+        "$ref": "#/$defs/Evaluation"
+      },
+      "title": "Evaluations",
+      "type": "array"
+    },
+    "duration_seconds": {
+      "default": 0,
+      "title": "Duration Seconds",
+      "type": "number"
+    },
+    "execution_error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Execution Error"
+    },
+    "cleaned_up": {
+      "default": false,
+      "title": "Cleaned Up",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "run_id",
+    "scenario_id",
+    "repetition",
+    "mode",
+    "model_mode"
+  ],
+  "title": "RunRecord",
+  "type": "object"
+}

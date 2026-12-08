@@ -155,6 +155,10 @@ class Database:
         migrate_storage_design(self)
         from .knowledge.cache import migrate as migrate_context_cache
         migrate_context_cache(self)
+        from .knowledge.transactions import migrate as migrate_transactions
+        migrate_transactions(self)
+        from .knowledge.summaries import migrate as migrate_domain_summaries
+        migrate_domain_summaries(self)
 
     @contextmanager
     def connect(self):

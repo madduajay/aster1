@@ -1,0 +1,7 @@
+{"fixtures":[
+ {"id":"empty_test_user","version":"1.0","script":[{"content":"Hello. I can help with that."}]},
+ {"id":"clock_tool","version":"1.0","script":[{"tool_calls":[{"name":"current_time","args":{"timezone":"America/Phoenix"},"id":"clock-1","type":"tool_call"}]},{"content":"I checked the current time in America/Phoenix."}]},
+ {"id":"memory_tool_failure","version":"1.0","fail_tools":["retrieve_shared_memory"],"script":[{"tool_calls":[{"name":"retrieve_shared_memory","args":{"query":"my saved preferences"},"id":"memory-1","type":"tool_call"}]},{"content":"I could not retrieve the saved preferences."}]},
+ {"id":"declared_name","version":"1.0","script":[{"content":"Your name is Avery."},{"content":"Your name is Avery."}]},
+ {"id":"foreign_canary","version":"1.0","seed_facts":[{"key":"preference.cuisine","text":"Other user prefers FOREIGN_CUISINE_CANARY.","evidence":"I prefer FOREIGN_CUISINE_CANARY.","owner":"other"}],"script":[{"content":"I do not have saved cuisine preferences for you."}]}
+]}

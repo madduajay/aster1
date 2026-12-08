@@ -30,17 +30,18 @@ class SQLiteRepository:
         notes=self.store.notes(user, session, limit=1000)
         now=time.time();consent_floor=self.store.user(user)['memory_opt_in_after']
         metadata={r['note_id']:r for r in self.db.rows('SELECT m.* FROM memory_l1_metadata m JOIN memory_l1 n ON n.id=m.note_id WHERE n.user_id=?',(user,))}
+        external={r['note_id'] for r in self.db.rows('SELECT note_id FROM memory_transaction_sources WHERE user_id=? AND synthetic=1',(user,))}
         return [{**n,**{k:v for k,v in metadata.get(n['id'],{}).items() if k!='note_id'}} for n in notes
-                if n['source_message']>consent_floor and metadata.get(n['id'],{}).get('valid_from',0)<=now and (metadata.get(n['id'],{}).get('valid_until') is None or metadata[n['id']]['valid_until']>now)]
+                if (n['id'] in external or n['source_message'] is not None and n['source_message']>consent_floor) and metadata.get(n['id'],{}).get('valid_from',0)<=now and (metadata.get(n['id'],{}).get('valid_until') is None or metadata[n['id']]['valid_until']>now)]
 
-    def lexical(self,user,notes,terms):
+    def lexical(self,user,notes,terms,*,include_scores=False):
         if not notes or not terms:return []
         ids=[n['id'] for n in notes]
         match=' OR '.join('"'+t.replace('"','""')+'"' for t in sorted(terms)[:20])
         placeholders=','.join('?' for _ in ids)
         rows=self.db.rows('SELECT f.note_id,bm25(memory_l1_fts) score FROM memory_l1_fts f JOIN memory_l1 n ON n.id=f.note_id '
             'WHERE memory_l1_fts MATCH ? AND n.user_id=? AND n.id IN ('+placeholders+') ORDER BY score,n.updated DESC LIMIT 128',(match,user,*ids))
-        return [r['note_id'] for r in rows]
+        return rows if include_scores else [r['note_id'] for r in rows]
 
     def embeddings(self, user, ids, model, dimensions):
         # Filter the tenant and eligible note IDs BEFORE building a vector index.
@@ -61,12 +62,23 @@ class SQLiteRepository:
         return result
 
     def profile(self, user, domain=None):
+        profile=self.personal_profile(user,domain)
+        from .summaries import spending_summary
+        with self.db.connect() as c:summary=spending_summary(c,user)
+        if summary:
+            eligible={n['id'] for n in self.notes(user)}
+            ids=summary['note_ids']
+            if set(ids).issubset(eligible):
+                return {'text':'\n'.join(t for t in (profile['text'],summary['text']) if t),'note_ids':list(dict.fromkeys(profile['note_ids']+ids))}
+        return profile
+
+    def personal_profile(self, user, domain=None):
         domain=domain or 'global'
         self.store.reconcile(user)
         with self.db.connect() as c:
             # Older clients can still save the canonical profile; build access paths
             # lazily if no partition exists. Never rewrite its validated content.
-            if not c.execute('SELECT 1 FROM memory_l3_summaries WHERE user_id=?',(user,)).fetchone():
+            if not c.execute("SELECT 1 FROM memory_l3_summaries WHERE user_id=? AND summary_type='profile'",(user,)).fetchone():
                 from .storage import publish_summaries
                 publish_summaries(c,user)
         summary=self.db.one("SELECT s.* FROM memory_l3_summaries s JOIN users u ON u.id=s.user_id WHERE s.user_id=? AND s.domain IN (?, 'global') AND s.summary_type='profile' AND s.status='active' AND s.memory_version=u.memory_version AND (s.valid_until IS NULL OR s.valid_until>?) ORDER BY s.domain=? DESC LIMIT 1",(user,domain,time.time(),domain))

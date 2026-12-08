@@ -102,7 +102,7 @@ def migrate(db):
 def _install_triggers(c):
     triggers={
       'storage_user_insert':("AFTER INSERT ON users", "INSERT OR IGNORE INTO memory_active_registry(user_id,memory_version) VALUES(new.id,new.memory_version); INSERT INTO memory_schedule_dirty SELECT new.id WHERE NOT EXISTS(SELECT 1 FROM memory_schedule_dirty WHERE user_id=new.id);"),
-      'storage_user_version':("AFTER UPDATE OF memory_version ON users", "UPDATE memory_active_registry SET memory_version=new.memory_version,deep_dirty=1 WHERE user_id=new.id; INSERT INTO memory_schedule_dirty SELECT new.id WHERE NOT EXISTS(SELECT 1 FROM memory_schedule_dirty WHERE user_id=new.id); DELETE FROM memory_l3_summaries WHERE user_id=new.id;"),
+      'storage_user_version':("AFTER UPDATE OF memory_version ON users", "UPDATE memory_active_registry SET memory_version=new.memory_version,deep_dirty=1 WHERE user_id=new.id; INSERT INTO memory_schedule_dirty SELECT new.id WHERE NOT EXISTS(SELECT 1 FROM memory_schedule_dirty WHERE user_id=new.id); DELETE FROM memory_l3_summaries WHERE user_id=new.id AND summary_type='profile';"),
       'storage_l0_insert':("AFTER INSERT ON memory_l0", """INSERT OR IGNORE INTO memory_active_registry(user_id) VALUES(new.user_id);
         UPDATE memory_active_registry SET latest_allocated_sequence=latest_allocated_sequence+1,latest_committed_sequence=latest_committed_sequence+1,
           last_activity_at=MAX(last_activity_at,new.created),active_until=MAX(active_until,new.created+1800) WHERE user_id=new.user_id;
@@ -110,20 +110,29 @@ def _install_triggers(c):
         INSERT INTO memory_schedule_dirty SELECT new.user_id WHERE NOT EXISTS(SELECT 1 FROM memory_schedule_dirty WHERE user_id=new.user_id);"""),
       'storage_note_insert':("AFTER INSERT ON memory_l1", f"""INSERT INTO memory_l1_metadata(note_id,domain,memory_type,category,valid_from) VALUES(new.id,{_domain_sql("new.memory_key||' '||new.text")},CASE new.kind WHEN 'plan' THEN 'prospective' WHEN 'event' THEN 'episodic' ELSE 'semantic' END,new.kind,new.created);
         UPDATE memory_active_registry SET deep_dirty=1 WHERE user_id=new.user_id; INSERT INTO memory_schedule_dirty SELECT new.user_id WHERE NOT EXISTS(SELECT 1 FROM memory_schedule_dirty WHERE user_id=new.user_id);"""),
-      'storage_note_update':("AFTER UPDATE OF text,status ON memory_l1", "UPDATE memory_l1_metadata SET version=version+1 WHERE note_id=new.id; DELETE FROM memory_l3_summaries WHERE user_id=new.user_id; INSERT INTO memory_schedule_dirty SELECT new.user_id WHERE NOT EXISTS(SELECT 1 FROM memory_schedule_dirty WHERE user_id=new.user_id);"),
-      'storage_note_delete':("AFTER DELETE ON memory_l1", "DELETE FROM memory_l3_summaries WHERE user_id=old.user_id; INSERT INTO memory_schedule_dirty SELECT old.user_id WHERE NOT EXISTS(SELECT 1 FROM memory_schedule_dirty WHERE user_id=old.user_id);"),
+      'storage_note_update':("AFTER UPDATE OF text,status ON memory_l1", "UPDATE memory_l1_metadata SET version=version+1 WHERE note_id=new.id; DELETE FROM memory_l3_summaries WHERE user_id=new.user_id AND summary_type='profile'; INSERT INTO memory_schedule_dirty SELECT new.user_id WHERE NOT EXISTS(SELECT 1 FROM memory_schedule_dirty WHERE user_id=new.user_id);"),
+      'storage_note_delete':("AFTER DELETE ON memory_l1", "DELETE FROM memory_l3_summaries WHERE user_id=old.user_id AND summary_type='profile'; INSERT INTO memory_schedule_dirty SELECT old.user_id WHERE NOT EXISTS(SELECT 1 FROM memory_schedule_dirty WHERE user_id=old.user_id);"),
       'storage_node_insert':("AFTER INSERT ON memory_l2_entities", f"INSERT INTO memory_l2_node_metadata(entity_id,domain,created_at,updated_at) VALUES(new.id,{_domain_sql('new.entity_type')},unixepoch('now'),unixepoch('now')); INSERT INTO memory_l2_entity_index(user_id,entity_type,normalized_alias,entity_id) VALUES(new.user_id,new.entity_type,lower(trim(new.label)),new.id); INSERT OR IGNORE INTO memory_entity_references SELECT new.id,tenant_id,entity_id FROM memory_shared_entities WHERE entity_type=new.entity_type AND lower(canonical_name)=lower(new.label);"),
       'storage_node_update':("AFTER UPDATE OF label,entity_type,properties ON memory_l2_entities", "UPDATE memory_l2_node_metadata SET version=version+1,updated_at=unixepoch('now') WHERE entity_id=new.id; DELETE FROM memory_l2_entity_index WHERE entity_id=new.id; INSERT INTO memory_l2_entity_index(user_id,entity_type,normalized_alias,entity_id) VALUES(new.user_id,new.entity_type,lower(trim(new.label)),new.id);"),
       'storage_edge_insert':("AFTER INSERT ON memory_l2_edges", "INSERT INTO memory_l2_reverse_edges VALUES(new.id,new.user_id,new.object_id,new.relationship,new.subject_id,new.valid_from);"),
-      'storage_edge_update':("AFTER UPDATE ON memory_l2_edges", "UPDATE memory_l2_reverse_edges SET target_entity_id=new.object_id,source_entity_id=new.subject_id,relationship=new.relationship,updated_at=unixepoch('now') WHERE edge_id=new.id; DELETE FROM memory_l3_summaries WHERE user_id=new.user_id;"),
-      'storage_edge_delete':("AFTER DELETE ON memory_l2_edges", "DELETE FROM memory_l3_summaries WHERE user_id=old.user_id;"),
-      'storage_metadata_update':("AFTER UPDATE ON memory_l1_metadata", "DELETE FROM memory_l3_summaries WHERE user_id=(SELECT user_id FROM memory_l1 WHERE id=new.note_id);"),
-      'storage_profile_delete':("AFTER DELETE ON memory_l3", "DELETE FROM memory_l3_summaries WHERE user_id=old.user_id;"),
-      'storage_profile_update':("AFTER UPDATE ON memory_l3", "DELETE FROM memory_l3_summaries WHERE user_id=new.user_id;"),
+      'storage_edge_update':("AFTER UPDATE ON memory_l2_edges", "UPDATE memory_l2_reverse_edges SET target_entity_id=new.object_id,source_entity_id=new.subject_id,relationship=new.relationship,updated_at=unixepoch('now') WHERE edge_id=new.id; DELETE FROM memory_l3_summaries WHERE user_id=new.user_id AND summary_type='profile';"),
+      'storage_edge_delete':("AFTER DELETE ON memory_l2_edges", "DELETE FROM memory_l3_summaries WHERE user_id=old.user_id AND summary_type='profile';"),
+      'storage_metadata_update':("AFTER UPDATE ON memory_l1_metadata", "DELETE FROM memory_l3_summaries WHERE user_id=(SELECT user_id FROM memory_l1 WHERE id=new.note_id) AND summary_type='profile';"),
+      'storage_profile_delete':("AFTER DELETE ON memory_l3", "DELETE FROM memory_l3_summaries WHERE user_id=old.user_id AND summary_type='profile';"),
+      'storage_profile_update':("AFTER UPDATE ON memory_l3", "DELETE FROM memory_l3_summaries WHERE user_id=new.user_id AND summary_type='profile';"),
       'storage_settings_insert':("AFTER INSERT ON memory_user_settings", "INSERT INTO memory_schedule_dirty SELECT new.user_id WHERE NOT EXISTS(SELECT 1 FROM memory_schedule_dirty WHERE user_id=new.user_id);"),
       'storage_settings_update':("AFTER UPDATE ON memory_user_settings", "INSERT INTO memory_schedule_dirty SELECT new.user_id WHERE NOT EXISTS(SELECT 1 FROM memory_schedule_dirty WHERE user_id=new.user_id);"),
       'storage_dream_insert':("AFTER INSERT ON memory_dream_runs", "INSERT OR IGNORE INTO memory_dreaming_execution(run_id,user_id,input_memory_version,ontology_version) VALUES(new.id,new.user_id,new.memory_version,(SELECT MAX(id) FROM ontology_versions));"),
     }
+    # Domain summaries survive unrelated profile refreshes, but never retain
+    # references to modified or removed supporting evidence.
+    for table,column,owner,key in [('memory_l1','note_ids','user_id','id'),('memory_l2_edges','edge_ids','user_id','id'),('memory_l2_entities','node_ids','user_id','id')]:
+        for event,row in [('UPDATE','new'),('DELETE','old')]:
+            name='storage_domain_'+table+'_'+event.lower()
+            when=f'AFTER {event} ON {table}'
+            if table=='memory_l1' and event=='UPDATE':when+=' WHEN old.text IS NOT new.text OR old.status IS NOT new.status'
+            body=f"DELETE FROM memory_l3_summaries WHERE user_id={row}.{owner} AND summary_type!='profile' AND EXISTS(SELECT 1 FROM json_each(memory_l3_summaries.{column}) WHERE value={row}.{key});"
+            triggers[name]=(when,body)
     # executescript would implicitly commit; create each trigger within our migration transaction.
     for name,(when,body) in triggers.items():c.execute(f'CREATE TRIGGER IF NOT EXISTS {name} {when} BEGIN {body} END')
 
@@ -152,7 +161,7 @@ def publish_summaries(c,user,run=None):
     """Partition already validated LLM sentences; no new claims or model call."""
     profile=c.execute('SELECT * FROM memory_l3 WHERE user_id=?',(user,)).fetchone()
     if not profile:return
-    c.execute('DELETE FROM memory_l3_summaries WHERE user_id=?',(user,))
+    c.execute("DELETE FROM memory_l3_summaries WHERE user_id=? AND summary_type='profile'",(user,))
     insights=c.execute('SELECT * FROM memory_l3_insights WHERE user_id=?',(user,)).fetchall()
     groups={('global','profile'):[]}
     for insight in insights:

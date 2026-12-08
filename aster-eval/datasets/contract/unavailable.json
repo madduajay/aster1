@@ -1,0 +1,1 @@
+{"schema_version":"1.0","id":"CONTRACT-UNAVAILABLE","category":"durable_execution","fixture":"empty_test_user","steps":[{"type":"workflow"}],"evaluators":["workflow_state"],"mandatory":["workflow_state"]}

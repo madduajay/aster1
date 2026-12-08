@@ -20,3 +20,6 @@ htmlcov/
 *.zip
 _to_delete/
 .venv*/
+
+# Temporary document previews and font caches.
+tmp/

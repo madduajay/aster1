@@ -867,7 +867,8 @@ class Engine:
             if request.tool_call['name'] not in allowed:
                 from langchain_core.messages import ToolMessage
                 return ToolMessage(content='Tool unavailable. Use search_dining, web_search, browser_task or current_time.',tool_call_id=request.tool_call['id'])
-            return await handler(request)
+            from .eval_capture import observed_tool
+            return await observed_tool(user,run,request,handler)
 
         prompt=(
             'Your product name is Aster. Introduce yourself ONLY when the current user request explicitly asks '

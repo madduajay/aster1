@@ -37,6 +37,7 @@ class Service:
         self.dreaming=self.memory_gateway.dreaming
         self.engine.memory_gateway=self.memory_gateway
         self.tasks = {}
+        self.session_init_tasks = {}
         self.graphs = {}
         self.user_locks = {}
         self.cancel_reasons = {}
@@ -94,12 +95,34 @@ class Service:
     def user_lock(self, user):
         return self.user_locks.setdefault(user, asyncio.Lock())
 
+    async def init_session(self, user, session):
+        """Initialize a newly created chat; reserved for future session setup.
+
+        Runs in the background without holding the user lock. Future setup
+        should use async I/O or offload blocking work; the harness never waits
+        for this hook. Prompt-specific memory retrieval stays in execute.
+        """
+        await asyncio.to_thread(self.db.owned_session, user, session)
+
+    async def _initialize_session(self, user, session):
+        try:
+            await self.init_session(user, session)
+        except Exception as exc:
+            import logging
+            # Initialization failures must not fail a chat or expose payloads.
+            logging.getLogger(__name__).warning('Session initialization failed (%s)', type(exc).__name__)
+        finally:
+            self.session_init_tasks.pop(session, None)
+
     async def new_session(self, user):
         async with self.user_lock(user):
             active = self.active(user)
             if active:
                 await self._cancel(user, active['id'], 'Started a new chat.')
-            return self.db.new_session(user)
+            session = self.db.new_session(user)
+        self.session_init_tasks[session] = asyncio.create_task(
+            self._initialize_session(user, session), name='session-init-' + session)
+        return session
 
     async def submit(self, user, session, text, pending_input_id=None, attachment_ids=None):
         async with self.user_lock(user):
@@ -495,6 +518,9 @@ class Service:
                 dependencies=sorted(set(dependencies+[n['source_fact'] for n in context['shared_memory']['notes'] if n['source_fact']]))
             dependencies=sorted(set(dependencies+await self.attach_session_recall(user,session,run,context)))
             if await self.answer_history_table(user,session,run,context):return
+            from .eval_capture import capture_context,capture_event
+            capture_event(user,run,'trace_begin',{'message_id':current['id']})
+            capture_context(user,session,run,current['id'],context.get('shared_memory'),self.memory_gateway.trace_reference.get())
             graph = self.graphs.get(run) or self.engine.graph(user, run, context, max_calls, max_searches)
             self.graphs[run] = graph
             cfg = {"configurable": {"thread_id": f"{user}:{session}:{run}"}, "recursion_limit": 110}
@@ -672,6 +698,8 @@ class Service:
             # Record only exception class; SDK messages can contain sensitive request data.
             self.db.execute("UPDATE runs SET error=? WHERE id=?", (type(exc).__name__, run))
         finally:
+            from .eval_capture import capture_event
+            capture_event(user,run,'trace_end',{'status':status})
             if status=='completed' and pending_followups(self.db,run):
                 # Updates arriving during summary persistence still join the original run.
                 self.graphs.pop(run,None)
@@ -751,6 +779,11 @@ class Service:
         self.db.event(run_id, 'done', {"status": "cancelled"})
 
     async def close(self):
+        initialization = list(self.session_init_tasks.values())
+        for task in initialization:
+            task.cancel()
+        await asyncio.gather(*initialization, return_exceptions=True)
+        self.session_init_tasks.clear()
         await self.background.stop()
         await self.dreaming.close()
         await self.availability.close()

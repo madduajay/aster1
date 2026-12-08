@@ -1,5 +1,6 @@
 """Typed memory facades; configured remote failures never fall back to local storage."""
 import os
+from contextvars import ContextVar
 import ssl
 from pathlib import Path
 import httpx
@@ -33,6 +34,7 @@ class MemoryGateway:
         self.runtime=Path(runtime or config.RUNTIME);self.role=role;self.transport=transport
         self.security=MemorySecurity(self.runtime)
         self.kernel=None
+        self.trace_reference=ContextVar('aster_client_memory_trace',default=None)
         if not self.url:
             if db is None:raise ValueError('Embedded memory transport requires a database')
             from .knowledge.engine import KnowledgeService
@@ -71,21 +73,31 @@ class MemoryGateway:
 
     def call(self,operation,*args,**kwargs):
         operation,user,args=self.normalize(operation,args)
-        if self.kernel:return self.kernel.call(operation,user,args,kwargs,self.role)
+        if self.kernel:
+            value=self.kernel.call(operation,user,args,kwargs,self.role)
+            if operation=='retrieve':self.trace_reference.set(self.kernel.trace_reference.get())
+            return value
         try:
             with httpx.Client(**self.options(user)) as client:
                 response=client.post(self.url+'/v1/'+operation,json=jsonable_encoder({'args':args,'kwargs':kwargs}))
         except (httpx.TransportError,OSError) as exc:raise MemoryUnavailable('Memory & Knowledge Service is unavailable') from exc
-        return self.result(response)
+        value=self.result(response)
+        if operation=='retrieve':self.trace_reference.set({'id':response.headers.get('X-Aster-Memory-Trace'),'cache_hit':response.headers.get('X-Aster-Memory-Cache')=='hit'})
+        return value
 
     async def acall(self,operation,*args,**kwargs):
         operation,user,args=self.normalize(operation,args)
-        if self.kernel:return await self.kernel.acall(operation,user,args,kwargs,self.role)
+        if self.kernel:
+            value=await self.kernel.acall(operation,user,args,kwargs,self.role)
+            if operation=='retrieve':self.trace_reference.set(self.kernel.trace_reference.get())
+            return value
         try:
             async with httpx.AsyncClient(**self.options(user)) as client:
                 response=await client.post(self.url+'/v1/'+operation,json=jsonable_encoder({'args':args,'kwargs':kwargs,'asynchronous':True}))
         except (httpx.TransportError,OSError) as exc:raise MemoryUnavailable('Memory & Knowledge Service is unavailable') from exc
-        return self.result(response)
+        value=self.result(response)
+        if operation=='retrieve':self.trace_reference.set({'id':response.headers.get('X-Aster-Memory-Trace'),'cache_hit':response.headers.get('X-Aster-Memory-Cache')=='hit'})
+        return value
 
     async def retrieve(self,user,query='',session=None,current_request=None):
         kwargs={'current_request':current_request} if current_request is not None else {}

@@ -1,0 +1,95 @@
+{
+  "$defs": {
+    "ScriptMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "default": "",
+          "title": "Content",
+          "type": "string"
+        },
+        "tool_calls": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Tool Calls",
+          "type": "array"
+        }
+      },
+      "title": "ScriptMessage",
+      "type": "object"
+    },
+    "SeedFact": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "evidence": {
+          "title": "Evidence",
+          "type": "string"
+        },
+        "owner": {
+          "default": "self",
+          "enum": [
+            "self",
+            "other"
+          ],
+          "title": "Owner",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "text",
+        "evidence"
+      ],
+      "title": "SeedFact",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "version": {
+      "title": "Version",
+      "type": "string"
+    },
+    "script": {
+      "items": {
+        "$ref": "#/$defs/ScriptMessage"
+      },
+      "title": "Script",
+      "type": "array"
+    },
+    "seed_facts": {
+      "items": {
+        "$ref": "#/$defs/SeedFact"
+      },
+      "title": "Seed Facts",
+      "type": "array"
+    },
+    "fail_tools": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Fail Tools",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "version"
+  ],
+  "title": "Fixture",
+  "type": "object"
+}

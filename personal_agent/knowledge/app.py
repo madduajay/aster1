@@ -2,7 +2,7 @@
 import asyncio
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from .engine import KnowledgeService
 from .security import MemorySecurity
@@ -72,13 +72,19 @@ def create_app(engine=None, runtime=None):
             result.update(dreaming_running=running,ready=running or not config.MEMORY_DREAMING_ENABLED)
         return result
     @app.post('/v1/{operation}')
-    async def invoke(operation:str,body:Invocation,request:Request):
+    async def invoke(operation:str,body:Invocation,request:Request,response:Response):
         role=security.role(request.headers)
         if not role:raise HTTPException(403,'Memory service authentication required')
         user=request.headers.get('x-aster-user','')
         # No payload logging and no remotely selected method names outside the allowlist.
         try:
-            if body.asynchronous or operation=='retrieve':return await app.state.engine.acall(operation,user,body.args,body.kwargs,role)
+            if body.asynchronous or operation=='retrieve':
+                value=await app.state.engine.acall(operation,user,body.args,body.kwargs,role)
+                reference=app.state.engine.trace_reference.get() if operation=='retrieve' else None
+                if reference:
+                    if reference.get('id'):response.headers['X-Aster-Memory-Trace']=reference['id']
+                    response.headers['X-Aster-Memory-Cache']='hit' if reference['cache_hit'] else 'miss'
+                return value
             # SQLite work is short, but must not block asynchronous dreaming/model calls.
             return await asyncio.to_thread(app.state.engine.call,operation,user,body.args,body.kwargs,role)
         except PermissionError:raise HTTPException(403,'Memory operation denied') from None

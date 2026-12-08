@@ -23,5 +23,12 @@ class GraphEngine:
         seeds = [n for n,d in graph.nodes(data=True) if terms & set(d['label'].casefold().split())]
         allowed = set(graph.nodes) if not seeds else set(seeds)
         for seed in seeds[:8]: allowed.update(nx.single_source_shortest_path_length(graph.to_undirected(as_view=True),seed,cutoff=2))
-        return [{k:d[k] for k in ('id','subject','relationship','object','confidence','valid_from','note_ids')}
-                for a,b,d in graph.edges(data=True) if a in allowed and b in allowed][:limit]
+        eligible=[d for a,b,d in graph.edges(data=True) if a in allowed and b in allowed]
+        result=[{k:d[k] for k in ('id','subject','relationship','object','confidence','valid_from','note_ids')} for d in eligible[:limit]]
+        from .diagnostics import collector
+        sink=collector.get()
+        if sink is not None:
+            returned={e['id'] for e in result};in_neighborhood={e['id'] for e in eligible}
+            sink.setdefault('graph_traversals',[]).append({'supporting_note_ids':list(note_ids),'seed_ids':seeds,'hop_limit':2,'result_limit':limit,
+                'returned_edge_ids':[e['id'] for e in result],'excluded_edges':[{'id':d['id'],'reason':'result_limit' if d['id'] in in_neighborhood else 'outside_seed_neighborhood'} for _,_,d in graph.edges(data=True) if d['id'] not in returned]})
+        return result

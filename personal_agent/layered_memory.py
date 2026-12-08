@@ -150,9 +150,10 @@ class MemoryStore:
         with self.db.connect() as c:
             c.execute('BEGIN IMMEDIATE')
             c.execute('''DELETE FROM memory_l1 WHERE user_id=? AND (
-                NOT EXISTS(SELECT 1 FROM messages m JOIN sessions s ON s.id=m.session_id
+                source_message IS NOT NULL AND NOT EXISTS(SELECT 1 FROM messages m JOIN sessions s ON s.id=m.session_id
                     WHERE m.id=memory_l1.source_message AND s.user_id=memory_l1.user_id AND m.role='user'
                     AND m.id>s.context_floor AND m.id NOT IN (SELECT message_id FROM context_exclusions))
+                OR source_message IS NULL AND NOT EXISTS(SELECT 1 FROM memory_transaction_sources t WHERE t.note_id=memory_l1.id AND t.user_id=memory_l1.user_id AND t.synthetic=1)
                 OR source_fact IS NOT NULL AND NOT EXISTS(SELECT 1 FROM facts f WHERE f.id=source_fact AND f.status='active'
                     AND f.user_id=memory_l1.user_id AND f.source_message=memory_l1.source_message AND f.text=memory_l1.text))''',(user,))
             c.execute('''DELETE FROM memory_note_inbox WHERE user_id=? AND NOT EXISTS(
@@ -310,7 +311,7 @@ class MemoryStore:
 
     def consolidation_notes(self,user,limit=12):
         self.sync_facts(user);version=self.ontology()['version']
-        return self.db.rows('''SELECT n.* FROM memory_l1 n WHERE n.user_id=? AND n.status='active'
+        return self.db.rows('''SELECT n.* FROM memory_l1 n WHERE n.user_id=? AND n.status='active' AND n.source_message IS NOT NULL
             AND NOT EXISTS(SELECT 1 FROM memory_graph_reviews v WHERE v.note_id=n.id AND v.user_id=n.user_id
                 AND v.source_text=n.text AND v.ontology_version=? AND (v.outcome='skipped' OR EXISTS(
                     SELECT 1 FROM memory_l2_evidence e JOIN memory_l2_edges g ON g.id=e.edge_id
@@ -568,6 +569,18 @@ class MemoryStore:
         if not note:raise LookupError('Memory note not found')
         if note['source_fact']:
             self.db.forget(user,str(note['source_fact']));return
+        if note['source_message'] is None:
+            with self.db.connect() as c:
+                c.execute('BEGIN IMMEDIATE')
+                if not c.execute('SELECT 1 FROM memory_transaction_sources WHERE user_id=? AND note_id=?',(user,note_id)).fetchone():raise ValueError('Unknown external memory source')
+                # Retain a withdrawn marker so the next D2 rollup does not
+                # recreate the same category from retained ledger evidence.
+                c.execute("UPDATE memory_l1 SET status='forgotten' WHERE id=? AND user_id=?",(note_id,user))
+                c.execute("INSERT OR IGNORE INTO context_exclusions SELECT message_id,'Synthetic memory withdrawn' FROM memory_response_notes WHERE note_id=?",(note_id,))
+                c.execute("UPDATE sessions SET summary='',covered=context_floor WHERE id IN (SELECT m.session_id FROM messages m JOIN memory_response_notes d ON d.message_id=m.id WHERE d.note_id=?)",(note_id,))
+                c.execute('DELETE FROM memory_l2_edges WHERE user_id=? AND id IN (SELECT edge_id FROM memory_l2_evidence WHERE note_id=?)',(user,note_id))
+                c.execute("DELETE FROM memory_l3_summaries WHERE user_id=? AND domain='synthetic_spending' AND summary_type='spending'",(user,))
+            return
         with self.db.connect() as c:
             c.execute('BEGIN IMMEDIATE')
             c.execute("INSERT OR IGNORE INTO context_exclusions VALUES(?,'Layered memory withdrawn')",(note['source_message'],))

@@ -48,6 +48,7 @@ def memory_state(db,user,layer='all',limit=25,offset=0,query=''):
         def rows(sql,args=()):return [dict(r) for r in c.execute(sql,args)]
         def count(table):return c.execute('SELECT COUNT(*) FROM '+table+' WHERE user_id=?',(user,)).fetchone()[0]
         counts={k:count('memory_'+k) for k in ('l0','l1','l2_entities','l2_edges','l3')}
+        counts['l3']+=c.execute("SELECT COUNT(*) FROM memory_l3_summaries WHERE user_id=? AND domain='synthetic_spending' AND summary_type='spending'",(user,)).fetchone()[0]
         def page(table,fields,search,order):
             where='user_id=?';args=[user]
             if query:where+=' AND instr(lower('+search+'),lower(?))>0';args.append(query)
@@ -69,6 +70,8 @@ def memory_state(db,user,layer='all',limit=25,offset=0,query=''):
         if layer in {'all','l1'}:
             data=page('memory_l1','*',"id||' '||text||' '||evidence||' '||memory_key",'updated DESC,id')
             for item in data['items']:
+                item['external_source']=next(iter(rows('SELECT * FROM memory_transaction_sources WHERE note_id=? AND user_id=?',(item['id'],user))),None)
+                if item['external_source']:item['external_source']['transaction_ids']=json.loads(item['external_source']['transaction_ids'])
                 item['embedding']=next(iter(rows('SELECT model,dimensions,content_hash FROM memory_l1_embeddings WHERE user_id=? AND note_id=?',(user,item['id']))),None)
                 item['source_episode_ids']=[r[0] for r in c.execute('SELECT episode_id FROM memory_l1_sources WHERE note_id=?',(item['id'],))]
             layers['l1']=data
@@ -101,7 +104,9 @@ def memory_state(db,user,layer='all',limit=25,offset=0,query=''):
                     AND m.role='user' AND m.id>s.context_floor AND m.id>?
                     AND m.id NOT IN (SELECT message_id FROM context_exclusions)''',(nid,user,owner['memory_opt_in_after'])).fetchone() for nid in profile['note_ids'])
                 profile['current']=profile['current'] and not any(i['expires'] and i['expires']<=time.time() for i in profile['insights'])
-            layers['l3']={'profile':profile}
+            from .knowledge.summaries import spending_summary
+            spending=spending_summary(c,user)
+            layers['l3']={'profile':profile,'synthetic_spending':spending}
         settings=next(iter(rows('SELECT enabled,timezone,d1_idle_seconds,d2_hour FROM memory_user_settings WHERE user_id=?',(user,))),None)
         version=c.execute('SELECT MAX(id) FROM ontology_versions').fetchone()[0]
         pending=c.execute("SELECT COUNT(*) FROM memory_outbox b JOIN messages m ON b.kind='message' AND m.id=b.source_id JOIN sessions s ON s.id=m.session_id WHERE s.user_id=?",(user,)).fetchone()[0]

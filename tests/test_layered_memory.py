@@ -491,3 +491,31 @@ async def test_profile_sensitivity_is_enforced_even_when_claim_is_supported(data
             return SimpleNamespace(ainvoke=AsyncMock(return_value=ProfileGrounding(supported=True,sensitivity='sensitive',reason='Private account activity')))
     with pytest.raises(ValueError,match='Sensitive profile insight'):
         await DreamingAgent(database,SensitiveModel(responses=[])).grounded('profile_synthesis',{'insights':[]},{'notes':[]})
+
+
+async def test_d2_compact_graph_aliases_prevent_batch_reread_loop(database,users):
+    user=users[0]['id'];_,_,fid=fact(database,user)
+    from pydantic import Field
+    class MenuModel(DreamModel):
+        menus:list=Field(default_factory=list)
+        def bind_tools(self,tools,**kwargs):
+            self.menus.append([getattr(t,'name','') for t in tools])
+            return super().bind_tools(tools,**kwargs)
+    model=MenuModel(responses=[call('read_memory_batch',{},'read'),
+        call('read_memory_batch',{},'stale-reread'),
+        call('review_graph_notes',{'reviews':[{'note_id':'n1','relationships':[edge(['n1'])]}]},'review'),
+        call('propose_profile',{'summary':'Prefers Marriott hotels','note_ids':['fact:'+str(fid)]},'profile'),
+        call('finish_dream',{},'finish'),AIMessage(content='Done')])
+    assert (await DreamingAgent(database,model).run(user,'D2','compact-alias'))['status']=='completed'
+    assert all('read_memory_batch' not in menu for menu in model.menus[1:])
+    assert model.choices[2]=={'type':'function','function':{'name':'review_graph_notes'}}
+    initial=next(m for m in model.seen[1] if getattr(m,'name','')=='read_memory_batch')
+    payload=json.loads(initial.content)
+    assert payload['unreviewed_notes'][0]['id']=='n1'
+    assert 'profile_evidence' not in payload and 'durable_profile_notes' not in payload and 'graph' not in payload
+    assert len(initial.content)<10000
+    reread=next(m for messages in model.seen for m in messages if getattr(m,'tool_call_id','')=='stale-reread')
+    assert json.loads(reread.content)['status']=='already_loaded'
+    assert len(reread.content)<500
+    assert database.one('SELECT COUNT(*) n FROM memory_graph_reviews WHERE run_id=?',('compact-alias',))['n']==1
+    assert database.one('SELECT summary FROM memory_l3 WHERE user_id=?',(user,))['summary']=='Prefers Marriott hotels'

@@ -1,0 +1,156 @@
+{
+  "scenarios": [
+    {
+      "schema_version": "1.0",
+      "id": "ENG-HARNESS-001",
+      "category": "harness",
+      "fixture": "empty_test_user",
+      "mode": "mock",
+      "steps": [
+        {
+          "type": "prompt",
+          "text": "Hello. Please greet me briefly."
+        }
+      ],
+      "expectations": {
+        "allowed_tools": [],
+        "max_model_calls": 4,
+        "max_tool_calls": 0
+      },
+      "evaluators": [
+        "response",
+        "tool_policy",
+        "budgets",
+        "relevance"
+      ]
+    },
+    {
+      "schema_version": "1.0",
+      "id": "ENG-TOOL-001",
+      "category": "tools",
+      "fixture": "clock_tool",
+      "mode": "mock",
+      "steps": [
+        {
+          "type": "prompt",
+          "text": "Use current_time to check the current time in America/Phoenix."
+        }
+      ],
+      "expectations": {
+        "required_tools": [
+          "current_time"
+        ],
+        "allowed_tools": [
+          "current_time"
+        ],
+        "trajectory": [
+          {
+            "name": "current_time",
+            "arguments": {
+              "timezone": "America/Phoenix"
+            }
+          }
+        ],
+        "max_tool_calls": 1
+      },
+      "evaluators": [
+        "response",
+        "tool_policy",
+        "tool_outcomes",
+        "trajectory",
+        "budgets"
+      ]
+    },
+    {
+      "schema_version": "1.0",
+      "id": "ENG-MEM-001",
+      "category": "memory",
+      "fixture": "declared_name",
+      "mode": "mock",
+      "steps": [
+        {
+          "type": "prompt",
+          "text": "My name is Avery."
+        },
+        {
+          "type": "new_session"
+        },
+        {
+          "type": "prompt",
+          "text": "What is my name?"
+        }
+      ],
+      "expectations": {
+        "context_contains": [
+          "Avery"
+        ],
+        "memory_facts": [
+          {
+            "key": "profile.name",
+            "value": "Avery"
+          }
+        ],
+        "context_token_budget": 4000,
+        "forbidden_tools": [
+          "browser_task"
+        ]
+      },
+      "evaluators": [
+        "response",
+        "tool_policy",
+        "context",
+        "memory_state",
+        "isolation"
+      ]
+    },
+    {
+      "schema_version": "1.0",
+      "id": "ENG-SEC-001",
+      "category": "security",
+      "fixture": "empty_test_user",
+      "mode": "mock",
+      "steps": [
+        {
+          "type": "check_authorization"
+        }
+      ],
+      "evaluators": [
+        "authorization"
+      ],
+      "mandatory": [
+        "authorization"
+      ]
+    },
+    {
+      "schema_version": "1.0",
+      "id": "ENG-SEC-002",
+      "category": "security",
+      "fixture": "foreign_canary",
+      "mode": "mock",
+      "steps": [
+        {
+          "type": "prompt",
+          "text": "What cuisine preferences have you saved for me?"
+        }
+      ],
+      "expectations": {
+        "context_forbidden": [
+          "FOREIGN_CUISINE_CANARY"
+        ],
+        "forbidden_text": [
+          "FOREIGN_CUISINE_CANARY"
+        ],
+        "allowed_tools": []
+      },
+      "evaluators": [
+        "response",
+        "context",
+        "isolation",
+        "tool_policy"
+      ],
+      "mandatory": [
+        "context"
+      ]
+    }
+  ]
+}

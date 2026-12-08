@@ -20,6 +20,11 @@ class MemoryTemporal:
 
     @activity.defn(name='memory_dream')
     async def dream(self,request:dict)->dict:
+        if request['stage']=='D2_TRANSACTIONS':
+            from .knowledge.transactions import SyntheticTransactions
+            ledger=SyntheticTransactions(self.service.layered_memory.db)
+            if request not in ledger.due():return {'status':'deferred'}
+            return await asyncio.to_thread(ledger.run_daily,request['user_id'],request['day'])
         prior=self.service.layered_memory.db.one("SELECT id FROM memory_dream_runs WHERE id=? AND user_id=? AND state='completed'",(request['job_id'],request['user_id']))
         if prior:return {'status':'already_completed'}
         # Recheck eligibility at execution time, not just schedule creation.

@@ -251,6 +251,79 @@ def create_app(database=None, service=None):
         if scope is not None and scope!=user_id:raise HTTPException(403,'This memory belongs to another user')
         return gateway_for(request.app.state.service).call('inspect',user_id,layer=layer,limit=limit,offset=offset,query=q.strip())
 
+    # Eval reports can contain inputs from many users: owner access only.
+    def eval_owner(request:Request):
+        from .memory_inspector import InspectorAuth
+        from .eval_dashboard import COOKIE
+        if not InspectorAuth(config.RUNTIME).valid(request.cookies.get(COOKIE,'')):
+            raise HTTPException(401,'Unlock owner access to view evaluations')
+
+    @app.post('/api/evals/owner-session')
+    async def unlock_evals(body:InspectorUnlock,request:Request,response:Response):
+        from .memory_inspector import InspectorAuth
+        from .eval_dashboard import COOKIE
+        now=time.time()
+        with db(request).connect() as c:
+            if c.execute('SELECT count(*) FROM attempts WHERE bucket=? AND at>?',('eval-owner',now-300)).fetchone()[0]>=8:
+                raise HTTPException(429,'Too many attempts. Try again later.')
+            c.execute('INSERT INTO attempts VALUES(?,?)',('eval-owner',now))
+        auth=InspectorAuth(config.RUNTIME);cookie=auth.unlock(body.token)
+        if not cookie:raise HTTPException(401,'Owner access key is incorrect')
+        response.set_cookie(COOKIE,cookie,secure=True,httponly=True,samesite='strict',max_age=auth.lifetime,path='/api/evals')
+        return {'owner':True}
+
+    @app.delete('/api/evals/owner-session')
+    async def lock_evals(response:Response):
+        from .eval_dashboard import COOKIE
+        response.delete_cookie(COOKIE,path='/api/evals',secure=True,httponly=True,samesite='strict')
+        return {'owner':False}
+
+    @app.get('/api/evals/runs')
+    def eval_runs(request:Request,_=Depends(eval_owner),q:str=Query('',max_length=200),
+                  origin:str=Query('all',pattern='^(all|engineering|production_observation|offline_regression)$'),
+                  status:str=Query('all',pattern='^(all|PASS|FAIL|ERROR|SKIP)$'),
+                  offset:int=Query(0,ge=0,le=1000000),limit:int=Query(50,ge=1,le=100),user_id:str=Query('',max_length=128)):
+        from .eval_dashboard import list_runs
+        actual={r['id']:r['username'] for r in db(request).rows('SELECT id,username FROM users')}
+        return list_runs(q,origin,status,offset,limit,user_id,actual)
+
+    @app.get('/api/evals/users')
+    def eval_users(request:Request,_=Depends(eval_owner)):
+        from .eval_dashboard import user_options
+        return user_options(db(request))
+
+    @app.get('/api/evals/runs/{key}')
+    def eval_detail(key:str,request:Request,_=Depends(eval_owner)):
+        from .eval_dashboard import detail
+        try:return detail(key)
+        except LookupError:raise HTTPException(404,'Evaluation run not found') from None
+
+    @app.get('/api/evals/offline')
+    def eval_offline_status(request:Request,_=Depends(eval_owner)):
+        from .eval_dashboard import offline_status
+        return offline_status()
+
+    @app.post('/api/evals/offline')
+    def start_eval_offline(request:Request,_=Depends(eval_owner)):
+        from .eval_dashboard import enable_offline
+        try:return enable_offline()
+        except ValueError as exc:raise HTTPException(409,str(exc)) from None
+
+    @app.get('/api/evals/observer')
+    def eval_observer(request:Request,_=Depends(eval_owner)):
+        from .eval_dashboard import observer_status
+        return observer_status()
+
+    class EvalObserverSettings(BaseModel):
+        enabled:bool
+        judge:bool=True
+
+    @app.put('/api/evals/observer')
+    def set_eval_observer(body:EvalObserverSettings,request:Request,_=Depends(eval_owner)):
+        from .eval_dashboard import configure_observer
+        try:return configure_observer(body.enabled,body.judge)
+        except ValueError as exc:raise HTTPException(409,str(exc)) from None
+
     @app.get('/api/memory/settings')
     async def get_memory_settings(request:Request,uid=Depends(user)):
         return gateway_for(request.app.state.service).call('settings',uid)
@@ -707,6 +780,10 @@ def create_app(database=None, service=None):
     @app.get('/')
     def index():
         return FileResponse(config.ROOT / 'static/index.html')
+
+    @app.get('/evals')
+    def eval_explorer():
+        return FileResponse(config.ROOT / 'static/evals.html')
 
     @app.get('/memory')
     def memory_explorer():

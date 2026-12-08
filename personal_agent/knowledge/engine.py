@@ -2,6 +2,8 @@
 import inspect
 import asyncio
 import re
+from contextvars import ContextVar
+from .diagnostics import collector,enabled as tracing_enabled
 from .cache import ContextCache,MISS,SCHEMA_VERSION,TTL_SECONDS
 from ..layered_memory import digest
 from .storage import domain_for
@@ -27,6 +29,7 @@ class KnowledgeService:
         self.db=db;self.default_idle_seconds=default_idle_seconds
         self.repository=SQLiteRepository(db)
         self.cache=ContextCache(db)
+        self.trace_reference=ContextVar('aster_memory_trace_reference',default=None)
         self._context_flights={}
         from .session_history import SessionRecall
         self.session_recall=SessionRecall(db,selector_model)
@@ -51,7 +54,8 @@ class KnowledgeService:
                 SELECT d.user_id,?,? FROM memory_schedule_dirty d
                 WHERE NOT EXISTS(SELECT 1 FROM memory_user_settings s WHERE s.user_id=d.user_id)''',
                 (config.TIMEZONE,self.default_idle_seconds))
-        return self.layered.due(now)
+        from .transactions import SyntheticTransactions
+        return SyntheticTransactions(self.db).due(now)+self.layered.due(now)
 
     def cached_value(self,kind,user,session,agent,identity,build):
         key=self.cache.key(user,session,agent,kind,identity)
@@ -90,7 +94,7 @@ class KnowledgeService:
         # also appears in the recent-topic suffix. Other context remains binding.
         topic=re.sub(r'(?<!\S)'+re.escape(request)+r'(?!\S)',' ',normalized) if request else normalized
         policy={'semantic':config.MEMORY_SEMANTIC_RETRIEVAL,'model':config.MEMORY_EMBEDDING_MODEL,
-                'dimensions':config.MEMORY_EMBEDDING_DIMENSIONS,'selector':self.selector is not None and config.MEMORY_EVIDENCE_SELECTION_ENABLED}
+                'dimensions':config.MEMORY_EMBEDDING_DIMENSIONS,'selector':self.selector is not None and config.MEMORY_EVIDENCE_SELECTION_ENABLED,'trace_schema':1 if tracing_enabled() else None}
         identity={'mode':mode,'request':request,'topic':' '.join(topic.split()),'budget':self.context.budget if budget is None else budget,'vector':vector,'policy':policy}
         return self.cache.key(user,session,agent,'context',identity)
 
@@ -101,40 +105,72 @@ class KnowledgeService:
         self.repository.profile(user,domain_for(query))
         self.ontology.schema()
 
+    def _trace_build(self,user,key,build):
+        import time
+        trace={} if tracing_enabled() else None
+        token=collector.set(trace)
+        try:
+            value=build()
+            reference=None
+            if trace is not None:
+                from ..eval_capture import capture_retrieval
+                reference=capture_retrieval(user,{'schema_version':'1.0','built_at':time.time(),**trace})
+            return value,reference
+        finally:collector.reset(token)
+
+    def _cache_trace(self,value,reference):
+        return {**value,'_eval_trace_ref':reference} if reference else value
+
+    def _return_trace(self,value,hit):
+        reference=value.pop('_eval_trace_ref',None)
+        self.trace_reference.set({'id':reference,'cache_hit':hit,'status':'captured' if reference else 'unavailable'})
+        return value
+
     def retrieve(self,user,query='',session=None,*,vector=None,budget=None,agent='harness'):
         self.repository.owner(user,session)
         key=self.context_key(user,query,session,agent,'sync',budget,vector)
-        result=self.cache.get(key,user,session,agent,'context')
+        result=self.cache.get(key,user,session,agent,'context');hit=result is not MISS
         if result is MISS:
             self.prepare_context(user,query);generation=self.cache.generation(user)
-            result=self.retrieval.retrieve(user,query,session,vector,budget)
+            value,reference=self._trace_build(user,key,lambda:self.retrieval.retrieve(user,query,session,vector,budget))
+            result=self._cache_trace(value,reference)
             self.cache.put(key,user,session,agent,'context',result,generation)
+        result=self._return_trace(result,hit)
         if session:self.repository.store.track_retrieval(user,session,result)
         return result
 
     async def aretrieve(self,user,query='',session=None,*,budget=None,current_request=None,agent='harness'):
         self.repository.owner(user,session)
         key=self.context_key(user,query,session,agent,'async',budget,current_request=current_request)
-        result=self.cache.get(key,user,session,agent,'context')
+        result=self.cache.get(key,user,session,agent,'context');hit=result is not MISS
         if result is MISS:
             self.prepare_context(user,query);generation=self.cache.generation(user)
             flight_key=(key,generation)
             task=self._context_flights.get(flight_key)
             if task is None:
                 async def build():
-                    value=await self.retrieval.aretrieve(user,query,session,budget,current_request)
-                    if value.get('selection',{}).get('reason') not in {'timeout','provider_error','invalid_selection','memory_changed'}:
-                        self.cache.put(key,user,session,agent,'context',value,generation)
-                    return value
+                    import time
+                    trace={} if tracing_enabled() else None;token=collector.set(trace)
+                    try:
+                        value=await self.retrieval.aretrieve(user,query,session,budget,current_request)
+                        reference=None
+                        if trace is not None:
+                            from ..eval_capture import capture_retrieval
+                            reference=capture_retrieval(user,{'schema_version':'1.0','built_at':time.time(),**trace})
+                        stored=self._cache_trace(value,reference)
+                        if value.get('selection',{}).get('reason') not in {'timeout','provider_error','invalid_selection','memory_changed'}:
+                            self.cache.put(key,user,session,agent,'context',stored,generation)
+                        return stored
+                    finally:collector.reset(token)
                 task=asyncio.create_task(build());self._context_flights[flight_key]=task
                 def finished(done):
                     if self._context_flights.get(flight_key) is done:self._context_flights.pop(flight_key,None)
                     if not done.cancelled():done.exception()
                 task.add_done_callback(finished)
             result=await asyncio.shield(task)
-            # A shared task must never let callers mutate another caller's data.
             import copy
             result=copy.deepcopy(result)
+        result=self._return_trace(result,hit)
         if session:self.repository.store.track_retrieval(user,session,result)
         return result
 
@@ -150,6 +186,8 @@ class KnowledgeService:
         if operation=='retrieve':return lambda *a,**kw:self.retrieve(user,*a,agent=role,**kw)
         if operation=='propose':return lambda session,note:self.repository.store.enqueue(user,session,role if role!='harness' else 'aster',note)
         if operation=='drain':return self.repository.store.drain
+        if operation=='transactions':
+            return lambda limit=100:self.db.rows('SELECT id,occurred_on,merchant,amount_minor,currency,category,synthetic FROM synthetic_transactions WHERE user_id=? ORDER BY occurred_on DESC,id LIMIT ?',(user,min(max(int(limit),1),500)))
         if operation=='running_dreams':return lambda:self.db.one("SELECT COUNT(*) n FROM memory_dream_runs WHERE state='running'")['n']
         if operation=='dream':
             if self.db.one("SELECT id FROM runs WHERE user_id=? AND status IN ('running','resuming','approval','input')",(user,)):raise ValueError('User is active; dreaming deferred')
