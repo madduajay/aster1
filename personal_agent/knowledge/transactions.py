@@ -1,7 +1,4 @@
-"""Synthetic-only ledger and exact, source-linked D2 spending projections.
-
-No generated transaction is a real purchase or an asserted user preference.
-"""
+"""Transaction ledger and exact, source-linked D2 spending projections."""
 import hashlib
 import json
 import random
@@ -12,19 +9,19 @@ from zoneinfo import ZoneInfo
 from ..layered_memory import digest
 
 CATEGORIES = {
-    'dining': ('Demo Bistro', 1200, 18000),
-    'entertainment': ('Demo Cinema', 1500, 15000),
-    'airline': ('Demo Airways', 18000, 140000),
-    'hotel': ('Demo Hotel', 10000, 90000),
-    'groceries': ('Demo Market', 2500, 22000),
-    'clothing': ('Demo Apparel', 3000, 35000),
-    'real_estate': ('Demo Property Services', 80000, 350000),
-    'car': ('Demo Auto Services', 3500, 75000),
-    'electronics': ('Demo Electronics', 5000, 180000),
-    'furniture': ('Demo Furniture', 12000, 200000),
-    'kitchenware': ('Demo Kitchen Store', 2000, 40000),
-    'party_expenses': ('Demo Party Supplies', 4000, 65000),
-    'sports': ('Demo Sports', 2000, 45000),
+    'dining': ('Bistro', 1200, 18000),
+    'entertainment': ('Cinema', 1500, 15000),
+    'airline': ('Airways', 18000, 140000),
+    'hotel': ('Hotel', 10000, 90000),
+    'groceries': ('Market', 2500, 22000),
+    'clothing': ('Apparel', 3000, 35000),
+    'real_estate': ('Property Services', 80000, 350000),
+    'car': ('Auto Services', 3500, 75000),
+    'electronics': ('Electronics', 5000, 180000),
+    'furniture': ('Furniture', 12000, 200000),
+    'kitchenware': ('Kitchen Store', 2000, 40000),
+    'party_expenses': ('Party Supplies', 4000, 65000),
+    'sports': ('Sports', 2000, 45000),
 }
 
 
@@ -72,7 +69,7 @@ def migrate(db):
         finally:c.execute('PRAGMA foreign_keys=ON')
 
 
-class SyntheticTransactions:
+class Transactions:
     def __init__(self,db):self.db=db
 
     def enable_all(self,days=30,now=None):
@@ -88,9 +85,9 @@ class SyntheticTransactions:
             from .. import config
             today=datetime.fromtimestamp(now,ZoneInfo(settings['timezone'] if settings else config.TIMEZONE)).date()
             start=today-timedelta(days=days-1)
-            self.db.execute('INSERT OR IGNORE INTO synthetic_transaction_users VALUES(?,1,?,?)',(user['id'],start.isoformat(),now))
+            self.db.execute('INSERT OR IGNORE INTO transaction_users VALUES(?,1,?,?)',(user['id'],start.isoformat(),now))
             for offset in range(days):self.generate_day(user['id'],start+timedelta(days=offset),now)
-            count=self.db.one('SELECT COUNT(*) n FROM synthetic_transactions WHERE user_id=?',(user['id'],))['n']
+            count=self.db.one('SELECT COUNT(*) n FROM transactions WHERE user_id=?',(user['id'],))['n']
             results.append({'user_id':user['id'],'transactions':count,'status':'awaiting_D2'})
         return {'users':len(results),'transactions':sum(r['transactions'] for r in results),'categories':list(CATEGORIES),'results':results}
 
@@ -102,19 +99,19 @@ class SyntheticTransactions:
             row=c.execute('SELECT * FROM ontology_versions ORDER BY id DESC LIMIT 1').fetchone()
             schema=json.loads(row['schema_json'])
             additions={
-                'SpendingCategory':{'description':'A synthetic transaction spending category; not an inferred preference.','properties':{}},
-                'SyntheticSpendingPeriod':{'description':'Synthetic USD spending aggregate for an explicit date range.','properties':{'amount':'number','count':'number','synthetic':'boolean'}},
+                'SpendingCategory':{'description':'A transaction spending category; not an inferred preference.','properties':{}},
+                'SpendingPeriod':{'description':'USD spending aggregate for an explicit date range.','properties':{'amount':'number','count':'number'}},
             }
             changed=False
             for name,definition in additions.items():
                 if name not in schema['entities']:schema['entities'][name]=definition;changed=True
-            for name,s,o in [('has_synthetic_spending','Person','SyntheticSpendingPeriod'),('spending_category','SyntheticSpendingPeriod','SpendingCategory')]:
+            for name,s,o in [('has_spending','Person','SpendingPeriod'),('spending_category','SpendingPeriod','SpendingCategory')]:
                 if name not in schema['relationships']:
                     schema['relationships'][name]={'subjects':[s],'objects':[o]};changed=True
             if not changed:return row['id']
             OntologySchema.model_validate(schema)
             version=row['id']+1
-            c.execute('INSERT INTO ontology_versions VALUES(?,?,?,?,?)',(version,row['id'],json.dumps(schema),time.time(),'synthetic-spending-v1'))
+            c.execute('INSERT INTO ontology_versions VALUES(?,?,?,?,?)',(version,row['id'],json.dumps(schema),time.time(),'spending-v1'))
             normalize_ontology(c,c.execute('SELECT * FROM ontology_versions WHERE id=?',(version,)).fetchone())
             return version
 
@@ -123,15 +120,16 @@ class SyntheticTransactions:
         day=day.isoformat() if isinstance(day,date) else date.fromisoformat(day).isoformat()
         with self.db.connect() as c:
             c.execute('BEGIN IMMEDIATE')
-            if not c.execute('SELECT 1 FROM synthetic_transaction_users WHERE user_id=? AND enabled=1',(user,)).fetchone():raise ValueError('Synthetic generation not enabled for user')
-            if not c.execute('INSERT OR IGNORE INTO synthetic_transaction_days(user_id,day,created) VALUES(?,?,?)',(user,day,now)).rowcount:return 0
+            if not c.execute('SELECT 1 FROM transaction_users WHERE user_id=? AND enabled=1',(user,)).fetchone():raise ValueError('Transaction generation not enabled for user')
+            if not c.execute('INSERT OR IGNORE INTO transaction_days(user_id,day,created) VALUES(?,?,?)',(user,day,now)).rowcount:return 0
             rng=random.Random(hashlib.sha256((user+':'+day+':v1').encode()).digest())
             # Rotating first category guarantees coverage over a 30-day seed.
             categories=list(CATEGORIES);first=(date.fromisoformat(day).toordinal()+int(hashlib.sha256(user.encode()).hexdigest()[:8],16))%len(categories)
             chosen=[categories[first]]+rng.sample([x for x in categories if x!=categories[first]],rng.randint(1,3))
             for index,category in enumerate(chosen):
                 merchant,low,high=CATEGORIES[category]
-                c.execute('INSERT INTO synthetic_transactions VALUES(?,?,?,?,?,?,?,1,1,?)',
+                # Keep the original generator identity stable across label migrations.
+                c.execute('INSERT INTO transactions VALUES(?,?,?,?,?,?,?,1,?)',
                     (digest([user,day,index,'synthetic-v1']),user,day,merchant,rng.randint(low,high),'USD',category,now))
             return len(chosen)
 
@@ -141,8 +139,8 @@ class SyntheticTransactions:
         start=end-timedelta(days=29)
         with self.db.connect() as c:
             c.execute('BEGIN IMMEDIATE')
-            if not c.execute('SELECT 1 FROM synthetic_transaction_users WHERE user_id=? AND enabled=1',(user,)).fetchone():raise ValueError('Synthetic generation not enabled for user')
-            rows=[dict(r) for r in c.execute('SELECT * FROM synthetic_transactions WHERE user_id=? AND occurred_on BETWEEN ? AND ? ORDER BY occurred_on,id',(user,start.isoformat(),end.isoformat()))]
+            if not c.execute('SELECT 1 FROM transaction_users WHERE user_id=? AND enabled=1',(user,)).fetchone():raise ValueError('Transaction generation not enabled for user')
+            rows=[dict(r) for r in c.execute('SELECT * FROM transactions WHERE user_id=? AND occurred_on BETWEEN ? AND ? ORDER BY occurred_on,id',(user,start.isoformat(),end.isoformat()))]
             if not rows:return {'user_id':user,'transactions':0}
             version=c.execute('SELECT MAX(id) FROM ontology_versions').fetchone()[0]
             totals={};note_ids=[]
@@ -150,39 +148,42 @@ class SyntheticTransactions:
                 group=[r for r in rows if r['category']==category]
                 if not group:continue
                 amount=sum(r['amount_minor'] for r in group);label=category.replace('_',' ')
-                text=f'SYNTHETIC TEST DATA ONLY: {start} to {end}: {label}: USD {amount/100:.2f} across {len(group)} generated transactions. Not actual user spending or a preference.'
-                nid='synthetic-spending:'+digest([user,category])
+                text=f'{start} to {end}: {label}: USD {amount/100:.2f} across {len(group)} transactions.'
+                existing=c.execute('SELECT note_id FROM memory_transaction_sources WHERE user_id=? AND category=?',(user,category)).fetchone()
+                nid=existing['note_id'] if existing else 'spending:'+digest([user,category])
                 prior=c.execute('SELECT text,status FROM memory_l1 WHERE id=? AND user_id=?',(nid,user)).fetchone()
                 if prior and prior['status']!='active':continue
                 note_ids.append(nid);totals[category]={'amount_minor':amount,'count':len(group),'currency':'USD'}
                 c.execute('''INSERT INTO memory_l1(id,user_id,kind,text,memory_key,source_message,evidence,confidence,created,updated)
                     VALUES(?,?,'event',?,?,NULL,?,1,?,?) ON CONFLICT(id) DO UPDATE SET text=excluded.text,evidence=excluded.evidence,updated=CASE WHEN memory_l1.text!=excluded.text THEN excluded.updated ELSE memory_l1.updated END''',
-                    (nid,user,text,'synthetic.spending.'+category,text,now,now))
+                    (nid,user,text,'spending.'+category,text,now,now))
                 # Existing FTS schema has insert/delete hooks, so refresh updated text explicitly.
                 if prior and prior['text']!=text:
                     c.execute('DELETE FROM memory_l1_fts WHERE note_id=?',(nid,));c.execute('INSERT INTO memory_l1_fts VALUES(?,?)',(nid,text))
-                c.execute('INSERT OR REPLACE INTO memory_transaction_sources VALUES(?,?,?,?,?,?,1)',(nid,user,start.isoformat(),end.isoformat(),category,json.dumps([r['id'] for r in group])))
-                c.execute("UPDATE memory_l1_metadata SET domain='synthetic_spending',source_type='synthetic_transactions',category=?,normalized_value=? WHERE note_id=?",(category,json.dumps(totals[category]),nid))
+                    c.execute('DELETE FROM memory_l1_embeddings WHERE note_id=?',(nid,))
+                c.execute('INSERT OR REPLACE INTO memory_transaction_sources VALUES(?,?,?,?,?,?)',(nid,user,start.isoformat(),end.isoformat(),category,json.dumps([r['id'] for r in group])))
+                c.execute("UPDATE memory_l1_metadata SET domain='spending',source_type='transactions',category=?,normalized_value=? WHERE note_id=?",(category,json.dumps(totals[category]),nid))
                 def entity(kind,name,props):
                     prior=c.execute('SELECT id FROM memory_l2_entities WHERE user_id=? AND entity_type=? AND label=?',(user,kind,name)).fetchone()
                     eid=prior['id'] if prior else digest([user,kind,name.casefold()])
                     c.execute('INSERT OR IGNORE INTO memory_l2_entities VALUES(?,?,?,?,?,?)',(eid,user,kind,name,json.dumps(props),version))
-                    if kind=='SyntheticSpendingPeriod':c.execute('UPDATE memory_l2_entities SET properties=? WHERE id=? AND user_id=?',(json.dumps(props),eid,user))
+                    if kind=='SpendingPeriod':c.execute('UPDATE memory_l2_entities SET properties=? WHERE id=? AND user_id=?',(json.dumps(props),eid,user))
                     return eid
                 person=entity('Person','User',{})
-                period=entity('SyntheticSpendingPeriod',label+' synthetic spending',{'amount':amount/100,'count':len(group),'synthetic':True})
+                period=entity('SpendingPeriod',label+' spending',{'amount':amount/100,'count':len(group)})
                 cat=entity('SpendingCategory',label,{})
-                for subject,rel,obj in [(person,'has_synthetic_spending',period),(period,'spending_category',cat)]:
-                    eid=digest([user,subject,rel,obj,'synthetic'])
+                for subject,rel,obj in [(person,'has_spending',period),(period,'spending_category',cat)]:
+                    prior_edge=c.execute('SELECT id FROM memory_l2_edges WHERE user_id=? AND subject_id=? AND relationship=? AND object_id=?',(user,subject,rel,obj)).fetchone()
+                    eid=prior_edge['id'] if prior_edge else digest([user,subject,rel,obj,'spending'])
                     c.execute('INSERT INTO memory_l2_edges VALUES(?,?,?,?,?,?,1,?,NULL,?) ON CONFLICT(id) DO UPDATE SET properties=excluded.properties,valid_from=excluded.valid_from',
-                        (eid,user,subject,rel,obj,json.dumps({'synthetic':True,'period_start':str(start),'period_end':str(end),'amount_minor':amount,'currency':'USD','count':len(group)}),now,version))
+                        (eid,user,subject,rel,obj,json.dumps({'period_start':str(start),'period_end':str(end),'amount_minor':amount,'currency':'USD','count':len(group)}),now,version))
                     c.execute('INSERT OR IGNORE INTO memory_l2_evidence VALUES(?,?)',(eid,nid))
             represented=sum(v['count'] for v in totals.values())
             total=sum(v['amount_minor'] for v in totals.values());top=sorted(totals,key=lambda x:-totals[x]['amount_minor'])[:3]
-            text=f'SYNTHETIC TEST DATA ONLY — not actual purchases: {start} to {end}, {represented} generated USD transactions totaling {total/100:.2f}. '+ 'Category totals: '+ '; '.join(k.replace('_',' ')+f" USD {v['amount_minor']/100:.2f} ({v['count']})" for k,v in totals.items())+'. Largest synthetic categories: '+', '.join(top)+'. Do not infer real preferences, wealth or behavior from this generated data.'
+            text=f'{start} to {end}, {represented} USD transactions totaling {total/100:.2f}. '+ 'Category totals: '+ '; '.join(k.replace('_',' ')+f" USD {v['amount_minor']/100:.2f} ({v['count']})" for k,v in totals.items())+'. Largest spending categories: '+', '.join(top)+'.'
             from .summaries import save_spending
-            save_spending(c,user,text,note_ids,totals,now,'synthetic-transactions:'+user+':'+str(end))
-            c.execute('UPDATE synthetic_transaction_days SET projected_at=? WHERE user_id=? AND day=?',(now,user,str(end)))
+            save_spending(c,user,text,note_ids,totals,now,'transactions:'+user+':'+str(end))
+            c.execute('UPDATE transaction_days SET projected_at=? WHERE user_id=? AND day=?',(now,user,str(end)))
             c.execute('DELETE FROM memory_context_cache WHERE user_id=?',(user,))
             c.execute('UPDATE memory_active_registry SET context_version=context_version+1 WHERE user_id=?',(user,))
             return {'user_id':user,'transactions':represented,'notes':len(note_ids),'amount_minor':total}
@@ -191,20 +192,20 @@ class SyntheticTransactions:
         now=time.time() if now is None else now
         from .. import config
         jobs=[]
-        for row in self.db.rows('''SELECT t.user_id,s.timezone,s.d2_hour,s.enabled FROM synthetic_transaction_users t LEFT JOIN memory_user_settings s ON s.user_id=t.user_id WHERE t.enabled=1'''):
+        for row in self.db.rows('''SELECT t.user_id,s.timezone,s.d2_hour,s.enabled FROM transaction_users t LEFT JOIN memory_user_settings s ON s.user_id=t.user_id WHERE t.enabled=1'''):
             if row['enabled']==0:continue
             local=datetime.fromtimestamp(now,ZoneInfo(row['timezone'] or config.TIMEZONE))
             if local.hour<(row['d2_hour'] if row['d2_hour'] is not None and row['d2_hour']>=0 else 2):continue
             if self.db.one("SELECT 1 FROM runs WHERE user_id=? AND status IN ('running','resuming','approval','input')",(row['user_id'],)):continue
             day=local.date().isoformat()
-            if not self.db.one('SELECT 1 FROM synthetic_transaction_days WHERE user_id=? AND day=? AND projected_at IS NOT NULL',(row['user_id'],day)):
-                jobs.append({'user_id':row['user_id'],'stage':'D2_TRANSACTIONS','job_id':'synthetic-transactions:'+row['user_id']+':'+day,'day':day})
+            if not self.db.one('SELECT 1 FROM transaction_days WHERE user_id=? AND day=? AND projected_at IS NOT NULL',(row['user_id'],day)):
+                jobs.append({'user_id':row['user_id'],'stage':'D2_TRANSACTIONS','job_id':'transactions:'+row['user_id']+':'+day,'day':day})
         return jobs
 
     def run_daily(self,user,day):
         """D2 transaction phase; seeding never calls this memory-writing step."""
         from ..eval_capture import dream_snapshot,capture_event
-        job='synthetic-transactions:'+user+':'+day
+        job='transactions:'+user+':'+day
         now=time.time()
         owner=self.db.one('SELECT memory_version FROM users WHERE id=?',(user,))
         if not owner:raise LookupError('Unknown owner')
@@ -220,7 +221,7 @@ class SyntheticTransactions:
             added=self.generate_day(user,day)
             result={'status':'completed','added':added,**self._publish_memories(user,day)}
             self.db.execute("UPDATE memory_dream_runs SET state='completed',completed=? WHERE id=?",(time.time(),job))
-            capture_event(user,job,'synthetic_spending_consolidated',{'day':day,'synthetic':True,**result})
+            capture_event(user,job,'spending_consolidated',{'day':day,**result})
             return result
         except BaseException as exc:
             self.db.execute("UPDATE memory_dream_runs SET state='failed',completed=?,error=? WHERE id=?",(time.time(),type(exc).__name__,job))
@@ -230,20 +231,20 @@ class SyntheticTransactions:
 
 def main():
     import argparse
-    parser=argparse.ArgumentParser(description='Seed clearly marked synthetic transactions; D2 builds memories asynchronously.')
+    parser=argparse.ArgumentParser(description='Seed transactions; D2 builds memories asynchronously.')
     parser.add_argument('command',choices=['seed','status'])
     parser.add_argument('--days',type=int,default=30)
     args=parser.parse_args()
     from ..db import Database
     db=Database()
     if args.command=='seed':
-        result=SyntheticTransactions(db).enable_all(args.days)
+        result=Transactions(db).enable_all(args.days)
         print(json.dumps({k:v for k,v in result.items() if k!='results'}|{'memory_status':'awaiting_D2'}))
     else:
-        print(json.dumps({'users':db.one('SELECT COUNT(*) n FROM synthetic_transaction_users WHERE enabled=1')['n'],
-            'transactions':db.one('SELECT COUNT(*) n FROM synthetic_transactions')['n'],
+        print(json.dumps({'users':db.one('SELECT COUNT(*) n FROM transaction_users WHERE enabled=1')['n'],
+            'transactions':db.one('SELECT COUNT(*) n FROM transactions')['n'],
             'l1_notes':db.one('SELECT COUNT(*) n FROM memory_transaction_sources')['n'],
-            'l3_spending_summaries':db.one("SELECT COUNT(*) n FROM memory_l3_summaries WHERE domain='synthetic_spending' AND summary_type='spending'")['n']}))
+            'l3_spending_summaries':db.one("SELECT COUNT(*) n FROM memory_l3_summaries WHERE domain='spending' AND summary_type='spending'")['n']}))
 
 
 if __name__=='__main__':main()

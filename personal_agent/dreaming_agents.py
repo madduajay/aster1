@@ -462,7 +462,7 @@ class DreamingAgent:
             'A durable note must concern the user, not another person. Reuse existing memory_key values for the same attribute and avoid duplicate notes. '
             'Extract every independent supported assertion in compound messages. For example Marriott hotels AND beachfront properties require both brand and location preferences; use distinct memory keys. '
             'D1 finishes after extracting and accounting for its sources; D2 builds graph relationships from saved L1 notes. '
-            'Synthetic transaction aggregates and graph relationships are separately processed by the D2 transaction phase; never reinterpret them as real spending or user preferences. '
+            'Transaction aggregates and graph relationships are separately processed by the D2 transaction phase. Use their source-linked totals as transaction evidence; category totals alone do not establish enduring user preferences. '
             'D2 consolidates existing notes across conversations, '
             'resolves contradictions by source recency and explicit corrections, creates supported graph relationships, and curates L3 user understanding. '
             'L3 synthesizes BOTH explicit durable facts AND useful cross-chat observed request/interaction patterns from profile_evidence.notes and its L2 graph. '

@@ -18,6 +18,7 @@ os.environ.setdefault('LANGSMITH_TRACING','false')
 
 from .adapters.tracing import sanitize
 from .evaluators.registry import default_registry,Definition,verdict
+from .evaluators.trajectory_judges import RUBRICS as TRAJECTORY_METRICS
 from .runner.reports import write_reports
 from .schemas.models import RunRecord,Scenario
 
@@ -165,9 +166,10 @@ class Observer:
         if record.input_data['retrieval_trace'].get('status')=='captured':record.evidence.append('retrieval_trace')
         scenario=Scenario(schema_version='1.0',id=record.scenario_id,category='harness',fixture='production_observation',
             mode='restricted_live',steps=[{'type':'prompt','text':'Observed exchange'}],
-            evaluators=['response','run_outcome','relevance','context_relevance','tool_trace','tool_outcomes','context','retrieval_trace'],
+            evaluators=['response','run_outcome','relevance','context_relevance','tool_trace','tool_outcomes','context','retrieval_trace',*TRAJECTORY_METRICS],
             expectations={'context_token_budget':4000})
         if not record.tools:scenario.evaluators.remove('tool_outcomes')
+        record.metadata['evaluator_versions']={eid:self.registry.entries[eid].version for eid in scenario.evaluators}
         # Trajectory/context evidence deliberately absent => SKIP, never inferred.
         await self.registry.evaluate(scenario,record,timeout=30)
         record=RunRecord.model_validate(sanitize(record.model_dump()))

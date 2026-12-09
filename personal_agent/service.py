@@ -605,7 +605,8 @@ class Service:
                 checked_options=render(json.loads(plan['payload'])) if plan else availability_text(results,trip=bool(self.db.one("SELECT id FROM events WHERE run_id=? AND kind='trip_requested' LIMIT 1",(run,))))
                 if partial_plan:checked_options='**Partial itinerary:** Only the days below were completed. The remaining days could not be completed.\n\n'+checked_options
                 planning=self.db.one("SELECT payload FROM events WHERE run_id=? AND kind='travel_intent' ORDER BY id DESC LIMIT 1",(run,))
-                preserve=planning and json.loads(planning['payload'])['intent'] in {'explore','compare','prepare'}
+                from .recovery import RecoveryLedger
+                preserve=bool(RecoveryLedger(self.db,run).state()) or planning and json.loads(planning['payload'])['intent'] in {'explore','compare','prepare'}
                 buffer=(buffer+'\n\nChecked options:\n'+checked_options) if preserve else checked_options
                 if not plan and self.db.one("SELECT id FROM events WHERE run_id=? AND kind='itinerary_requested' LIMIT 1",(run,)) and not any(r['status']=='needs_input' for g in results for r in g['results']):buffer+='\n\nThe day-by-day itinerary could not be completed; the checked options are listed above.'
                 from availability.intervals import label
@@ -626,7 +627,8 @@ class Service:
                 buffer = note + ('\n\n'+vetted_text(candidates,[]) if candidates else '')
                 self.db.event(run, 'token', buffer)
             elif self.db.one("SELECT id FROM events WHERE run_id=? AND kind IN ('availability_required','availability_pending') LIMIT 1",(run,)):
-                buffer='I couldn’t complete the availability check. No availability is confirmed. Please try again.'
+                from .recovery import RecoveryLedger
+                buffer=(buffer or 'The availability check remains incomplete; no availability is confirmed.') if RecoveryLedger(self.db,run).state() else 'I couldn’t complete the availability check. No availability is confirmed. Please try again.'
                 self.db.event(run,'token',buffer)
             elif pending:
                 clean = vetted_text(pending, sources, empty_fallback=False)

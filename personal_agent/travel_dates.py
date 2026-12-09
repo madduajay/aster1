@@ -57,6 +57,14 @@ def _question(span,today,reason,source,prior_year=None,prior_explicit=False):
     return {'status':'clarify','reason':reason,'question':text,'span':span,'source_message':source}
 
 
+
+def _return_question(span,source):
+    first=date.fromisoformat(span['start'])
+    return {'status':'clarify','reason':'missing_return',
+            'question':f"What return date should I use for your {first.strftime('%B %-d')} departure? I have the other trip details.",
+            'span':{**span,'end':'','end_month':None,'end_day':None},'source_message':source}
+
+
 def _resolved(span,source,current,users):
     ids=sorted(m['id'] for m in users if source<=m['id']<=current)
     return {'status':'resolved','span':span,'source_message':source,'confirmation_message':current,'source_message_ids':ids}
@@ -78,6 +86,17 @@ def review_request(db,user,session,current,today):
     previous=db.one('SELECT id,role FROM messages WHERE session_id=? AND id<? AND id>? AND id NOT IN (SELECT message_id FROM context_exclusions) ORDER BY id DESC LIMIT 1',(session,current['id'],owned['context_floor']))
     immediate=bool(pending and pending['source_message'] in {m['id'] for m in users} and previous and previous['role']=='assistant' and previous['id']==pending.get('answer_message'))
     text=current['content'].strip()
+    if immediate and pending.get('reason')=='missing_return':
+        reply=parse_dates(text,today)
+        if reply and not reply.get('invalid') and not reply.get('end'):
+            old=pending['span'];end=date.fromisoformat(reply['start'])
+            if not reply['explicit_year']:
+                first=date.fromisoformat(old['start']);end=date(first.year+int(end.month<first.month),end.month,end.day)
+            span={**old,'end':end.isoformat(),'end_month':end.month,'end_day':end.day,'explicit_year':old['explicit_year'] or reply['explicit_year']}
+            if span['end']<=span['start']:return _return_question(old,pending['source_message'])
+            return _resolved(span,pending['source_message'],current['id'],users)
+        if not reply and re.fullmatch(r'(?:yes|no|sure|ok|okay|go ahead|not sure|(?:can you )?(?:retry|try again))[.!]?',text,re.I):
+            return {**pending,'status':'clarify'}
     if immediate:
         match=re.fullmatch(r'(?:(?:yes|yeah|actually|in|for|use|I mean|I meant|make it)[, ]+)*(20\d{2}|next year|this year)(?:[, ]+(?:please|pls|thanks|works|is fine|is correct))?[.!]?',text,re.I)
         if match and not pending['span'].get('invalid'):
@@ -89,9 +108,19 @@ def review_request(db,user,session,current,today):
             except ValueError:return _question({'invalid':True},today,'invalid',pending['source_message'])
             span={**old,'start':start.isoformat(),'end':end.isoformat() if end else '', 'explicit_year':True}
             if start<today:return _question(span,today,'past',pending['source_message'])
+            if pending.get('reason')=='missing_return':return _return_question(span,pending['source_message'])
             return _resolved(span,pending['source_message'],current['id'],users)
         if re.fullmatch(r'(?:yes|no|sure|ok|okay|go ahead|not sure)[.!]?',text,re.I):
             return {**pending,'question':'Please specify the travel year (for example, 2027), or provide different future dates.','status':'clarify'}
+    if not immediate and re.fullmatch(r'(?:(?:please|pls|can you|could you)\s+)*(?:retry|try again)[.!]?',text,re.I):
+        saved=db.one("SELECT e.payload FROM events e JOIN runs r ON r.id=e.run_id WHERE r.user_id=? AND r.session_id=? AND e.kind='travel_date_resolution' ORDER BY e.id DESC LIMIT 1",(user,session))
+        saved=json.loads(saved['payload']) if saved else None
+        original=next((m for m in users if saved and m['id']==saved.get('source_message')),None)
+        if original and re.search(r'\bhotels?\b',original['content'],re.I):
+            old=saved.get('span',{})
+            if old.get('start') and old.get('end') and old['end']<=old['start']:
+                if date.fromisoformat(old['start'])<today:return _question(old,today,'past',original['id'])
+                return _return_question(old,original['id'])
     challenge=bool(CHALLENGE.search(text) and prior)
     direct=bool(TRAVEL.search(text))
     previous_user=next((m for m in users if m['id']<current['id']),None)
@@ -111,7 +140,7 @@ def review_request(db,user,session,current,today):
                 span={**old,'explicit_year':old['explicit_year'] or span['explicit_year']}
             else:end=date(first.year+(old_end.year-old_first.year),old_end.month,old_end.day)
             span={**span,'start':first.isoformat(),'month':first.month,'day':first.day,'end':end.isoformat(),'end_month':end.month,'end_day':end.day}
-            if end<first:span['invalid']=True
+            if end<=first:return _return_question(span,pending['source_message'])
         except ValueError:span={'invalid':True}
     source=pending['source_message'] if immediate and not re.search(r'\b(?:new|different) trip\b|forget (?:that|the previous)',text,re.I) else current['id']
     if challenge:
@@ -130,6 +159,9 @@ def review_request(db,user,session,current,today):
         return _question(span,today,'challenged',source,year,bool(original and original.get('explicit_year')))
     if not span:return None
     if span.get('invalid'):return _question(span,today,'invalid',source)
+    if span.get('end') and span['end']<=span['start']:
+        basis=next((m['content'] for m in users if m['id']==source),text)
+        if re.search(r'\b(?:hotels?|check[ -]?in|check[ -]?out)\b',basis,re.I):return _return_question(span,source)
     if date.fromisoformat(span['start'])<today:
         return _question(span,today,'past' if span['explicit_year'] else 'missing_year',source)
     return _resolved(span,source,current['id'],users)

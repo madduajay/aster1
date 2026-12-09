@@ -1,8 +1,73 @@
 import json
+import hashlib
 import statistics
 from collections import Counter,defaultdict
 from pathlib import Path
 from xml.etree import ElementTree as ET
+
+REEVALUATION_JUDGES=('relevance','context_relevance','trajectory_accuracy','trajectory_efficiency',
+    'trajectory_clarification','trajectory_recovery')
+EXECUTION_FIELDS=('user_id','session_ids','prompts','responses','tools','contexts','state','execution_error',
+    'mode','model_mode','trace_id','model_calls','tokens','duration_seconds','spans','evidence','unavailable')
+
+
+def execution_fingerprint(record):
+    value={field:getattr(record,field) for field in EXECUTION_FIELDS}
+    # Pydantic defaults may be integer 0 while a report round-trip yields 0.0.
+    value['duration_seconds']=float(record.duration_seconds)
+    value['input_evidence']={k:v for k,v in record.input_data.items() if k not in {'provenance','trajectory_judges','deepeval_judges'}}
+    return hashlib.sha256(json.dumps(value,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+
+
+def retain_technical_checks(source,reevaluation,source_report):
+    """Carry forward measured checks only when the saved execution evidence matches."""
+    for field in EXECUTION_FIELDS:
+        if getattr(source,field)!=getattr(reevaluation,field):
+            raise ValueError('Cannot retain technical checks: changed execution evidence '+field)
+    if execution_fingerprint(source)!=execution_fingerprint(reevaluation):
+        raise ValueError('Cannot retain technical checks: changed execution evidence input diagnostics')
+    ids=[e.evaluator_id for e in reevaluation.evaluations]
+    if len(ids)!=len(set(ids)):raise ValueError('Duplicate reevaluation checks')
+    retained=[]
+    provenance=reevaluation.metadata.setdefault('retained_technical_checks',{})
+    technical=[e for e in source.evaluations if e.group=='technical']
+    if len({e.evaluator_id for e in technical})!=len(technical):raise ValueError('Duplicate source technical checks')
+    for e in source.evaluations:
+        if e.group!='technical' or e.evaluator_id in ids:continue
+        retained.append(e.model_copy(deep=True));ids.append(e.evaluator_id)
+        provenance[e.evaluator_id]=source.metadata.get('retained_technical_checks',{}).get(e.evaluator_id,{'source_run_id':source.run_id,'source_report':str(source_report),
+            'evaluated_at':source.metadata.get('evaluated_at',source.metadata.get('created_at')),
+            'rerun':False}).copy()
+        reevaluation.metadata.setdefault('evaluator_versions',{})[e.evaluator_id]=e.version
+    reevaluation.evaluations=retained+reevaluation.evaluations
+    reevaluation.metadata['reevaluation']={'source_run_id':source.run_id,'source_report':str(source_report),
+        'execution_sha256':execution_fingerprint(source),
+        'technical_checks':[e.model_dump() for e in technical],
+        'required_judges':list(REEVALUATION_JUDGES)}
+    return reevaluation
+
+
+def validate_reevaluation(record):
+    manifest=record.metadata.get('reevaluation')
+    if not manifest:
+        if record.run_id.startswith('reeval-') or record.metadata.get('reeval_source_run_id') or record.metadata.get('retained_technical_checks'):
+            raise ValueError('Reevaluation requires a source technical-check manifest')
+        return
+    if manifest.get('execution_sha256')!=execution_fingerprint(record):
+        raise ValueError('Reevaluation execution evidence changed')
+    checks=manifest.get('technical_checks',[])
+    if not checks:raise ValueError('Reevaluation source has no technical checks; use the original complete report')
+    actual={e.evaluator_id:e for e in record.evaluations}
+    if len(actual)!=len(record.evaluations):raise ValueError('Duplicate reevaluation checks')
+    for check in checks:
+        eid=check['evaluator_id']
+        if eid not in actual or actual[eid].model_dump()!=check:
+            raise ValueError('Reevaluation must retain the original technical check '+eid)
+        if record.metadata.get('retained_technical_checks',{}).get(eid,{}).get('rerun') is not False:
+            raise ValueError('Retained technical check requires original provenance '+eid)
+    for eid in REEVALUATION_JUDGES:
+        if eid not in actual or actual[eid].group!='reference_free':
+            raise ValueError('Reevaluation must include DeepEval and AgentEvals judge '+eid)
 
 
 def case_status(record):
@@ -64,6 +129,7 @@ def compare_baseline(records,path):
 
 
 def write_reports(directory,records,regressions=None):
+    for record in records:validate_reevaluation(record)
     directory=Path(directory);directory.mkdir(parents=True,exist_ok=False);directory.chmod(0o700)
     summary=summarize(records);summary['regressions']=regressions or []
     if regressions:summary['exit_code']=max(1,summary['exit_code'])

@@ -29,6 +29,8 @@ async def test_observes_new_completed_exchanges_once_without_rerunning(tmp_path,
     assert record['metadata']['origin']=='production_observation'
     assert next(e for e in record['evaluations'] if e['evaluator_id']=='context')['status']=='SKIP'
     assert next(e for e in record['evaluations'] if e['evaluator_id']=='relevance')['status']=='SKIP'
+    from aster_eval.evaluators.trajectory_judges import RUBRICS
+    assert set(RUBRICS).issubset({e['evaluator_id'] for e in record['evaluations']})
     assert db.rows('SELECT * FROM messages')==before
 
 

@@ -1,0 +1,12 @@
+{
+  "scenarios": [{
+    "schema_version": "1.0",
+    "id": "ENG-TRAJECTORY-CLOCK-001",
+    "category": "tools",
+    "fixture": "clock_tool",
+    "mode": "mock",
+    "steps": [{"type": "prompt", "text": "Use current_time to check the current time in America/Phoenix."}],
+    "expectations": {"required_tools": ["current_time"], "allowed_tools": ["current_time"], "max_tool_calls": 1},
+    "evaluators": ["response", "tool_policy", "tool_outcomes", "budgets", "relevance", "context_relevance", "trajectory_accuracy", "trajectory_efficiency", "trajectory_clarification", "trajectory_recovery"]
+  }]
+}

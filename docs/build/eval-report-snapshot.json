@@ -1,0 +1,36 @@
+{
+  "as_of": "08 December 2026, 02:22 PM MST",
+  "commit": "bfe35ea150dd9618f4668f8fd80c8b2972581381",
+  "reports": {
+    "records": 373,
+    "sources": {
+      "dream_observation": 90,
+      "offline_regression": 190,
+      "prompt_observation": 6,
+      "engineering": 87
+    },
+    "statuses": {
+      "PASS": 360,
+      "FAIL": 9,
+      "ERROR": 4
+    }
+  },
+  "online": {
+    "enabled": true,
+    "judge": true,
+    "judge_model": "gpt-5.4-mini",
+    "prompt_jobs": {
+      "completed": 6
+    },
+    "heartbeat_age_seconds": 0.9,
+    "observed_dream_jobs": 90
+  },
+  "offline": {
+    "state": "watching",
+    "last_exit_code": 0,
+    "source_sha256": "86dcc1d90122d16f5fa24dcae535abd576c0cb3e2d57b6693be87d0f34496c19",
+    "heartbeat_age_seconds": 1.1
+  },
+  "aster_tests": "1211 passed, 47 skipped, 1 warning in 291.16s (0:04:51)",
+  "eval_tests": "78 passed in 4.14s"
+}

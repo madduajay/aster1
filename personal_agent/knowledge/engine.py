@@ -54,8 +54,8 @@ class KnowledgeService:
                 SELECT d.user_id,?,? FROM memory_schedule_dirty d
                 WHERE NOT EXISTS(SELECT 1 FROM memory_user_settings s WHERE s.user_id=d.user_id)''',
                 (config.TIMEZONE,self.default_idle_seconds))
-        from .transactions import SyntheticTransactions
-        return SyntheticTransactions(self.db).due(now)+self.layered.due(now)
+        from .transactions import Transactions
+        return Transactions(self.db).due(now)+self.layered.due(now)
 
     def cached_value(self,kind,user,session,agent,identity,build):
         key=self.cache.key(user,session,agent,kind,identity)
@@ -187,7 +187,7 @@ class KnowledgeService:
         if operation=='propose':return lambda session,note:self.repository.store.enqueue(user,session,role if role!='harness' else 'aster',note)
         if operation=='drain':return self.repository.store.drain
         if operation=='transactions':
-            return lambda limit=100:self.db.rows('SELECT id,occurred_on,merchant,amount_minor,currency,category,synthetic FROM synthetic_transactions WHERE user_id=? ORDER BY occurred_on DESC,id LIMIT ?',(user,min(max(int(limit),1),500)))
+            return lambda limit=100:self.db.rows('SELECT id,occurred_on,merchant,amount_minor,currency,category FROM transactions WHERE user_id=? ORDER BY occurred_on DESC,id LIMIT ?',(user,min(max(int(limit),1),500)))
         if operation=='running_dreams':return lambda:self.db.one("SELECT COUNT(*) n FROM memory_dream_runs WHERE state='running'")['n']
         if operation=='dream':
             if self.db.one("SELECT id FROM runs WHERE user_id=? AND status IN ('running','resuming','approval','input')",(user,)):raise ValueError('User is active; dreaming deferred')

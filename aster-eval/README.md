@@ -51,6 +51,21 @@ The editable adapter resolves the adjacent Aster checkout; a wheel deployed else
 .runtime/eval-venv/bin/aster-eval run --dataset aster-eval/datasets/contract/fault-injection.json # exit 2
 ```
 
+Saved-execution reevaluation must use the dedicated command below. It refreshes
+both DeepEval metrics and all four AgentEvals judges while mandatorily retaining
+every original technical check, verdict and provenance. It does not replay the
+harness or tools, and writes a new dashboard-visible report. Missing original
+technical evidence is an error; checks cannot be silently dropped.
+
+```sh
+.runtime/eval-venv/bin/aster-eval reevaluate \
+  --report .runtime/eval-observations/prompt-2916/report.json \
+  --judge gpt-5.4-mini --keychain
+```
+
+For multi-run source reports add `--run-id`. An explicit judge is required;
+normal applicability/evidence SKIPs and provider errors remain visible.
+
 Every output directory must be new. Defaults allocate a unique directory under ignored `reports/`. Exit 0 means selected measured checks passed and mandatory evidence is available; it does **not** mean Product acceptance. Exit 1 means a technical assertion/regression failed. Uncalibrated semantic scores are advisory; making one mandatory returns ERROR until a reviewed calibration path is implemented. Exit 2 means execution/evaluation error, missing mandatory evidence, or no measured cases. Optional disabled judges are SKIP, not PASS. A high quality score cannot erase a technical failure.
 
 Five engineering cases currently run: basic harness, actual current_time tool, cross-session declared-name recall, unauthenticated memory endpoint and foreign-user context exclusion. The injected memory-tool failure is separate: the observed Aster run fails, so the runner correctly returns ERROR, rather than inventing successful recovery. These synthetic engineering cases are not Product's golden dataset or coverage of all 45 target scenarios.

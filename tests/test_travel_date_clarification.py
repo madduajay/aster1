@@ -337,3 +337,37 @@ def test_return_only_correction_keeps_departure(database,users):
     _,year=source(database,uid,'2027',sid)
     result=review_request(database,uid,sid,year,TODAY)
     assert result['span']['start']=='2027-12-03' and result['span']['end']=='2027-12-22'
+
+
+def test_departure_moved_to_old_return_asks_only_new_return_and_keeps_source(database,users):
+    uid=users[0]['id'];sid,original=source(database,uid,'Plan Dubai from Phoenix Dec 3rd to Dec 10th, business class, 2 travelers and 1 hotel room')
+    ask(database,uid,sid,review_request(database,uid,sid,original,TODAY))
+    _,reply=source(database,uid,'dec 10th',sid)
+    review=review_request(database,uid,sid,reply,TODAY)
+    assert review['status']=='clarify' and review['reason']=='missing_return'
+    assert review['span']['start']=='2026-12-10' and review['span']['end']==''
+    assert review['source_message']==original['id']
+    assert review['question'].count('?')==1 and 'return date' in review['question']
+    ask(database,uid,sid,review)
+    _,reply=source(database,uid,'dec 17th',sid)
+    resolved=review_request(database,uid,sid,reply,TODAY)
+    assert resolved['status']=='resolved'
+    assert (resolved['span']['start'],resolved['span']['end'])==('2026-12-10','2026-12-17')
+    assert resolved['source_message']==original['id']
+    assert len(resolved['source_message_ids'])==3
+
+
+def test_one_way_date_does_not_get_unnecessary_return_question(database,users):
+    uid=users[0]['id'];sid,current=source(database,uid,'Find a one-way flight Phoenix to Dubai on Dec 10th')
+    resolved=review_request(database,uid,sid,current,TODAY)
+    assert resolved['status']=='resolved' and resolved['span']['end']==''
+
+
+def test_missing_return_reply_preserves_confirmed_year(database,users):
+    uid=users[0]['id'];sid,current=source(database,uid,'Find hotels for Dubai Dec 10 to Dec 10, 2027')
+    review=review_request(database,uid,sid,current,TODAY)
+    assert review['reason']=='missing_return'
+    ask(database,uid,sid,review)
+    _,reply=source(database,uid,'Dec 17th',sid)
+    resolved=review_request(database,uid,sid,reply,TODAY)
+    assert resolved['status']=='resolved' and resolved['span']['end']=='2027-12-17'

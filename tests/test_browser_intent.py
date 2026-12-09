@@ -170,6 +170,9 @@ async def test_unknown_website_can_ask_for_clarification_after_one_blocked_attem
         service=Service(database,engine);service.memory=Memory(database,SummaryModel())
         run=(await service.submit(user,sid,'Show me the website for that unknown company'))['run_id'];await wait_service(service,run)
         delegate.assert_not_awaited()
-        assert model.choices==[{'type':'function','function':{'name':'browser_task'}},None]
+        assert model.choices[0]=={'type':'function','function':{'name':'browser_task'}}
+        # A final response with no tools need not call bind_tools again.
+        assert len(model.seen)==2
+        assert database.one('SELECT status FROM runs WHERE id=?',(run,))['status']=='completed'
         assert 'Which official website' in database.one('SELECT content FROM messages ORDER BY id DESC')['content']
         await engine.client.close()

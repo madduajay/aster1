@@ -153,7 +153,7 @@ class MemoryStore:
                 source_message IS NOT NULL AND NOT EXISTS(SELECT 1 FROM messages m JOIN sessions s ON s.id=m.session_id
                     WHERE m.id=memory_l1.source_message AND s.user_id=memory_l1.user_id AND m.role='user'
                     AND m.id>s.context_floor AND m.id NOT IN (SELECT message_id FROM context_exclusions))
-                OR source_message IS NULL AND NOT EXISTS(SELECT 1 FROM memory_transaction_sources t WHERE t.note_id=memory_l1.id AND t.user_id=memory_l1.user_id AND t.synthetic=1)
+                OR source_message IS NULL AND NOT EXISTS(SELECT 1 FROM memory_transaction_sources t WHERE t.note_id=memory_l1.id AND t.user_id=memory_l1.user_id)
                 OR source_fact IS NOT NULL AND NOT EXISTS(SELECT 1 FROM facts f WHERE f.id=source_fact AND f.status='active'
                     AND f.user_id=memory_l1.user_id AND f.source_message=memory_l1.source_message AND f.text=memory_l1.text))''',(user,))
             c.execute('''DELETE FROM memory_note_inbox WHERE user_id=? AND NOT EXISTS(
@@ -576,10 +576,10 @@ class MemoryStore:
                 # Retain a withdrawn marker so the next D2 rollup does not
                 # recreate the same category from retained ledger evidence.
                 c.execute("UPDATE memory_l1 SET status='forgotten' WHERE id=? AND user_id=?",(note_id,user))
-                c.execute("INSERT OR IGNORE INTO context_exclusions SELECT message_id,'Synthetic memory withdrawn' FROM memory_response_notes WHERE note_id=?",(note_id,))
+                c.execute("INSERT OR IGNORE INTO context_exclusions SELECT message_id,'Transaction memory withdrawn' FROM memory_response_notes WHERE note_id=?",(note_id,))
                 c.execute("UPDATE sessions SET summary='',covered=context_floor WHERE id IN (SELECT m.session_id FROM messages m JOIN memory_response_notes d ON d.message_id=m.id WHERE d.note_id=?)",(note_id,))
                 c.execute('DELETE FROM memory_l2_edges WHERE user_id=? AND id IN (SELECT edge_id FROM memory_l2_evidence WHERE note_id=?)',(user,note_id))
-                c.execute("DELETE FROM memory_l3_summaries WHERE user_id=? AND domain='synthetic_spending' AND summary_type='spending'",(user,))
+                c.execute("DELETE FROM memory_l3_summaries WHERE user_id=? AND domain='spending' AND summary_type='spending'",(user,))
             return
         with self.db.connect() as c:
             c.execute('BEGIN IMMEDIATE')

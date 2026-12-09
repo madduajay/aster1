@@ -30,7 +30,7 @@ class SQLiteRepository:
         notes=self.store.notes(user, session, limit=1000)
         now=time.time();consent_floor=self.store.user(user)['memory_opt_in_after']
         metadata={r['note_id']:r for r in self.db.rows('SELECT m.* FROM memory_l1_metadata m JOIN memory_l1 n ON n.id=m.note_id WHERE n.user_id=?',(user,))}
-        external={r['note_id'] for r in self.db.rows('SELECT note_id FROM memory_transaction_sources WHERE user_id=? AND synthetic=1',(user,))}
+        external={r['note_id'] for r in self.db.rows('SELECT note_id FROM memory_transaction_sources WHERE user_id=?',(user,))}
         return [{**n,**{k:v for k,v in metadata.get(n['id'],{}).items() if k!='note_id'}} for n in notes
                 if (n['id'] in external or n['source_message'] is not None and n['source_message']>consent_floor) and metadata.get(n['id'],{}).get('valid_from',0)<=now and (metadata.get(n['id'],{}).get('valid_until') is None or metadata[n['id']]['valid_until']>now)]
 

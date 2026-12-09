@@ -2,7 +2,7 @@
 import json
 import time
 
-SPENDING_DOMAIN='synthetic_spending'
+SPENDING_DOMAIN='spending'
 SPENDING_TYPE='spending'
 
 
@@ -15,7 +15,7 @@ def save_spending(c,user,text,note_ids,category_totals,updated,run=None):
             JOIN memory_l2_evidence e ON e.edge_id=g.id WHERE g.user_id=? AND e.note_id=? AND g.valid_until IS NULL''',(user,nid)):
             edges.append(row['id']);nodes.update((row['subject_id'],row['object_id']))
     periods=c.execute('SELECT MIN(period_start),MAX(period_end) FROM memory_transaction_sources WHERE user_id=?',(user,)).fetchone()
-    metadata={'synthetic':True,'category_totals':category_totals,'period_start':periods[0],'period_end':periods[1]}
+    metadata={'category_totals':category_totals,'period_start':periods[0],'period_end':periods[1]}
     version=c.execute('SELECT MAX(id) FROM ontology_versions').fetchone()[0]
     c.execute('''INSERT INTO memory_l3_summaries(user_id,domain,summary_type,text,sentences,note_ids,node_ids,edge_ids,
         dreaming_run_id,confidence,generated_at,memory_version,ontology_version,status,metadata_json)
@@ -32,7 +32,7 @@ def spending_summary(c,user):
     row=c.execute("SELECT * FROM memory_l3_summaries WHERE user_id=? AND domain=? AND summary_type=? AND status='active' AND (valid_until IS NULL OR valid_until>?)",(user,SPENDING_DOMAIN,SPENDING_TYPE,time.time())).fetchone()
     if not row:return None
     metadata=json.loads(row['metadata_json'])
-    return {**dict(row),'updated':row['generated_at'],'synthetic':metadata.get('synthetic',False),
+    return {**dict(row),'updated':row['generated_at'],
             'category_totals':metadata.get('category_totals',{}),'note_ids':json.loads(row['note_ids'])}
 
 

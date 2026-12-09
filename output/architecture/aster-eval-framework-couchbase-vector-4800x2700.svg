@@ -1,0 +1,252 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="4800" height="2700" viewBox="0 0 1600 900"><title>Aster Evaluation Framework Architecture</title><desc>Native vector diagram of the thirteen Aster Eval components, live and offline paths, LLM judges, Couchbase target storage, reevaluation, Pytest and owner dashboard.</desc><defs>
+<linearGradient id="navy" x2="1" y2="0"><stop stop-color="#164E88"/><stop offset="1" stop-color="#0C2351"/></linearGradient>
+<linearGradient id="blue" x2="0" y2="1"><stop stop-color="#FAFCFF"/><stop offset="1" stop-color="#E5F1FF"/></linearGradient>
+<linearGradient id="purple" x2="0" y2="1"><stop stop-color="#FCFAFF"/><stop offset="1" stop-color="#EDE2FF"/></linearGradient>
+<linearGradient id="green" x2="0" y2="1"><stop stop-color="#F8FFF9"/><stop offset="1" stop-color="#E6F7E7"/></linearGradient>
+<linearGradient id="pale" x2="0" y2="1"><stop stop-color="#FDFEFF"/><stop offset="1" stop-color="#F0F5FC"/></linearGradient>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#102B58"/></marker>
+<marker id="purpleArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#713BD3"/></marker>
+<style>text{font-family:Arial,Helvetica,sans-serif;fill:#132B4F;font-kerning:normal} .heading{font-weight:700}.muted{fill:#46607F} .white{fill:white} .metric{font-family:Arial,Helvetica,sans-serif;font-weight:700} .route{fill:none;stroke-linejoin:round;stroke-linecap:round}</style></defs><rect width="1600" height="900" fill="white"/>
+<g transform="translate(22,18) scale(1.25)" fill="none" stroke="#713BD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 1L20 12L31 16L20 20L16 31L12 20L1 16L12 12Z"/></g>
+<text x="74" y="49" font-size="35" font-weight="700" fill="#102B58" style="fill:#102B58" >Aster — Evaluation Framework Architecture</text>
+<text x="75" y="76" font-size="16.5" font-weight="400" fill="#46607F" style="fill:#46607F" >Asynchronous live observation • Controlled offline testing • Saved-execution reevaluation</text>
+<text x="1577" y="39" font-size="14" font-weight="500" fill="#102B58" style="fill:#102B58" text-anchor="end">Pytest • DeepEval • AgentEvals • OpenTelemetry</text>
+<g data-component="C1" data-bounds="20,100,1110,118">
+<rect x="20" y="100" width="1110" height="118" rx="13" fill="url(#blue)" stroke="#0867D6" stroke-width="1.3"/>
+<rect x="20" y="100" width="1110" height="34" rx="11" fill="url(#navy)" stroke="#102B58" stroke-width="1.3"/>
+<g transform="translate(35,106) scale(0.71875)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 1L20 12L31 16L20 20L16 31L12 20L1 16L12 12Z"/></g>
+<text x="69" y="123" font-size="20" font-weight="700" fill="white" style="fill:white" >C1  Existing Aster Runtime</text>
+<text x="1109" y="122" font-size="15" font-weight="400" fill="white" style="fill:white" text-anchor="end">Main DeepAgent harness</text>
+<g transform="translate(44,149) scale(1.40625)" fill="none" stroke="#0867D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="26" height="20" rx="8"/><path d="M16 3V9M0 16V22M32 16V22M11 24H21"/><circle cx="16" cy="2" r="1"/><circle cx="10" cy="17" r="2" fill="#0867D6"/><circle cx="22" cy="17" r="2" fill="#0867D6"/></g>
+<rect x="125" y="145" width="211" height="46" rx="9" fill="white" stroke="#98B9DF" stroke-width="1"/>
+<g transform="translate(135,155) scale(0.78125)" fill="none" stroke="#0867D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10L16 3L30 10L16 17Z M2 16L16 23L30 16 M2 22L16 29L30 22"/></g>
+<text x="170" y="163" font-size="14" font-weight="700" fill="#132B4F" style="fill:#132B4F" >Memory &amp;</text>
+<text x="170" y="180" font-size="14" font-weight="700" fill="#132B4F" style="fill:#132B4F" >Context Builder</text>
+<rect x="347" y="145" width="203" height="46" rx="9" fill="white" stroke="#98B9DF" stroke-width="1"/>
+<g transform="translate(357,155) scale(0.78125)" fill="none" stroke="#0867D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 3C16 1 12 7 16 13L3 26L7 30L20 17C26 20 32 15 30 8L25 13L20 8Z M4 3L10 9L7 12L1 6Z M19 21L27 29L30 26L22 18"/></g>
+<text x="392" y="163" font-size="14" font-weight="700" fill="#132B4F" style="fill:#132B4F" >Tools • MCP</text>
+<text x="392" y="180" font-size="14" font-weight="700" fill="#132B4F" style="fill:#132B4F" >Browser</text>
+<rect x="561" y="145" width="180" height="46" rx="9" fill="white" stroke="#98B9DF" stroke-width="1"/>
+<g transform="translate(571,155) scale(0.78125)" fill="none" stroke="#0867D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="7" r="4"/><circle cx="5" cy="10" r="3"/><circle cx="27" cy="10" r="3"/><path d="M8 28V23C8 14 24 14 24 23V28M1 25V21C1 16 5 15 8 17M31 25V21C31 16 27 15 24 17"/></g>
+<text x="606" y="173" font-size="14.8" font-weight="700" fill="#132B4F" style="fill:#132B4F" >Subagents</text>
+<rect x="752" y="145" width="168" height="46" rx="9" fill="white" stroke="#98B9DF" stroke-width="1"/>
+<g transform="translate(762,155) scale(0.78125)" fill="none" stroke="#0867D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="26" height="24" rx="3"/><path d="M3 13H29M10 2V10M22 2V10M9 19H13M19 19H23M9 24H13M19 24H23"/></g>
+<text x="797" y="173" font-size="14.8" font-weight="700" fill="#132B4F" style="fill:#132B4F" >D1 / D2 jobs</text>
+<rect x="957" y="145" width="158" height="46" rx="9" fill="url(#green)" stroke="#128A4B" stroke-width="1"/>
+<g transform="translate(967,155) scale(0.78125)" fill="none" stroke="#128A4B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="26" height="20" rx="4"/><path d="M9 24V30L16 24M9 11H23M9 17H20"/></g>
+<text x="1002" y="163" font-size="14" font-weight="700" fill="#132B4F" style="fill:#132B4F" >Response</text>
+<text x="1002" y="180" font-size="14" font-weight="700" fill="#132B4F" style="fill:#132B4F" >delivered to user</text>
+<path class="route" d="M924,168 L951,168" stroke="#102B58" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="575" y="208" font-size="13.5" font-weight="400" fill="#132B4F" style="fill:#132B4F" text-anchor="middle" font-style="italic">Evaluation runs after completion; the response does not wait for judging.</text>
+</g>
+<g data-component="C2" data-bounds="20,242,370,76">
+<rect x="20" y="242" width="370" height="76" rx="10" fill="url(#blue)" stroke="#0867D6" stroke-width="1.3"/>
+<g transform="translate(40,261) scale(1.09375)" fill="none" stroke="#713BD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="21" height="28" rx="3"/><path d="M11 9H22M11 15H22M11 21H19"/></g>
+<text x="87" y="264" font-size="16.2" font-weight="700" fill="#132B4F" style="fill:#132B4F" >C2  Evidence Capture &amp; Redaction</text>
+<text x="87" y="286" font-size="13.4" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Request • response • context</text>
+<text x="87" y="305" font-size="13" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Tool arguments • outcomes • scoped IDs</text>
+</g>
+<g data-component="C3" data-bounds="420,242,710,76">
+<rect x="420" y="242" width="710" height="76" rx="10" fill="url(#blue)" stroke="#0867D6" stroke-width="1.3"/>
+<g transform="translate(438,260) scale(1.0625)" fill="none" stroke="#713BD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="6" rx="12" ry="4"/><path d="M4 6V26C4 31 28 31 28 26V6 M4 13C4 18 28 18 28 13 M4 20C4 25 28 25 28 20"/></g>
+<text x="484" y="264" font-size="17" font-weight="700" fill="#132B4F" style="fill:#132B4F" >C3  Async Observer &amp; Queue</text>
+<text x="484" y="286" font-size="13.5" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Separate worker process</text>
+<text x="484" y="305" font-size="13.4" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Reads completed runs; no harness replay</text>
+<path d="M884,253 L884,307" fill="none" stroke="#98B9DF" stroke-width="1"/>
+<g transform="translate(900,262) scale(0.9375)" fill="none" stroke="#713BD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="24" height="8" rx="2"/><rect x="4" y="12" width="24" height="8" rx="2"/><rect x="4" y="22" width="24" height="8" rx="2"/><path d="M9 6H10M9 16H10M9 26H10M17 6H23M17 16H23M17 26H23"/></g>
+<text x="944" y="267" font-size="13.2" font-weight="600" fill="#132B4F" style="fill:#132B4F" >Persistent queue</text>
+<text x="944" y="285" font-size="12.6" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Sequential evaluator</text>
+<text x="944" y="303" font-size="12.6" font-weight="400" fill="#132B4F" style="fill:#132B4F" >dispatch</text>
+</g>
+<path class="route" d="M215,218 L215,242" stroke="#102B58" stroke-width="1.9" marker-end="url(#arrow)"/>
+<path class="route" d="M390,280 L420,280" stroke="#102B58" stroke-width="1.9" marker-end="url(#arrow)"/>
+<g data-component="C4" data-bounds="20,342,280,88">
+<rect x="20" y="342" width="280" height="88" rx="10" fill="url(#blue)" stroke="#0867D6" stroke-width="1.3"/>
+<g transform="translate(40,365) scale(1.09375)" fill="none" stroke="#713BD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10L16 3L30 10L16 17Z M2 16L16 23L30 16 M2 22L16 29L30 22"/></g>
+<text x="86" y="365" font-size="16" font-weight="700" fill="#132B4F" style="fill:#132B4F" >C4  Scenarios &amp; Fixtures</text>
+<text x="86" y="389" font-size="13.2" font-weight="400" fill="#132B4F" style="fill:#132B4F" >JSON / YAML • Pydantic</text>
+<text x="86" y="411" font-size="12.8" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Seed memory • expectations</text>
+</g>
+<g data-component="C5" data-bounds="325,342,570,88">
+<rect x="325" y="342" width="570" height="88" rx="10" fill="url(#blue)" stroke="#0867D6" stroke-width="1.3"/>
+<g transform="translate(341,362) scale(1.09375)" fill="none" stroke="#713BD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3H21M13 3V13L4 27Q3 30 7 30H25Q29 30 28 27L19 13V3M9 21H23"/></g>
+<text x="389" y="365" font-size="17" font-weight="700" fill="#132B4F" style="fill:#132B4F" >C5  Offline Runner &amp; Adapter</text>
+<text x="389" y="386" font-size="12.7" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Executes the existing harness in an isolated test runtime</text>
+<text x="389" y="405" font-size="12.8" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Scripted / opt-in live model • repeatable regressions</text>
+<rect x="461" y="412" width="270" height="14" rx="7" fill="#E7F1FE" stroke="#98B9DF" stroke-width="1"/>
+<text x="596" y="421.66" font-size="10.5" font-weight="600" fill="#46607F" style="fill:#46607F" text-anchor="middle">Optional code-change watcher</text>
+</g>
+<g data-component="C10" data-bounds="920,342,210,88">
+<rect x="920" y="342" width="210" height="88" rx="10" fill="url(#blue)" stroke="#0867D6" stroke-width="1.3"/>
+<g transform="translate(933,368) scale(0.875)" fill="none" stroke="#713BD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="5" r="3"/><circle cx="5" cy="26" r="3"/><circle cx="27" cy="26" r="3"/><path d="M14.5 8L6.5 23M17.5 8L25.5 23M8 26H24"/></g>
+<text x="973" y="364" font-size="14" font-weight="700" fill="#132B4F" style="fill:#132B4F" >C10  OpenTelemetry</text>
+<text x="973" y="387" font-size="12.5" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Local offline spans</text>
+<text x="973" y="406" font-size="11.5" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Model • tool • context</text>
+<text x="973" y="422" font-size="11.5" font-weight="400" fill="#132B4F" style="fill:#132B4F" >• memory</text>
+</g>
+<path class="route" d="M300,387 L325,387" stroke="#102B58" stroke-width="1.9" marker-end="url(#arrow)"/>
+<path class="route" d="M610,430 L610,450" stroke="#102B58" stroke-width="1.9" marker-end="url(#arrow)"/>
+<rect x="20" y="450" width="1110" height="34" rx="10" fill="url(#navy)" stroke="#102B58" stroke-width="1.3"/>
+<g transform="translate(246,455) scale(0.78125)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10L16 3L30 10L16 17Z M2 16L16 23L30 16 M2 22L16 29L30 22"/></g>
+<text x="282" y="474" font-size="19" font-weight="700" fill="white" style="fill:white" >Shared Evaluation Registry • Normalized RunRecord</text>
+<path class="route" d="M1130,280 L1140,280 L1140,467 L1130,467" stroke="#102B58" stroke-width="1.8" marker-end="url(#arrow)"/>
+<path class="route" d="M580,484 L580,496" stroke="#102B58" stroke-width="1.9" />
+<path d="M185,496 L755,496" fill="none" stroke="#102B58" stroke-width="1.9"/>
+<path class="route" d="M185,496 L185,510" stroke="#102B58" stroke-width="1.9" marker-end="url(#arrow)"/>
+<path class="route" d="M755,496 L755,510" stroke="#102B58" stroke-width="1.9" marker-end="url(#arrow)"/>
+<g data-component="C6" data-bounds="20,510,330,125">
+<rect x="20" y="510" width="330" height="125" rx="10" fill="url(#blue)" stroke="#0867D6" stroke-width="1.3"/>
+<g transform="translate(39,520) scale(0.71875)" fill="none" stroke="#0867D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H19L20 7L24 9L29 7L32 13L28 17L27 22L30 26L25 31L20 28L15 29L12 32L6 29L7 24L4 20L0 18L2 11L7 10L10 7Z" transform="translate(1 0) scale(.94)"/><circle cx="16" cy="17" r="6"/></g>
+<text x="78" y="535" font-size="17" font-weight="700" fill="#132B4F" style="fill:#132B4F" >C6  Technical Evaluators</text>
+<text x="40" y="557" font-size="12.6" font-weight="400" fill="#132B4F" style="fill:#132B4F" >No LLM • deterministic Python checks</text>
+<text x="40" y="576" font-size="12.5" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Run / tool outcomes • context budgets</text>
+<text x="40" y="595" font-size="12.6" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Retrieval consistency • isolation</text>
+<text x="40" y="614" font-size="12.6" font-weight="400" fill="#132B4F" style="fill:#132B4F" >AgentEvals trajectory matching</text>
+</g>
+<rect x="380" y="510" width="750" height="125" rx="11" fill="url(#purple)" stroke="#713BD3" stroke-width="1.5"/>
+<text x="399" y="531" font-size="13" font-weight="600" fill="#713BD3" style="fill:#713BD3" >LLM JUDGES  /  Independent scores from shared evidence</text>
+<g data-component="C7" data-bounds="393,544,346,81">
+<rect x="393" y="544" width="346" height="81" rx="8" fill="#FCFAFF" stroke="#C9B3EA" stroke-width="1"/>
+<g transform="translate(406,550) scale(0.65625)" fill="none" stroke="#713BD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6C11 0 6 3 7 8C1 7 0 15 4 18C1 24 7 30 12 27C14 32 18 29 17 25V8C18 1 23 2 24 7C30 6 32 13 28 17C33 23 28 29 23 27C20 33 17 29 17 25M8 8L10 15L6 19M25 9L22 15L26 21M11 24L12 18"/></g>
+<text x="444" y="564" font-size="16.1" font-weight="700" fill="#132B4F" style="fill:#132B4F" >C7  DeepEval • GEval</text>
+<text x="410" y="586" font-size="12.4" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Response relevance • memory-context relevance</text>
+<text x="410" y="607" font-size="12.2" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Custom criteria → generated steps → score</text>
+</g>
+<g data-component="C8" data-bounds="753,544,364,81">
+<rect x="753" y="544" width="364" height="81" rx="8" fill="#FCFAFF" stroke="#C9B3EA" stroke-width="1"/>
+<g transform="translate(765,550) scale(0.65625)" fill="none" stroke="#713BD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6C11 0 6 3 7 8C1 7 0 15 4 18C1 24 7 30 12 27C14 32 18 29 17 25V8C18 1 23 2 24 7C30 6 32 13 28 17C33 23 28 29 23 27C20 33 17 29 17 25M8 8L10 15L6 19M25 9L22 15L26 21M11 24L12 18"/></g>
+<text x="803" y="564" font-size="16" font-weight="700" fill="#132B4F" style="fill:#132B4F" >C8  AgentEvals • LLM Judges</text>
+<text x="770" y="586" font-size="12.25" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Accuracy • Efficiency • Clarification • Recovery</text>
+<text x="770" y="607" font-size="12.5" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Separate custom prompt per metric</text>
+</g>
+<path class="route" d="M185,635 L185,650" stroke="#102B58" stroke-width="1.9" />
+<path class="route" d="M755,635 L755,650" stroke="#102B58" stroke-width="1.9" />
+<path d="M185,650 L755,650" fill="none" stroke="#102B58" stroke-width="1.9"/>
+<path class="route" d="M470,650 L470,662" stroke="#102B58" stroke-width="1.9" marker-end="url(#arrow)"/>
+<g data-component="C12" data-bounds="20,662,1110,82">
+<rect x="20" y="662" width="1110" height="82" rx="11" fill="url(#green)" stroke="#128A4B" stroke-width="1.3"/>
+<g transform="translate(39,672) scale(0.875)" fill="none" stroke="#128A4B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="6" rx="12" ry="4"/><path d="M4 6V26C4 31 28 31 28 26V6 M4 13C4 18 28 18 28 13 M4 20C4 25 28 25 28 20"/></g>
+<text x="79" y="686" font-size="18.5" font-weight="700" fill="#132B4F" style="fill:#132B4F" >C12  Evaluation Storage &amp; Reports</text>
+<rect x="844" y="670" width="269" height="21" rx="10.5" fill="#FFF1F1" stroke="#EEC0C5" stroke-width="1"/>
+<text x="978.5" y="684.49" font-size="12.3" font-weight="600" fill="#D92136" style="fill:#D92136" text-anchor="middle">Target storage: Couchbase</text>
+<rect x="40" y="697" width="286" height="30" rx="7" fill="white" stroke="#99C6AF" stroke-width="1"/>
+<g transform="translate(51,702) scale(0.65625)" fill="none" stroke="#D92136" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="6" rx="12" ry="4"/><path d="M4 6V26C4 31 28 31 28 26V6 M4 13C4 18 28 18 28 13 M4 20C4 25 28 25 28 20"/></g>
+<text x="86" y="717" font-size="14" font-weight="600" fill="#132B4F" style="fill:#132B4F" >Evidence • Couchbase</text>
+<rect x="340" y="697" width="284" height="30" rx="7" fill="white" stroke="#99C6AF" stroke-width="1"/>
+<g transform="translate(351,702) scale(0.65625)" fill="none" stroke="#D92136" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="6" rx="12" ry="4"/><path d="M4 6V26C4 31 28 31 28 26V6 M4 13C4 18 28 18 28 13 M4 20C4 25 28 25 28 20"/></g>
+<text x="386" y="717" font-size="14" font-weight="600" fill="#132B4F" style="fill:#132B4F" >Queue • Couchbase</text>
+<rect x="638" y="697" width="474" height="30" rx="7" fill="white" stroke="#99C6AF" stroke-width="1"/>
+<g transform="translate(650,701) scale(0.71875)" fill="none" stroke="#0867D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="21" height="28" rx="3"/><path d="M11 9H22M11 15H22M11 21H19"/></g>
+<text x="686" y="717" font-size="14" font-weight="600" fill="#132B4F" style="fill:#132B4F" >JSON • Markdown • JUnit XML</text>
+<text x="575" y="739" font-size="11.6" font-weight="400" fill="#132B4F" style="fill:#132B4F" text-anchor="middle">Captured evidence • scores • reasons • prompts • versions • provenance</text>
+</g>
+<g data-component="judge" data-bounds="1155,100,425,105">
+<rect x="1155" y="100" width="425" height="105" rx="11" fill="url(#purple)" stroke="#713BD3" stroke-width="1.3"/>
+<g transform="translate(1171,121) scale(1.0625)" fill="none" stroke="#713BD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6C11 0 6 3 7 8C1 7 0 15 4 18C1 24 7 30 12 27C14 32 18 29 17 25V8C18 1 23 2 24 7C30 6 32 13 28 17C33 23 28 29 23 27C20 33 17 29 17 25M8 8L10 15L6 19M25 9L22 15L26 21M11 24L12 18"/></g>
+<text x="1220" y="125" font-size="19" font-weight="700" fill="#132B4F" style="fill:#132B4F" >LLM-as-Judge</text>
+<text x="1220" y="148" font-size="16" font-weight="700" fill="#713BD3" style="fill:#713BD3" >OpenAI gpt-5.4-mini</text>
+<text x="1173" y="175" font-size="13" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Shared provider for DeepEval and AgentEvals</text>
+<text x="1173" y="195" font-size="13" font-weight="500" fill="#132B4F" style="fill:#132B4F" >Scores 0–1 • threshold 0.5 • advisory</text>
+</g>
+<g data-component="deep-metrics" data-bounds="1155,222,425,98">
+<rect x="1155" y="222" width="425" height="98" rx="10" fill="url(#pale)" stroke="#98B9DF" stroke-width="1.3"/>
+<text x="1172" y="243" font-size="17" font-weight="700" fill="#132B4F" style="fill:#132B4F" >DeepEval — Answer &amp; Memory</text>
+<path d="M1167,251 L1568,251" fill="none" stroke="#98B9DF" stroke-width="1"/>
+<path d="M1316,251 L1316,298" fill="none" stroke="#98B9DF" stroke-width="1"/>
+<path d="M1167,275 L1568,275" fill="none" stroke="#98B9DF" stroke-width="0.7"/>
+<text x="1170" y="268" font-size="13" font-weight="700" fill="#132B4F" style="fill:#132B4F" >relevance</text>
+<text x="1325" y="268" font-size="11.9" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Does the answer address the request?</text>
+<text x="1170" y="291" font-size="12.5" font-weight="700" fill="#132B4F" style="fill:#132B4F" >context_relevance</text>
+<text x="1325" y="291" font-size="11.9" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Is memory useful and focused?</text>
+<text x="1170" y="313" font-size="11.4" font-weight="400" fill="#46607F" style="fill:#46607F" font-style="italic">Optional: product_quality with an explicit reference</text>
+</g>
+<g data-component="agent-metrics" data-bounds="1155,336,425,130">
+<rect x="1155" y="336" width="425" height="130" rx="10" fill="url(#pale)" stroke="#98B9DF" stroke-width="1.3"/>
+<text x="1172" y="357" font-size="17" font-weight="700" fill="#132B4F" style="fill:#132B4F" >AgentEvals — Execution Trajectory</text>
+<path d="M1167,365 L1568,365" fill="none" stroke="#98B9DF" stroke-width="1"/>
+<path d="M1281,365 L1281,456" fill="none" stroke="#98B9DF" stroke-width="1"/>
+<path d="M1167,387 L1568,387" fill="none" stroke="#98B9DF" stroke-width="0.7"/>
+<path d="M1167,410 L1568,410" fill="none" stroke="#98B9DF" stroke-width="0.7"/>
+<path d="M1167,433 L1568,433" fill="none" stroke="#98B9DF" stroke-width="0.7"/>
+<text x="1170" y="381" font-size="12.8" font-weight="700" fill="#132B4F" style="fill:#132B4F" >accuracy</text>
+<text x="1291" y="381" font-size="11.8" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Appropriate actions and grounded claims</text>
+<text x="1170" y="404" font-size="12.8" font-weight="700" fill="#132B4F" style="fill:#132B4F" >efficiency</text>
+<text x="1291" y="404" font-size="11.8" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Purposeful calls and bounded retries</text>
+<text x="1170" y="427" font-size="12.8" font-weight="700" fill="#132B4F" style="fill:#132B4F" >clarification</text>
+<text x="1291" y="427" font-size="11.8" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Ask for essential missing information</text>
+<text x="1170" y="450" font-size="12.8" font-weight="700" fill="#132B4F" style="fill:#132B4F" >recovery</text>
+<text x="1291" y="450" font-size="11.8" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Adapt to failures; retain partial success</text>
+</g>
+<g data-component="C11" data-bounds="1155,487,425,91">
+<rect x="1155" y="487" width="425" height="91" rx="10" fill="url(#purple)" stroke="#713BD3" stroke-width="1.3"/>
+<g transform="translate(1170,493) scale(0.6875)" fill="none" stroke="#713BD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="21" height="28" rx="3"/><path d="M11 9H22M11 15H22M11 21H19"/></g>
+<text x="1210" y="509" font-size="16" font-weight="700" fill="#132B4F" style="fill:#132B4F" >C11  Saved-Execution Reevaluation</text>
+<text x="1172" y="532" font-size="12.7" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Saved report → refresh C7 + C8</text>
+<text x="1172" y="551" font-size="12.7" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Retain every original technical check</text>
+<text x="1172" y="570" font-size="12.4" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Validate evidence • no harness or tool replay</text>
+</g>
+<path class="route" d="M1155,523 L1130,523" stroke="#713BD3" stroke-width="2" marker-end="url(#purpleArrow)"/>
+<g data-component="C9" data-bounds="1155,592,425,71">
+<rect x="1155" y="592" width="425" height="71" rx="10" fill="url(#blue)" stroke="#0867D6" stroke-width="1.3"/>
+<g transform="translate(1170,599) scale(0.6875)" fill="none" stroke="#0867D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3H21M13 3V13L4 27Q3 30 7 30H25Q29 30 28 27L19 13V3M9 21H23"/></g>
+<text x="1210" y="615" font-size="16" font-weight="700" fill="#132B4F" style="fill:#132B4F" >C9  Pytest Regression Tests</text>
+<text x="1172" y="636" font-size="12.2" font-weight="400" fill="#132B4F" style="fill:#132B4F" >pytest • pytest-asyncio • implementation contracts</text>
+<text x="1172" y="655" font-size="12" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Separate development lane; not per-prompt execution</text>
+</g>
+<g data-component="C13" data-bounds="1155,683,425,61">
+<rect x="1155" y="683" width="425" height="61" rx="10" fill="url(#green)" stroke="#128A4B" stroke-width="1.3"/>
+<g transform="translate(1170,690) scale(0.6875)" fill="none" stroke="#128A4B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 28H30"/><rect x="5" y="18" width="4" height="7" fill="#128A4B"/><rect x="14" y="11" width="4" height="14" fill="#128A4B"/><rect x="23" y="3" width="4" height="22" fill="#128A4B"/></g>
+<text x="1210" y="705" font-size="15.7" font-weight="700" fill="#132B4F" style="fill:#132B4F" >C13  Owner Evaluation Dashboard</text>
+<text x="1172" y="726" font-size="11.9" font-weight="400" fill="#132B4F" style="fill:#132B4F" >User / run filters • evidence • scores • judge prompts</text>
+<text x="1172" y="739" font-size="11.5" font-weight="400" fill="#132B4F" style="fill:#132B4F" >Context rankings • tool traces</text>
+<text x="1564" y="705" font-size="10.5" font-weight="600" fill="#128A4B" style="fill:#128A4B" text-anchor="end">/evals</text>
+</g>
+<path class="route" d="M1130,709 L1155,709" stroke="#102B58" stroke-width="1.9" marker-end="url(#arrow)"/>
+<rect x="20" y="764" width="1560" height="108" rx="12" fill="url(#navy)" stroke="#102B58" stroke-width="1"/>
+<g transform="translate(42,790) scale(1)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 1L20 12L31 16L20 20L16 31L12 20L1 16L12 12Z"/></g>
+<text x="87" y="809" font-size="22" font-weight="700" fill="white" style="fill:white" >Key Evaluation</text>
+<text x="87" y="837" font-size="22" font-weight="700" fill="white" style="fill:white" >Flows</text>
+<rect x="300" y="774" width="140" height="23" rx="11.5" fill="#DDEEFE" stroke="#9BB9DE" stroke-width="1"/>
+<text x="370" y="789.87" font-size="13" font-weight="600" fill="#132B4F" style="fill:#132B4F" text-anchor="middle">1  Live</text>
+<rect x="465" y="774" width="175" height="23" rx="11.5" fill="#F8FBFF" stroke="#9BB9DE" stroke-width="1"/>
+<text x="552.5" y="789.87" font-size="12.4" font-weight="600" fill="#132B4F" style="fill:#132B4F" text-anchor="middle">Complete response</text>
+<path class="route" d="M445,785.5 L459,785.5" stroke="#102B58" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path class="route" d="M646,785.5 L659,785.5" stroke="#102B58" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="665" y="774" width="175" height="23" rx="11.5" fill="#F8FBFF" stroke="#9BB9DE" stroke-width="1"/>
+<text x="752.5" y="789.87" font-size="12.4" font-weight="600" fill="#132B4F" style="fill:#132B4F" text-anchor="middle">Capture evidence</text>
+<path class="route" d="M846,785.5 L859,785.5" stroke="#102B58" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="865" y="774" width="275" height="23" rx="11.5" fill="#F8FBFF" stroke="#9BB9DE" stroke-width="1"/>
+<text x="1002.5" y="789.87" font-size="12.4" font-weight="600" fill="#132B4F" style="fill:#132B4F" text-anchor="middle">Async checks + LLM judges</text>
+<path class="route" d="M1146,785.5 L1159,785.5" stroke="#102B58" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="1165" y="774" width="390" height="23" rx="11.5" fill="#E8F8E7" stroke="#88B99A" stroke-width="1"/>
+<text x="1360" y="789.87" font-size="12.4" font-weight="600" fill="#132B4F" style="fill:#132B4F" text-anchor="middle">Report + dashboard</text>
+<rect x="300" y="805" width="140" height="23" rx="11.5" fill="#DDEEFE" stroke="#9BB9DE" stroke-width="1"/>
+<text x="370" y="820.87" font-size="13" font-weight="600" fill="#132B4F" style="fill:#132B4F" text-anchor="middle">2  Offline</text>
+<rect x="465" y="805" width="175" height="23" rx="11.5" fill="#F8FBFF" stroke="#9BB9DE" stroke-width="1"/>
+<text x="552.5" y="820.87" font-size="12.4" font-weight="600" fill="#132B4F" style="fill:#132B4F" text-anchor="middle">Scenarios / fixtures</text>
+<path class="route" d="M445,816.5 L459,816.5" stroke="#102B58" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path class="route" d="M646,816.5 L659,816.5" stroke="#102B58" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="665" y="805" width="175" height="23" rx="11.5" fill="#F8FBFF" stroke="#9BB9DE" stroke-width="1"/>
+<text x="752.5" y="820.87" font-size="12.4" font-weight="600" fill="#132B4F" style="fill:#132B4F" text-anchor="middle">Isolated existing harness</text>
+<path class="route" d="M846,816.5 L859,816.5" stroke="#102B58" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="865" y="805" width="275" height="23" rx="11.5" fill="#F8FBFF" stroke="#9BB9DE" stroke-width="1"/>
+<text x="1002.5" y="820.87" font-size="12.4" font-weight="600" fill="#132B4F" style="fill:#132B4F" text-anchor="middle">Selected checks + judges</text>
+<path class="route" d="M1146,816.5 L1159,816.5" stroke="#102B58" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="1165" y="805" width="390" height="23" rx="11.5" fill="#E8F8E7" stroke="#88B99A" stroke-width="1"/>
+<text x="1360" y="820.87" font-size="12.4" font-weight="600" fill="#132B4F" style="fill:#132B4F" text-anchor="middle">Baseline comparison</text>
+<rect x="300" y="836" width="140" height="23" rx="11.5" fill="#E8DBFE" stroke="#9BB9DE" stroke-width="1"/>
+<text x="370" y="851.87" font-size="13" font-weight="600" fill="#132B4F" style="fill:#132B4F" text-anchor="middle">3  Reevaluate</text>
+<rect x="465" y="836" width="175" height="23" rx="11.5" fill="#F8FBFF" stroke="#9BB9DE" stroke-width="1"/>
+<text x="552.5" y="851.87" font-size="12.4" font-weight="600" fill="#132B4F" style="fill:#132B4F" text-anchor="middle">Saved evidence</text>
+<path class="route" d="M445,847.5 L459,847.5" stroke="#102B58" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path class="route" d="M646,847.5 L659,847.5" stroke="#102B58" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="665" y="836" width="175" height="23" rx="11.5" fill="#F8FBFF" stroke="#9BB9DE" stroke-width="1"/>
+<text x="752.5" y="851.87" font-size="12.4" font-weight="600" fill="#132B4F" style="fill:#132B4F" text-anchor="middle">Refresh LLM judges</text>
+<path class="route" d="M846,847.5 L859,847.5" stroke="#102B58" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="865" y="836" width="275" height="23" rx="11.5" fill="#F8FBFF" stroke="#9BB9DE" stroke-width="1"/>
+<text x="1002.5" y="851.87" font-size="12.4" font-weight="600" fill="#132B4F" style="fill:#132B4F" text-anchor="middle">Retain technical checks</text>
+<path class="route" d="M1146,847.5 L1159,847.5" stroke="#102B58" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="1165" y="836" width="390" height="23" rx="11.5" fill="#E8F8E7" stroke="#88B99A" stroke-width="1"/>
+<text x="1360" y="851.87" font-size="12.4" font-weight="600" fill="#132B4F" style="fill:#132B4F" text-anchor="middle">New report</text>
+<text x="800" y="891" font-size="11.5" font-weight="400" fill="#46607F" style="fill:#46607F" text-anchor="middle">Coverage: D1/D2 job outcomes observed; semantic checks remain partial. OpenTelemetry is local; distributed tracing remains incomplete.</text>
+</svg>

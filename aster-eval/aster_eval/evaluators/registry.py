@@ -117,6 +117,7 @@ async def trajectory(s,r):
 
 def default_registry(judge=None):
     from .semantic import SemanticEvaluator
+    from .trajectory_judges import RUBRICS,VERSION,TrajectoryJudge
     registry=Registry()
     registry.judge_model=judge.get_model_name() if judge is not None else None
     definitions=[
@@ -138,4 +139,7 @@ def default_registry(judge=None):
         Definition('dreaming_state',unavailable,('dreaming',)),
         Definition('workflow_state',unavailable,('workflow',))]
     for definition in definitions:registry.register(definition)
+    for metric in RUBRICS:
+        registry.register(Definition(metric,TrajectoryJudge(metric,judge),('responses','tools'),
+            group='reference_free',version=VERSION))
     return registry

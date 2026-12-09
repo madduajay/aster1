@@ -221,3 +221,27 @@ def test_validation_errors_do_not_echo_secret_input(tmp_path):
     with pytest.raises(ValueError) as caught:load_dataset(path,fixtures,default_registry())
     assert 'DO_NOT_ECHO_THIS_VALUE' not in str(caught.value)
     assert 'password' in str(caught.value)
+
+
+def test_retained_technical_checks_preserve_verdicts_and_original_provenance():
+    from aster_eval.runner.reports import retain_technical_checks
+    source=record(metadata={'evaluated_at':123},evaluations=[
+        Evaluation(evaluator_id='tool_policy',status='FAIL',score=0,reason='Original violation',mandatory=True)])
+    before=source.model_dump()
+    target=source.model_copy(deep=True);target.run_id='new-evaluation'
+    target.evaluations=[Evaluation(evaluator_id='relevance',group='reference_free',status='PASS',score=.9,reason='New judgment')]
+    retain_technical_checks(source,target,'original/report.json')
+    retain_technical_checks(source,target,'original/report.json')
+    assert [e.evaluator_id for e in target.evaluations]==['tool_policy','relevance']
+    assert target.evaluations[0]==source.evaluations[0]
+    assert target.metadata['retained_technical_checks']['tool_policy']=={
+        'source_run_id':source.run_id,'source_report':'original/report.json','evaluated_at':123,'rerun':False}
+    assert source.model_dump()==before and exit_code([target])==1
+
+
+@pytest.mark.parametrize('mutation',[{'user_id':'different'},{'contexts':[{'changed':True}]},{'tools':[{'name':'other'}]}])
+def test_retaining_checks_rejects_changed_execution_evidence(mutation):
+    from aster_eval.runner.reports import retain_technical_checks
+    source=record();target=source.model_copy(update=mutation)
+    with pytest.raises(ValueError,match='changed execution evidence'):
+        retain_technical_checks(source,target,'original/report.json')

@@ -1,14 +1,14 @@
 import json
 from datetime import date, datetime, timezone
 import pytest
-from personal_agent.knowledge.transactions import SyntheticTransactions, CATEGORIES, migrate
+from personal_agent.knowledge.transactions import Transactions, CATEGORIES, migrate
 from personal_agent.knowledge.engine import KnowledgeService
 
 @pytest.fixture
 def ledger(database):
     for i in range(11,26):
         database.execute('INSERT INTO users(id,username,password) VALUES(?,?,?)',(f'transaction-user-{i}',f'user{i:02}','unused-test-password-hash'))
-    return SyntheticTransactions(database)
+    return Transactions(database)
 
 def seed_and_dream(ledger):
     result=ledger.enable_all(now=NOW)
@@ -21,22 +21,22 @@ def test_seed_all_users_exact_totals_and_idempotence(database,ledger):
     result=seed_and_dream(ledger)
     assert result['users']==25
     assert 1500<=result['transactions']<=3000
-    first=database.rows('SELECT id,amount_minor FROM synthetic_transactions ORDER BY id')
+    first=database.rows('SELECT id,amount_minor FROM transactions ORDER BY id')
     ledger.enable_all(now=NOW)
-    assert database.rows('SELECT id,amount_minor FROM synthetic_transactions ORDER BY id')==first
+    assert database.rows('SELECT id,amount_minor FROM transactions ORDER BY id')==first
     for user in database.rows('SELECT id FROM users'):
         uid=user['id']
         notes=database.rows('SELECT n.* FROM memory_l1 n JOIN memory_transaction_sources t ON t.note_id=n.id WHERE n.user_id=?',(uid,))
         assert len(notes)==len(CATEGORIES)
-        assert all(n['source_message'] is None and 'SYNTHETIC TEST DATA ONLY' in n['text'] for n in notes)
-        summary=database.one("SELECT *,json_extract(metadata_json,'$.category_totals') category_totals FROM memory_l3_summaries WHERE domain='synthetic_spending' AND summary_type='spending' AND user_id=?",(uid,))
+        assert all(n['source_message'] is None and 'SYNTHETIC' not in n['text'] for n in notes)
+        summary=database.one("SELECT *,json_extract(metadata_json,'$.category_totals') category_totals FROM memory_l3_summaries WHERE domain='spending' AND summary_type='spending' AND user_id=?",(uid,))
         totals=json.loads(summary['category_totals'])
         for category,value in totals.items():
-            actual=database.one('SELECT SUM(amount_minor) total,COUNT(*) n FROM synthetic_transactions WHERE user_id=? AND category=?',(uid,category))
+            actual=database.one('SELECT SUM(amount_minor) total,COUNT(*) n FROM transactions WHERE user_id=? AND category=?',(uid,category))
             assert value['amount_minor']==actual['total'] and value['count']==actual['n']
         for source in database.rows('SELECT * FROM memory_transaction_sources WHERE user_id=?',(uid,)):
             ids=json.loads(source['transaction_ids'])
-            assert all(database.one('SELECT user_id FROM synthetic_transactions WHERE id=?',(tid,))['user_id']==uid for tid in ids)
+            assert all(database.one('SELECT user_id FROM transactions WHERE id=?',(tid,))['user_id']==uid for tid in ids)
     assert database.rows('PRAGMA foreign_key_check')==[]
     assert database.one('SELECT COUNT(*) n FROM messages')['n']==0
     assert database.one('SELECT COUNT(*) n FROM sessions')['n']==0
@@ -54,13 +54,13 @@ async def test_retrieval_trace_graph_isolation_and_source_survival(database,ledg
     assert len(edges)==26
     assert all(e['user_id']==uid for e in edges)
     foreign={n['id'] for n in kernel.repository.notes(other)}
-    context=kernel.retrieve(uid,'What are my synthetic dining and hotel spending totals?')
+    context=kernel.retrieve(uid,'What are my dining and hotel spending totals?')
     assert context['notes'] and context['graph']
     assert not foreign.intersection(context['dependency_note_ids'])
-    assert 'SYNTHETIC TEST DATA ONLY' in context['profile']
-    assert all('SYNTHETIC' in n['text'] for n in context['notes'])
+    assert 'SYNTHETIC' not in context['profile']
+    assert all('SYNTHETIC' not in n['text'] for n in context['notes'])
     # Existing graph/context evidence bookkeeping accepts proper external notes.
-    sid=database.new_session(uid);mid=database.message(uid,sid,'assistant','Synthetic spending summary')
+    sid=database.new_session(uid);mid=database.message(uid,sid,'assistant','Spending summary')
     kernel.repository.store.record_response(uid,mid,context['dependency_note_ids'])
     assert database.one('SELECT COUNT(*) n FROM memory_response_notes')['n']>0
 
@@ -93,10 +93,13 @@ def test_migration_preserves_existing_memory_and_triggers(database):
     store=MemoryStore(database);store.sync_facts(uid)
     before=database.rows('SELECT * FROM memory_l1')
     # Exercise the actual rebuild on an already populated database.
-    database.execute('DELETE FROM memory_migrations WHERE version=4')
+    database.execute('DELETE FROM memory_migrations WHERE version IN (4,5,6)')
     with database.connect() as c:
-        for table in ('memory_transaction_sources','synthetic_spending_summaries','synthetic_transactions','synthetic_transaction_days','synthetic_transaction_users'):c.execute('DROP TABLE IF EXISTS '+table)
+        for table in ('memory_transaction_sources','synthetic_spending_summaries','transactions','transaction_days','transaction_users'):c.execute('DROP TABLE IF EXISTS '+table)
     migrate(database)
+    from personal_agent.knowledge.summaries import migrate as migrate_summaries
+    from personal_agent.knowledge.transaction_migration import migrate as migrate_labels
+    migrate_summaries(database);migrate_labels(database)
     assert database.rows('SELECT * FROM memory_l1')==before
     assert database.rows('PRAGMA foreign_key_check')==[]
     assert database.one('SELECT COUNT(*) n FROM aster_l1_memory_notes')['n']==len(before)
@@ -106,11 +109,19 @@ def test_migration_preserves_existing_memory_and_triggers(database):
 
 def test_seed_leaves_all_memory_creation_to_d2(database,ledger):
     ledger.enable_all(now=NOW)
-    assert database.one('SELECT COUNT(*) n FROM synthetic_transactions')['n']>0
+    assert database.one('SELECT COUNT(*) n FROM transactions')['n']>0
     assert database.one('SELECT COUNT(*) n FROM memory_transaction_sources')['n']==0
     assert database.one('SELECT COUNT(*) n FROM memory_l2_edges')['n']==0
-    assert database.one("SELECT COUNT(*) n FROM memory_l3_summaries WHERE domain='synthetic_spending' AND summary_type='spending'")['n']==0
+    assert database.one("SELECT COUNT(*) n FROM memory_l3_summaries WHERE domain='spending' AND summary_type='spending'")['n']==0
     assert len(ledger.due(NOW))==25
+
+
+def test_daily_rollup_invalidates_vectors_for_changed_spending_notes(database,ledger):
+    seed_and_dream(ledger)
+    note=database.one('SELECT n.* FROM memory_l1 n JOIN memory_transaction_sources t ON t.note_id=n.id LIMIT 1')
+    database.execute('INSERT INTO memory_l1_embeddings VALUES(?,?,?,2,?,?)',(note['id'],note['user_id'],'test-model','old-content-hash',b'12345678'))
+    ledger.run_daily(note['user_id'],'2026-12-09')
+    assert not database.one('SELECT 1 FROM memory_l1_embeddings WHERE note_id=?',(note['id'],))
 
 
 @pytest.mark.asyncio
@@ -135,7 +146,7 @@ def test_existing_user_graph_identity_is_preserved(database,ledger):
     person=database.one("SELECT * FROM memory_l2_entities WHERE user_id=? AND entity_type='Person' AND label='User'",(uid,))
     assert person['id']=='existing-person-id'
     assert json.loads(person['properties'])=={'name':'Existing name'}
-    assert len(database.rows("SELECT id FROM memory_l2_edges WHERE user_id=? AND subject_id=? AND relationship='has_synthetic_spending'",(uid,person['id'])))==13
+    assert len(database.rows("SELECT id FROM memory_l2_edges WHERE user_id=? AND subject_id=? AND relationship='has_spending'",(uid,person['id'])))==13
 
 
 def test_external_provenance_required_and_active_user_deferred(database,ledger):
@@ -161,6 +172,6 @@ def test_forgetting_synthetic_category_does_not_exclude_unrelated_chat(database,
     ledger.run_daily(uid,'2026-12-09')
     notes=KnowledgeService(database).repository.notes(uid)
     assert nid not in {n['id'] for n in notes}
-    summary=database.one("SELECT *,json_extract(metadata_json,'$.category_totals') category_totals FROM memory_l3_summaries WHERE domain='synthetic_spending' AND summary_type='spending' AND user_id=?",(uid,))
+    summary=database.one("SELECT *,json_extract(metadata_json,'$.category_totals') category_totals FROM memory_l3_summaries WHERE domain='spending' AND summary_type='spending' AND user_id=?",(uid,))
     assert 'dining' not in json.loads(summary['category_totals'])
     assert nid not in json.loads(summary['note_ids'])

@@ -159,6 +159,8 @@ class Database:
         migrate_transactions(self)
         from .knowledge.summaries import migrate as migrate_domain_summaries
         migrate_domain_summaries(self)
+        from .knowledge.transaction_migration import migrate as migrate_transaction_labels
+        migrate_transaction_labels(self)
 
     @contextmanager
     def connect(self):
