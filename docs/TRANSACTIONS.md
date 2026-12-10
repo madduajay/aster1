@@ -23,6 +23,48 @@ there is no separate transaction-only memory database or L3 table. Context
 Builder, the authenticated memory-service `transactions` operation and Memory
 Explorer all read the canonical tables. The inspector's L3 payload uses `spending`.
 
+## Live spending questions
+
+The harness exposes `aggregate_spending`, an asynchronous read-only tool calling
+the authenticated memory-service operation `POST /v1/aggregate_transactions`.
+The gateway binds the user identity; the model cannot supply a different user ID.
+Dining and Travel credentials cannot invoke this operation.
+
+The service aggregates `transactions` with parameterized SQL in a single read
+snapshot. It returns integer minor-unit category totals, transaction counts,
+currency-separated overall totals, the exact inclusive requested dates and
+available ledger coverage. It reads every matching record, without a row limit,
+and bypasses D2 projections and the ten-minute context cache. No new tables or
+migrations are needed. New ledger records appear on the next aggregation call.
+
+Use either `period` or both `start_date` and `end_date`:
+
+| Input | Date interpretation |
+| --- | --- |
+| `last_week` | Previous Monday through Sunday |
+| `last_month` | Previous calendar month |
+| `this_week`, `this_month`, `this_year` | Current calendar period through today |
+| `last_year`, `today`, `yesterday` | Corresponding calendar period/day |
+| `past N days/weeks/months/years` | Rolling window through today; includes today and excludes the corresponding date N units ago |
+| `all_time` | All available records through today |
+| `start_date`, `end_date` | Any explicit inclusive ISO date range (`YYYY-MM-DD`) |
+
+Relative dates use `memory_user_settings.timezone`, falling back to the configured
+Aster timezone, and the service's current clock. Optional `categories` filters
+one or more canonical categories; an empty list includes every category.
+Invalid or conflicting dates/categories are rejected rather than silently
+changing the user's range. Empty results mean no recorded transactions for the
+requested range; available coverage does not establish completeness of an account.
+
+The context builder continues to retrieve L1/L2/L3 for personalization. The live
+tool result is additional execution evidence, with precedence over historical
+spending notes for exact amounts. The harness instructions require a fresh
+aggregation before answering actual spending questions, use the returned totals
+instead of LLM arithmetic, and retain the stated range. Existing tool tracing
+captures arguments and results; a `spending_aggregated` run event also records
+the successful result. Comparisons use one call per range. Chat-history questions
+about previous spending discussions retain the session-recall path.
+
 ## Memory Explorer
 
 Open `/memory?view=transactions`, or select **Transactions** in Memory Explorer.

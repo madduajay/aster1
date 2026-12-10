@@ -497,8 +497,9 @@ class Service:
             context['recent_messages'] = [m for m in context['recent_messages'] if m['id'] != current['id']]
             # Retrieve with the current question plus recent user topic, never
             # the older assistant's inferred subject.
-            topic = ' '.join(m['content'] for m in (context['recent_messages'] + context['unsummarized_messages'])[-6:] if m['role'] == 'user')
-            facts = self.memory_gateway.call('facts',user,latest+' '+topic)
+            from .conversation_context import request_focus
+            topic = request_focus(context)
+            facts = self.memory_gateway.call('facts',user,topic)
             context['long_term_facts'] = [fact_context(f) for f in facts]
             dependencies = sorted(set(context.pop('memory_dependencies') + [f['id'] for f in facts]))
             context=prepare_context(self.db,user,run,context)
@@ -514,13 +515,16 @@ class Service:
                     context['active_request_messages']=sources
                     context['combined_user_request']='\n\n'.join(m['content'] for m in sources)
             if config.MEMORY_LAYERED_RETRIEVAL:
-                context['shared_memory']=await self.layered_memory.retrieve(user,latest+' '+topic,session,current_request=latest)
+                topic=request_focus(context)
+                context['shared_memory']=await self.layered_memory.retrieve(user,topic,session,current_request=latest)
                 dependencies=sorted(set(dependencies+[n['source_fact'] for n in context['shared_memory']['notes'] if n['source_fact']]))
             dependencies=sorted(set(dependencies+await self.attach_session_recall(user,session,run,context)))
             if await self.answer_history_table(user,session,run,context):return
+            from .knowledge.spending import spending_task
+            context['spending_task']=spending_task(context)
             from .eval_capture import capture_context,capture_event
             capture_event(user,run,'trace_begin',{'message_id':current['id']})
-            capture_context(user,session,run,current['id'],context.get('shared_memory'),self.memory_gateway.trace_reference.get())
+            capture_context(user,session,run,current['id'],context.get('shared_memory'),self.memory_gateway.trace_reference.get(),harness_context=context)
             graph = self.graphs.get(run) or self.engine.graph(user, run, context, max_calls, max_searches)
             self.graphs[run] = graph
             cfg = {"configurable": {"thread_id": f"{user}:{session}:{run}"}, "recursion_limit": 110}

@@ -64,7 +64,7 @@ class Capture:
         except Exception:pass
 
 
-def capture_context(user,session,run,message,context,retrieval_trace=None):
+def capture_context(user,session,run,message,context,retrieval_trace=None,*,harness_context=None):
     """A bounded local handoff; all database I/O is on the capture thread."""
     try:
         runtime=config.RUNTIME
@@ -74,6 +74,12 @@ def capture_context(user,session,run,message,context,retrieval_trace=None):
             if not settings.exists():return
             with _lock:
                 if runtime not in _workers:_workers[runtime]=Capture(runtime)
+        if harness_context is not None:
+            from .conversation_context import visible_dialogue,request_focus
+            dialogue,truncated=visible_dialogue(harness_context)
+            context={'_eval_capture_version':2,'shared_memory':context,'conversation':dialogue,
+                'conversation_truncated':truncated,'request_focus':request_focus(harness_context),
+                'task_context':{k:harness_context[k] for k in ('clock','travel_draft','spending_task','travel_date_resolution') if k in harness_context}}
         _workers[runtime].put(user,session,run,message,context,retrieval_trace)
     except Exception:pass
 

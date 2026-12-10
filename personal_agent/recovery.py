@@ -2,7 +2,7 @@
 import hashlib
 import json
 
-HARD={'error','failed','rejected','blocked','requires_correction'}
+HARD={'error','failed','rejected','blocked','requires_correction','needs_revision'}
 SOFT={'needs_checks','needs_research','needs_plan','planning_gap'}
 NEEDS_INPUT={'needs_input','needs_clarification'}
 PROGRESS_TOOLS={'web_search','delegate_dining','delegate_travel','compose_trip','browser_task'}

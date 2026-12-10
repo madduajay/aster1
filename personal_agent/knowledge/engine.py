@@ -94,7 +94,7 @@ class KnowledgeService:
         # also appears in the recent-topic suffix. Other context remains binding.
         topic=re.sub(r'(?<!\S)'+re.escape(request)+r'(?!\S)',' ',normalized) if request else normalized
         policy={'semantic':config.MEMORY_SEMANTIC_RETRIEVAL,'model':config.MEMORY_EMBEDDING_MODEL,
-                'dimensions':config.MEMORY_EMBEDDING_DIMENSIONS,'selector':self.selector is not None and config.MEMORY_EVIDENCE_SELECTION_ENABLED,'trace_schema':1 if tracing_enabled() else None}
+                'dimensions':config.MEMORY_EMBEDDING_DIMENSIONS,'selector':self.selector is not None and config.MEMORY_EVIDENCE_SELECTION_ENABLED,'trace_schema':1 if tracing_enabled() else None,'retrieval_policy':'query_relevance_v2'}
         identity={'mode':mode,'request':request,'topic':' '.join(topic.split()),'budget':self.context.budget if budget is None else budget,'vector':vector,'policy':policy}
         return self.cache.key(user,session,agent,'context',identity)
 
@@ -188,6 +188,9 @@ class KnowledgeService:
         if operation=='drain':return self.repository.store.drain
         if operation=='transactions':
             return lambda limit=100:self.db.rows('SELECT id,occurred_on,merchant,amount_minor,currency,category FROM transactions WHERE user_id=? ORDER BY occurred_on DESC,id LIMIT ?',(user,min(max(int(limit),1),500)))
+        if operation=='aggregate_transactions':
+            from .spending import SpendingRequest,aggregate_transactions
+            return lambda **options:aggregate_transactions(self.db,user,SpendingRequest.model_validate(options))
         if operation=='running_dreams':return lambda:self.db.one("SELECT COUNT(*) n FROM memory_dream_runs WHERE state='running'")['n']
         if operation=='dream':
             if self.db.one("SELECT id FROM runs WHERE user_id=? AND status IN ('running','resuming','approval','input')",(user,)):raise ValueError('User is active; dreaming deferred')

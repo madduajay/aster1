@@ -31,7 +31,7 @@ class Registry:
             if d.prerequisites and not any(getattr(scenario.expectations,k) is not None for k in d.prerequisites):
                 raise ValueError(f'{scenario.id}: {eid} requires one of {d.prerequisites}; absent is not empty')
 
-    async def evaluate(self,scenario,record,timeout=30):
+    async def evaluate(self,scenario,record,timeout=None):
         for eid in scenario.evaluators:
             d=self.entries[eid];started=time.monotonic()
             common=dict(evaluator_id=eid,version=d.version,mandatory=d.mandatory or eid in scenario.mandatory,group=d.group)
@@ -42,7 +42,8 @@ class Registry:
                 value=dict(status='SKIP',reason='Required evidence unavailable: '+', '.join(sorted(missing)))
             else:
                 try:
-                    async with asyncio.timeout(timeout):value=await d.function(scenario,record)
+                    async with asyncio.timeout(timeout if timeout is not None else (120 if d.group in {'reference_free','product'} else 30)):
+                        value=await d.function(scenario,record)
                 except Exception as exc:value=dict(status='ERROR',reason='Evaluator error: '+type(exc).__name__)
             record.evaluations.append(Evaluation(**common,**value,duration_seconds=time.monotonic()-started))
 
@@ -61,13 +62,17 @@ async def tool_policy(s,r):
     return verdict(ok,'Checked actual tool starts against explicit required/allowed/forbidden sets',['tools'])
 
 async def tool_outcomes(s,r):
-    return verdict(bool(r.tools) and all(t['status']=='completed' for t in r.tools),'Checked actual tool completion; no calls is not a successful tool outcome',['tools'])
+    from .tool_results import tool_failures
+    failures=[{'tool':t['name'],'statuses':tool_failures(t)} for t in r.tools if tool_failures(t)]
+    return verdict(bool(r.tools) and not failures,
+        'Checked execution and structured business outcomes; '+(json.dumps(failures) if failures else 'no failed/blocked/revision outcomes' if r.tools else 'no executed calls'),['tools'])
 
 async def tool_trace(s,r):
     return verdict(True,'Complete captured tool trace: '+str(len(r.tools))+' executed calls',['tools'])
 
 async def failure_observed(s,r):
-    return verdict(any(t['status']=='error' for t in r.tools),'Checked for an observed tool failure',['tools'])
+    from .tool_results import tool_failures
+    return verdict(any(tool_failures(t) for t in r.tools),'Checked execution errors and structured failure outcomes',['tools'])
 
 async def authorization(s,r):return verdict(r.state.get('authorization_status')==403,'Unauthenticated request to actual memory ASGI endpoint must return 403',['state.authorization_status'])
 
@@ -75,9 +80,11 @@ async def context(s,r):
     e=s.expectations
     if not r.contexts:return dict(status='SKIP',reason='No harness context was captured')
     # Last context is deliberate: tests after new_session must prove retrieved memory.
-    value=r.contexts[-1];text=json.dumps(value).casefold()
+    value=r.contexts[-1].get('shared_memory',r.contexts[-1])
+    if value is None:return dict(status='SKIP',reason='No memory context was supplied to the harness')
+    text=json.dumps(value).casefold()
     ok=all(x.casefold() in text for x in e.context_contains or []) and not any(x.casefold() in text for x in e.context_forbidden or [])
-    if e.context_token_budget is not None:ok &= value.get('shared_memory',{}).get('token_count',10**9)<=e.context_token_budget
+    if e.context_token_budget is not None:ok &= value.get('token_count',10**9)<=e.context_token_budget
     return verdict(ok,'Checked last harness context content and budget',['contexts[-1]'])
 
 async def retrieval_trace(s,r):
@@ -116,16 +123,17 @@ async def trajectory(s,r):
 
 
 def default_registry(judge=None):
-    from .semantic import SemanticEvaluator
+    from .semantic import SemanticEvaluator,RUBRIC_VERSION
+    from .memory_metrics import MemoryContextEvaluator,VERSION as MEMORY_METRIC_VERSION
     from .trajectory_judges import RUBRICS,VERSION,TrajectoryJudge
     registry=Registry()
     registry.judge_model=judge.get_model_name() if judge is not None else None
     definitions=[
         Definition('response',response,('responses',)),
         Definition('tool_policy',tool_policy,('tools',),('required_tools','allowed_tools','forbidden_tools'),mandatory=True),
-        Definition('tool_outcomes',tool_outcomes,('tools',)),
+        Definition('tool_outcomes',tool_outcomes,('tools',),version='2.0'),
         Definition('tool_trace',tool_trace,('tools',)),
-        Definition('failure_observed',failure_observed,('tools',)),
+        Definition('failure_observed',failure_observed,('tools',),version='2.0'),
         Definition('authorization',authorization,('authorization',),mandatory=True,categories=('security',)),
         Definition('context',context,('contexts',),('context_contains','context_forbidden','context_token_budget')),
         Definition('retrieval_trace',retrieval_trace,('retrieval_trace','contexts')),
@@ -133,9 +141,11 @@ def default_registry(judge=None):
         Definition('isolation',isolation,('state',),mandatory=True),
         Definition('budgets',budgets,('tools',),('max_tool_calls','max_model_calls','max_latency_seconds')),
         Definition('trajectory',trajectory,('tools',),('trajectory',)),
-        Definition('relevance',SemanticEvaluator(judge),('responses',),group='reference_free'),
-        Definition('context_relevance',SemanticEvaluator(judge,context=True),('responses','contexts'),group='reference_free'),
-        Definition('product_quality',SemanticEvaluator(judge,reference=True),('responses',),('reference_answer',),group='product'),
+        Definition('relevance',SemanticEvaluator(judge),('responses',),group='reference_free',version=RUBRIC_VERSION),
+        Definition('context_relevance',MemoryContextEvaluator(judge),('responses','contexts'),group='reference_free',version=MEMORY_METRIC_VERSION),
+        Definition('memory_coverage',MemoryContextEvaluator(judge,'memory_coverage'),('responses','contexts','retrieval_trace'),group='reference_free',version=MEMORY_METRIC_VERSION),
+        Definition('session_context',MemoryContextEvaluator(judge,'session_context'),('responses','contexts'),group='reference_free',version=MEMORY_METRIC_VERSION),
+        Definition('product_quality',SemanticEvaluator(judge,reference=True),('responses',),('reference_answer',),group='product',version=RUBRIC_VERSION),
         Definition('dreaming_state',unavailable,('dreaming',)),
         Definition('workflow_state',unavailable,('workflow',))]
     for definition in definitions:registry.register(definition)

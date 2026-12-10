@@ -1,5 +1,6 @@
 import asyncio
 import json
+import pytest
 from types import SimpleNamespace
 
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
@@ -50,6 +51,39 @@ async def wait_service(service, run):
         await asyncio.wait_for(task, 15)
 
 
+@pytest.mark.parametrize('followup',[False,True])
+async def test_spending_tool_uses_gateway_live_totals_and_not_chat_recall(database, users, tmp_path, followup):
+    from datetime import date
+    from personal_agent.clock import clock_context
+    from personal_agent.knowledge.spending import SpendingRequest, resolve_range
+    uid = users[0]['id']; sid = database.new_session(uid)
+    if followup:
+        database.message(uid,sid,'user','What was my spending last week?')
+        database.message(uid,sid,'assistant','Would you like spending by category for last week?')
+    first, _, _ = resolve_range(SpendingRequest(period='last_week'), date.fromisoformat(clock_context()['date']))
+    database.execute('INSERT INTO transactions(id,user_id,occurred_on,merchant,amount_minor,currency,category,generator_version,created) '
+                     'VALUES(?,?,?,?,?,?,?,?,?)', ('live-spend', uid, first.isoformat(), 'Bistro', 1234, 'USD', 'dining', 1, 0))
+    model = ScriptedModel(responses=[
+        AIMessage(content='', tool_calls=[{'name': 'aggregate_spending', 'args': {'period': 'last_week'},
+                                          'id': 'spending1', 'type': 'tool_call'}]),
+        AIMessage(content='Your recorded dining spending was $12.34 across 1 transaction.')])
+    async with AsyncSqliteSaver.from_conn_string(str(tmp_path / 'graph.sqlite')) as saver:
+        engine = Engine(database, ScriptedBrowser(), saver, 'sk-test', model=model)
+        service = Service(database, engine, memory_url='')
+        service.memory = Memory(database, SummaryModel())
+        try:
+            run = (await service.submit(uid, sid, 'yes pls do' if followup else 'Show my spending by category last week'))['run_id']
+            await wait_service(service, run)
+            assert database.one('SELECT status FROM runs WHERE id=?', (run,))['status'] == 'completed'
+            result = json.loads(database.one("SELECT payload FROM events WHERE run_id=? AND kind='spending_aggregated'", (run,))['payload'])
+            assert result['totals'] == [{'currency': 'USD', 'count': 1, 'amount_minor': 1234}]
+            assert result['range']['start_date'] == first.isoformat()
+            assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='session_recalled'", (run,))
+            assert any('live_sql' in str(messages) and '1234' in str(messages) for messages in model.seen)
+        finally:
+            await engine.client.close()
+
+
 async def test_real_deepagents_context_and_session_digest(database, users, tmp_path):
     uid = users[0]['id']; sid = database.new_session(uid)
     database.message(uid, sid, 'user', 'Find quiet Phoenix hotels')
@@ -65,7 +99,7 @@ async def test_real_deepagents_context_and_session_digest(database, users, tmp_p
         assert database.one('SELECT status FROM runs WHERE id=?', (run,))['status'] == 'completed'
         assert 'quiet Phoenix hotels' in str(model.seen[0])
         assert 'Which one is downtown?' in str(model.seen[0])
-        assert set(model.offered) <= {'web_search', 'browser_task', 'current_time', 'delegate_dining','delegate_travel','cancel_availability', 'cancel_dining_watch', 'compose_trip','generate_illustration','write_todos','retrieve_shared_memory','propose_memory_note'}
+        assert set(model.offered) <= {'web_search', 'browser_task', 'current_time', 'delegate_dining','delegate_travel','cancel_availability', 'cancel_dining_watch', 'compose_trip','generate_illustration','write_todos','retrieve_shared_memory','aggregate_spending','propose_memory_note'}
         assert digest.inputs
         assert database.owned_session(uid, sid)['summary'].endswith('User chose a quiet downtown Phoenix hotel.')
         await engine.client.close()

@@ -95,6 +95,7 @@ class Observer:
 
     @staticmethod
     def tools_from(events):
+        from .evaluators.tool_results import business_failures
         tools={}
         for e in events:
             p=e['payload'];cid=p.get('call_id')
@@ -102,6 +103,7 @@ class Observer:
             elif e['kind'] in {'tool_end','tool_error'} and cid in tools:
                 tools[cid].update(p)
                 tools[cid]['status']='error' if e['kind']=='tool_error' or p.get('status')=='error' else 'completed'
+        for tool in tools.values():tool['business_failures']=business_failures(tool.get('result'))
         return list(tools.values())
 
     def captured_context(self,run,prompt):
@@ -113,7 +115,8 @@ class Observer:
                 row=c.execute('SELECT * FROM contexts WHERE run_id=? AND user_id=? AND session_id=? AND message_id=? ORDER BY captured_at DESC LIMIT 1',(run,prompt['user_id'],prompt['session_id'],prompt['id'])).fetchone()
                 if row:
                     value=json.loads(row['payload']);reference=value.pop('_eval_trace',None)
-                    return {'payload':{'shared_memory':value},'retrieval_trace':reference,'captured_at':row['captured_at'],'message_id':row['message_id'],'run_id':run}
+                    payload=value if value.pop('_eval_capture_version',None)==2 else {'shared_memory':value}
+                    return {'payload':payload,'retrieval_trace':reference,'captured_at':row['captured_at'],'message_id':row['message_id'],'run_id':run}
         except (sqlite3.Error,ValueError):pass
         return None
 
@@ -166,12 +169,12 @@ class Observer:
         if record.input_data['retrieval_trace'].get('status')=='captured':record.evidence.append('retrieval_trace')
         scenario=Scenario(schema_version='1.0',id=record.scenario_id,category='harness',fixture='production_observation',
             mode='restricted_live',steps=[{'type':'prompt','text':'Observed exchange'}],
-            evaluators=['response','run_outcome','relevance','context_relevance','tool_trace','tool_outcomes','context','retrieval_trace',*TRAJECTORY_METRICS],
+            evaluators=['response','run_outcome','relevance','context_relevance','memory_coverage','session_context','tool_trace','tool_outcomes','context','retrieval_trace',*TRAJECTORY_METRICS],
             expectations={'context_token_budget':4000})
         if not record.tools:scenario.evaluators.remove('tool_outcomes')
         record.metadata['evaluator_versions']={eid:self.registry.entries[eid].version for eid in scenario.evaluators}
         # Trajectory/context evidence deliberately absent => SKIP, never inferred.
-        await self.registry.evaluate(scenario,record,timeout=30)
+        await self.registry.evaluate(scenario,record)
         record=RunRecord.model_validate(sanitize(record.model_dump()))
         self.output.mkdir(parents=True,exist_ok=True);self.output.chmod(0o700)
         staging=self.output/('pending-'+str(mid))

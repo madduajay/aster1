@@ -40,6 +40,8 @@ class SessionReference(BaseModel):
 
 
 def candidate(text):
+    from .spending import spending_request
+    if spending_request(text):return False
     return bool(REFERENCE.search(text) or len(text)<160 and DATE_PHRASE.search(text) or history_candidate(text) or ANAPHORA.fullmatch(text) or len(text)<160 and re.match(r'^\s*(?:and\b|what about\b|how about\b|the one\b|one more\b|earlier\b)',text,re.I))
 
 

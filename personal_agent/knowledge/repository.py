@@ -61,8 +61,9 @@ class SQLiteRepository:
             if evidence and evidence.issubset(eligible): result.append({**edge, 'note_ids': sorted(evidence)})
         return result
 
-    def profile(self, user, domain=None):
+    def profile(self, user, domain=None, *, include_spending=True):
         profile=self.personal_profile(user,domain)
+        if not include_spending:return profile
         from .summaries import spending_summary
         with self.db.connect() as c:summary=spending_summary(c,user)
         if summary:

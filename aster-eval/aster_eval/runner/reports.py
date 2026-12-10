@@ -5,8 +5,9 @@ from collections import Counter,defaultdict
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-REEVALUATION_JUDGES=('relevance','context_relevance','trajectory_accuracy','trajectory_efficiency',
+LEGACY_REEVALUATION_JUDGES=('relevance','context_relevance','trajectory_accuracy','trajectory_efficiency',
     'trajectory_clarification','trajectory_recovery')
+REEVALUATION_JUDGES=('relevance','context_relevance','memory_coverage','session_context',*LEGACY_REEVALUATION_JUDGES[2:])
 EXECUTION_FIELDS=('user_id','session_ids','prompts','responses','tools','contexts','state','execution_error',
     'mode','model_mode','trace_id','model_calls','tokens','duration_seconds','spans','evidence','unavailable')
 
@@ -41,6 +42,7 @@ def retain_technical_checks(source,reevaluation,source_report):
         reevaluation.metadata.setdefault('evaluator_versions',{})[e.evaluator_id]=e.version
     reevaluation.evaluations=retained+reevaluation.evaluations
     reevaluation.metadata['reevaluation']={'source_run_id':source.run_id,'source_report':str(source_report),
+        'policy_version':2,
         'execution_sha256':execution_fingerprint(source),
         'technical_checks':[e.model_dump() for e in technical],
         'required_judges':list(REEVALUATION_JUDGES)}
@@ -65,7 +67,8 @@ def validate_reevaluation(record):
             raise ValueError('Reevaluation must retain the original technical check '+eid)
         if record.metadata.get('retained_technical_checks',{}).get(eid,{}).get('rerun') is not False:
             raise ValueError('Retained technical check requires original provenance '+eid)
-    for eid in REEVALUATION_JUDGES:
+    required=REEVALUATION_JUDGES if manifest.get('policy_version',1)>=2 else LEGACY_REEVALUATION_JUDGES
+    for eid in required:
         if eid not in actual or actual[eid].group!='reference_free':
             raise ValueError('Reevaluation must include DeepEval and AgentEvals judge '+eid)
 

@@ -335,6 +335,16 @@ class TravelPlans:
         messages=[m for m in self.db.visible_messages(user,session) if m['role']=='user']
         def resolve(item):
             if any(m['id']==item.source_message_id and item.evidence.casefold() in m['content'].casefold() for m in messages):return item
+            # Model formatting such as User said: "lisbon" is not itself a
+            # user quote. Recover only a quoted COMPLETE visible message,
+            # never a paraphrase, inferred value, or ambiguous source.
+            quotes=re.findall(r'"([^"\n]+)"|\u201c([^\u201d\n]+)\u201d|\x27([^\x27\n]+)\x27',item.evidence)
+            exact={part.casefold().strip() for group in quotes for part in group if part}
+            quoted=[m for m in messages if m['content'].strip().casefold() in exact and len(m['content'])<=1000]
+            bound=[m for m in quoted if m['id']==item.source_message_id]
+            if len(bound)==1 or len(quoted)==1:
+                source=(bound or quoted)[0]
+                return item.model_copy(update={'source_message_id':source['id'],'evidence':source['content']})
             matches=[m for m in messages if item.evidence.casefold() in m['content'].casefold()]
             return item.model_copy(update={'source_message_id':matches[0]['id']}) if len(matches)==1 else item
         return patch.model_copy(update={'confirmed':[resolve(item) for item in patch.confirmed],

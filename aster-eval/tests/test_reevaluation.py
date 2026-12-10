@@ -36,10 +36,10 @@ async def fresh():
 
 async def test_all_checks_mandatory_and_technical_failures_cannot_be_overridden(tmp_path):
     source,result,calls=await fresh()
-    assert len(result.evaluations)==12 and calls==list(REEVALUATION_JUDGES)
+    assert len(result.evaluations)==6+len(REEVALUATION_JUDGES) and calls==list(REEVALUATION_JUDGES)
     assert result.evaluations[:6]==source.evaluations
     assert result.metadata['harness_replayed'] is False
-    assert exit_code([result])==1 # six passing LLM judges cannot hide a technical failure
+    assert exit_code([result])==1 # passing LLM judges cannot hide a technical failure
     write_reports(tmp_path/'complete',[result])
 
 
@@ -61,10 +61,19 @@ async def test_publication_rejects_incomplete_or_altered_reevaluations(tmp_path,
 async def test_chained_reevaluation_retains_original_measurement_provenance():
     source,first,_=await fresh()
     second=await reevaluate_saved(first,'first/report.json','first-sha',registry([]))
-    assert len(second.evaluations)==12
+    assert len(second.evaluations)==6+len(REEVALUATION_JUDGES)
     assert second.metadata['retained_technical_checks']==first.metadata['retained_technical_checks']
     assert second.metadata['reeval_source_run_id']==first.run_id
     assert all(v['source_run_id']==source.run_id and v['evaluated_at']==123 for v in second.metadata['retained_technical_checks'].values())
+
+
+async def test_legacy_six_judge_manifest_remains_valid_without_rewriting_history():
+    from aster_eval.runner.reports import LEGACY_REEVALUATION_JUDGES,validate_reevaluation
+    _,saved,_=await fresh()
+    saved.evaluations=[e for e in saved.evaluations if e.group=='technical' or e.evaluator_id in LEGACY_REEVALUATION_JUDGES]
+    saved.metadata['reevaluation'].pop('policy_version')
+    saved.metadata['reevaluation']['required_judges']=list(LEGACY_REEVALUATION_JUDGES)
+    validate_reevaluation(saved)
 
 
 def test_source_selection_and_missing_technical_checks_fail_before_judging(tmp_path):
@@ -93,7 +102,7 @@ async def test_cli_reevaluation_never_invokes_harness_and_preserves_source(tmp_p
     assert await cli.execute(args)==1
     assert source_path.read_bytes()==before and calls==list(REEVALUATION_JUDGES)
     result=json.loads((args.output/'report.json').read_text())['runs'][0]
-    assert len(result['evaluations'])==12
+    assert len(result['evaluations'])==6+len(REEVALUATION_JUDGES)
     assert result['metadata']['harness_replayed'] is False
 
 
@@ -113,4 +122,4 @@ async def test_refreshing_deepeval_prompt_capture_preserves_execution_fingerprin
         return {'status':'PASS','score':.9,'reason':'New judgment'}
     r.entries['relevance']=Definition('relevance',captured,(),group='reference_free')
     result=await reevaluate_saved(original(),'original/report.json','sha',r)
-    assert len(result.evaluations)==12 and result.input_data['deepeval_judges']['relevance']['calls']
+    assert len(result.evaluations)==6+len(REEVALUATION_JUDGES) and result.input_data['deepeval_judges']['relevance']['calls']

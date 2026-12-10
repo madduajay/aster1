@@ -139,7 +139,7 @@ def test_json_escaping_does_not_break_large_tool_results_or_arguments():
 
 async def test_extreme_trace_still_skips_explicitly_instead_of_partial_call_history():
     s,r=data();judge=Judge()
-    r.tools=[{'name':'web_search','arguments':{},'status':'completed','result':'x'*19000} for _ in range(8)]
+    r.tools=[{'name':'web_search','arguments':{},'status':'completed','result':'x'*19000} for _ in range(16)]
     await default_registry(judge).evaluate(s,r)
     assert {e.status for e in r.evaluations}=={'SKIP'}
     assert all('128000' in e.reason for e in r.evaluations)

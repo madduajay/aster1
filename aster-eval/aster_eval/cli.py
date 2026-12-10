@@ -82,7 +82,7 @@ def main(argv=None):
     run.add_argument('--repeat',type=int,choices=range(1,21))
     run.add_argument('--output',type=Path)
     run.add_argument('--baseline',type=Path)
-    reevaluate=sub.add_parser('reevaluate',help='Refresh all six LLM judges; mandatory original technical-check retention; no harness replay')
+    reevaluate=sub.add_parser('reevaluate',help='Refresh DeepEval and AgentEvals judges; mandatory original technical-check retention; no harness replay')
     reevaluate.add_argument('--report',type=Path,required=True,help='Original complete report.json')
     reevaluate.add_argument('--run-id',help='Required if the source report contains multiple runs')
     reevaluate.add_argument('--judge',required=True,metavar='MODEL')

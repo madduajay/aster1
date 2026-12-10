@@ -9,6 +9,10 @@ from .. import config
 from .storage import domain_for
 
 
+def broad_memory_query(query):
+    return not query.strip() or bool(re.search(r'what (?:do you know|do you remember|have you learned) about me|summari[sz]e.*(?:preferences|profile|memory)|(?:all|everything).*(?:memory|memories|about me)',query,re.I))
+
+
 @dataclass
 class RetrievalSnapshot:
     version: int
@@ -27,10 +31,17 @@ class MemoryRetrieval:
         self.repository.owner(user,session)
         version=self.repository.owner(user)['memory_version']
         notes=self.repository.notes(user,session)
-        terms=set(re.findall(r'\w{3,}',query.casefold()))
-        scores={n['id']:len(terms & set(re.findall(r'\w{3,}',n['text'].casefold()))) for n in notes}
+        from ..db import STOP_WORDS
+        from .spending import spending_topic
+        broad=broad_memory_query(query)
+        spending=spending_topic(query) or broad
+        excluded_domain=[n['id'] for n in notes if n.get('domain')=='spending' and not spending]
+        excluded_ids=set(excluded_domain)
+        notes=[n for n in notes if n['id'] not in excluded_ids]
+        terms=set(re.findall(r'\w{3,}',query.casefold()))-STOP_WORDS-{'please','sure','yes','suggest','suggestions','recommend','recommendation','would','like'}
+        scores={n['id']:len(terms & set(re.findall(r'\w{3,}',(n['text']+' '+n.get('memory_key','')).casefold()))) for n in notes}
         lexical=sorted((n for n in notes if scores[n['id']]>0), key=lambda n:(-scores[n['id']],-n['updated'],n['id']))
-        semantic=self.semantic.search(user,notes,vector) if vector else []
+        semantic=[(nid,score) for nid,score in self.semantic.search(user,notes,vector) if score>=.35] if vector else []
         temporal=sorted(notes,key=lambda n:(-n['updated'],n['id']))
         ranks={n['id']:0.0 for n in notes}
         graph_hits=[];graph_matches=[]
@@ -45,11 +56,20 @@ class MemoryRetrieval:
         lexical_ids=([r['note_id'] for r in lexical_rows] if lexical_rows else [n['id'] for n in lexical]) if tracing else (self.repository.lexical(user,notes,terms) or [n['id'] for n in lexical])
         lists=[(lexical_ids,1.0),([nid for nid,score in semantic if score>0],1.0),(list(dict.fromkeys(graph_hits)),0.7)]
         # Recency is a weak tie breaker, not a replacement for query relevance.
-        if not terms:lists.append(([n['id'] for n in temporal],1.0))
+        if broad:lists.append(([n['id'] for n in temporal],1.0))
         for ids,weight in lists:
             for rank,nid in enumerate(ids):ranks[nid]+=weight/(60+rank+1)
         ranked=sorted(notes,key=lambda n:(-ranks[n['id']],-n['updated'],n['id']))
-        profile=self.repository.profile(user,domain_for(query));ontology_version=self.ontology.schema()['version']
+        # A ranked position is not evidence of relevance: never fill the context
+        # with zero-signal records simply to reach eight notes.
+        relevant={n['id'] for n in ranked if broad or ranks[n['id']]>0}
+        rejected=[n['id'] for n in ranked if n['id'] not in relevant]
+        ranked=[n for n in ranked if n['id'] in relevant]
+        profile=self.repository.profile(user,domain_for(query),include_spending=spending)
+        if not broad and not (set(profile['note_ids']) & relevant or terms & set(re.findall(r'\w{3,}',profile['text'].casefold()))):
+            profile={'text':'','note_ids':[]}
+        ontology_version=self.ontology.schema()['version']
+        record('relevance_filter',{'policy':'query_relevance_v2','excluded_domain_note_ids':excluded_domain,'excluded_no_signal_note_ids':rejected,'semantic_min_cosine':.35})
         if tracing:
             positions=lambda ids:{nid:i+1 for i,nid in enumerate(ids)}
             lp=positions(lexical_ids);sp=positions([nid for nid,score in semantic if score>0]);gp=positions(list(dict.fromkeys(graph_hits)))
@@ -58,14 +78,14 @@ class MemoryRetrieval:
             trace={'query':query,'scope':{'user_id':user,'session_id':session},'memory_version':version,'ontology_version':ontology_version,
                 'created_at':time.time(),'candidate_pool':notes,'l3_candidate':profile,'matching_graph_edges':graph_matches,
                 'graph_pool':[{k:e[k] for k in ('id','subject','relationship','object','note_ids','confidence','valid_from')} for e in graph_pool],
-                'ranking_policy':{'method':'reciprocal_rank_fusion','constant':60,'weights':{'lexical':1.0,'semantic':1.0,'graph':.7},'tie_breaker':'updated DESC, id ASC','lexical_backend':'fts5_bm25' if lexical_rows else 'term_overlap','semantic_backend':self.semantic.backend,'recency_arm':not bool(terms)},
+                'ranking_policy':{'method':'reciprocal_rank_fusion','constant':60,'weights':{'lexical':1.0,'semantic':1.0,'graph':.7},'tie_breaker':'updated DESC, id ASC','lexical_backend':'fts5_bm25' if lexical_rows else 'term_overlap','semantic_backend':self.semantic.backend,'recency_arm':broad,'semantic_min_cosine':.35,'relevance_filter':'query_relevance_v2'},
                 'ranking':[{'id':n['id'],'fused_rank':i+1,'fused_score':ranks[n['id']],
                     'lexical_rank':lp.get(n['id']),'lexical_score':bm25.get(n['id']) if lexical_rows else scores[n['id']],
                     'lexical_score_type':'bm25_lower_is_better' if lexical_rows else 'term_overlap_count',
                     'semantic_rank':sp.get(n['id']),'semantic_cosine':cosine.get(n['id']),
                     'graph_rank':gp.get(n['id']),'graph_signal':'supporting_note_from_matching_edge' if n['id'] in gp else None,
                     'contributions':{'lexical':1/(60+lp[n['id']]) if n['id'] in lp else 0,'semantic':1/(60+sp[n['id']]) if n['id'] in sp else 0,'graph':.7/(60+gp[n['id']]) if n['id'] in gp else 0,
-                    'recency':1/(60+tp[n['id']]) if not terms else 0}} for i,n in enumerate(ranked)]}
+                    'recency':1/(60+tp[n['id']]) if broad else 0}} for i,n in enumerate(ranked)]}
             record('retrieval',trace)
         return RetrievalSnapshot(version,ranked,profile,ontology_version)
 

@@ -52,10 +52,20 @@ The editable adapter resolves the adjacent Aster checkout; a wheel deployed else
 ```
 
 Saved-execution reevaluation must use the dedicated command below. It refreshes
-both DeepEval metrics and all four AgentEvals judges while mandatorily retaining
+the DeepEval response/memory/session metrics and all four AgentEvals judges while mandatorily retaining
 every original technical check, verdict and provenance. It does not replay the
 harness or tools, and writes a new dashboard-visible report. Missing original
 technical evidence is an error; checks cannot be silently dropped.
+
+Memory metrics use fixed, versioned GEval steps. `context_relevance` judges only
+the usefulness of supplied L1/L2/L3 facts and is N/A (stored as SKIP with no numeric
+score) when no memory content is supplied. `memory_coverage` separately checks
+whether useful facts from the captured eligible candidate pool were omitted;
+missing or oversized candidate evidence is explicitly SKIP, never a claimed pass.
+`session_context` checks the active request and dialogue independently of permanent
+memory. Captured clocks and disclosed defaults are included in judge inputs.
+These are uncalibrated reference-free signals, not Product acceptance criteria.
+Older saved reports without dialogue or candidate evidence retain that limitation.
 
 ```sh
 .runtime/eval-venv/bin/aster-eval reevaluate \
