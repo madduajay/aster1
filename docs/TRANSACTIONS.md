@@ -23,6 +23,19 @@ there is no separate transaction-only memory database or L3 table. Context
 Builder, the authenticated memory-service `transactions` operation and Memory
 Explorer all read the canonical tables. The inspector's L3 payload uses `spending`.
 
+## Memory Explorer
+
+Open `/memory?view=transactions`, or select **Transactions** in Memory Explorer.
+The view shows a paginated, newest-first ledger (date, merchant, category, amount),
+exact integer-minor-unit category totals and spending shares. Search matches the
+merchant, category, date or transaction ID. Totals and date range cover all matching
+records, not just the visible page; currencies are aggregated separately.
+
+The existing inspection endpoint accepts `layer=transactions` with `q`, `limit`
+and `offset`. It is served through the Memory & Knowledge Service. Regular users
+can inspect only their own ledger; owner access can select any user. Inspection
+is read-only and does not trigger D1/D2, generate transactions or invoke an LLM.
+
 ## Daily processing
 
 The initial seed creates ledger rows only. D2_TRANSACTIONS adds two to four

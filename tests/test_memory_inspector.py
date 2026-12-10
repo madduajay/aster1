@@ -118,3 +118,68 @@ def test_inspector_input_bounds_and_owner_unlock_rate_limit(database,users,crede
             assert client.get(url,params=params).status_code==422
         for _ in range(8):assert client.post('/api/memory/inspection/owner-session',json={'token':'bad'}).status_code==401
         assert client.post('/api/memory/inspection/owner-session',json={'token':'bad'}).status_code==429
+
+
+def seed_transactions(database,user,other):
+    for tid,day,merchant,amount,category in [
+        ('tx-dinner','2026-12-01','Bistro',1234,'dining'),
+        ('tx-coffee','2026-12-02','Cafe',201,'dining'),
+        ('tx-hotel','2026-12-03','Hotel',67890,'hotel'),
+        ('tx-party','2026-12-04','Party Supplies',300,'party_expenses'),
+    ]:
+        database.execute('INSERT INTO transactions VALUES(?,?,?,?,?,?,?,1,1)',(tid,user,day,merchant,amount,'USD',category))
+    database.execute('INSERT INTO transactions VALUES(?,?,?,?,?,?,?,1,1)',('tx-other',other,'2026-12-05','Private Other Merchant',99999,'USD','dining'))
+
+
+def test_transaction_totals_cover_all_pages_and_remain_user_scoped(database,users):
+    user,other=users[0]['id'],users[1]['id'];seed_transactions(database,user,other)
+    before=database.rows('SELECT * FROM transactions ORDER BY id')
+    result=memory_state(database,user,'transactions',limit=2)
+    data=result['layers']['transactions']
+    assert result['counts']['transactions']==4
+    assert data['total']==4 and data['has_more']
+    assert [r['id'] for r in data['items']]==['tx-party','tx-hotel']
+    assert data['totals']==[{'currency':'USD','count':4,'amount_minor':69625}]
+    assert data['category_totals']==[
+        {'category':'hotel','currency':'USD','count':1,'amount_minor':67890},
+        {'category':'dining','currency':'USD','count':2,'amount_minor':1435},
+        {'category':'party_expenses','currency':'USD','count':1,'amount_minor':300},
+    ]
+    assert data['period']=={'start':'2026-12-01','end':'2026-12-04'}
+    assert not data['filtered'] and 'Private Other Merchant' not in json.dumps(result)
+    second=memory_state(database,user,'transactions',limit=2,offset=2)['layers']['transactions']
+    assert [r['id'] for r in second['items']]==['tx-coffee','tx-dinner'] and not second['has_more']
+    assert second['totals']==data['totals']
+    assert database.rows('SELECT * FROM transactions ORDER BY id')==before
+
+
+def test_transaction_search_updates_exact_totals_and_handles_empty_pages(database,users):
+    user,other=users[0]['id'],users[1]['id'];seed_transactions(database,user,other)
+    for query,ids,amount in [('bIsTrO',['tx-dinner'],1234),('party expenses',['tx-party'],300),('2026-12-02',['tx-coffee'],201)]:
+        data=memory_state(database,user,'transactions',query=query)['layers']['transactions']
+        assert [r['id'] for r in data['items']]==ids and data['filtered']
+        assert data['totals'][0]['amount_minor']==amount
+        assert sum(r['amount_minor'] for r in data['category_totals'])==amount
+    empty=memory_state(database,user,'transactions',query="%' OR 1=1--")['layers']['transactions']
+    assert empty['total']==0 and empty['items']==empty['totals']==empty['category_totals']==[]
+    assert empty['period']=={'start':None,'end':None}
+    assert memory_state(database,user,'transactions',offset=100)['layers']['transactions']['items']==[]
+    assert memory_state(database,users[2]['id'],'transactions')['layers']['transactions']['total']==0
+
+
+def test_transactions_api_preserves_regular_user_and_owner_access(database,users,credentials):
+    user,other=users[0]['id'],users[1]['id'];seed_transactions(database,user,other)
+    with client_for(database) as client:
+        url='/api/memory/inspection/users/'
+        assert client.get(url+user,params={'layer':'transactions'}).status_code==401
+        authenticate(client,credentials)
+        own=client.get(url+user,params={'layer':'transactions','limit':1})
+        assert own.status_code==200 and own.json()['layers']['transactions']['total']==4
+        assert own.json()['layers']['transactions']['totals'][0]['amount_minor']==69625
+        assert 'Private Other Merchant' not in own.text
+        assert client.get(url+other,params={'layer':'transactions'}).status_code==403
+        unlock(client)
+        foreign=client.get(url+other,params={'layer':'transactions'})
+        assert foreign.status_code==200
+        assert foreign.json()['layers']['transactions']['total']==1
+        assert foreign.json()['layers']['transactions']['items'][0]['merchant']=='Private Other Merchant'

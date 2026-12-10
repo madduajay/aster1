@@ -2,7 +2,7 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Memory Explorer · Aster</title><link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/memory.css?v=profile-synthesis-1"><script src="/static/memory.js?v=profile-synthesis-1" defer></script></head>
+<link rel="stylesheet" href="/static/memory.css?v=transactions-1"><script src="/static/memory.js?v=transactions-1" defer></script></head>
 <body>
 <header class="topbar"><a href="/" class="brand"><span class="spark">✦</span> Aster <span class="product">Memory Explorer</span></a><div class="top-actions"><span id="access-badge" class="badge">Private workspace</span><button id="ontology-tab" class="ontology-primary" hidden>◇ Global Ontology</button><button id="owner-open" class="quiet">Owner access</button><a href="/" class="quiet">Back to chat ↗</a></div></header>
 <main>
@@ -11,11 +11,12 @@
 <section id="signed-out" class="panel login-panel" hidden><h2>Your memory stays yours.</h2><p>Sign in to Aster to explore your personal memory, or unlock owner access to inspect all users and the ontology.</p><a href="/" class="primary link-button">Sign in to Aster</a></section>
 <section id="workspace" hidden>
 <div class="memory-identity" aria-live="polite"><div class="identity-body"><p class="eyebrow">CURRENT VIEW</p><h2 id="identity-title">Loading memory owner…</h2><div class="identity-id"><span id="identity-label">User ID</span><code id="identity-value">—</code></div></div><button id="copy-user-id" class="secondary" disabled>Copy user ID</button></div>
-<nav class="layer-cards" aria-label="Memory layers">
+<nav class="layer-cards" aria-label="Memory and transactions">
 <button class="layer-card selected" data-layer="l0"><span class="card-top"><span class="layer-icon blue">◷</span><span class="layer-name">L0 · Experiences</span></span><strong id="count-l0">—</strong><span class="card-description">Captured conversations & events</span></button>
 <button class="layer-card" data-layer="l1"><span class="card-top"><span class="layer-icon purple">≡</span><span class="layer-name">L1 · Extracted memory</span></span><strong id="count-l1">—</strong><span class="card-description">Facts, preferences & scoped notes</span></button>
 <button class="layer-card" data-layer="l2"><span class="card-top"><span class="layer-icon green">⌘</span><span class="layer-name">L2 · Knowledge graph</span></span><strong id="count-l2">—</strong><span class="card-description" id="graph-caption">Entities connected by evidence</span></button>
 <button class="layer-card" data-layer="l3"><span class="card-top"><span class="layer-icon amber">✧</span><span class="layer-name">L3 · Understanding</span></span><strong id="count-l3">—</strong><span class="card-description">Curated long-term user profile</span></button>
+<button class="layer-card" data-layer="transactions"><span class="card-top"><span class="layer-icon green">▤</span><span class="layer-name">Transactions</span></span><strong id="count-transactions">—</strong><span class="card-description">Individual records & category totals</span></button>
 </nav>
 <div class="section-nav"><div><span class="live-dot"></span><span id="scope-note">Personal memory · shared across this user's agents</span></div><span id="processing-note" class="small muted"></span></div>
 <section class="panel explorer"><div class="panel-heading"><div><p id="layer-eyebrow" class="eyebrow">L0 · CAPTURE</p><h2 id="layer-title">Raw experiences</h2><p id="layer-description">The original context behind extracted memories.</p></div><div class="search-actions"><input id="search" type="search" maxlength="200" placeholder="Search this layer…" aria-label="Search this memory layer"><button id="refresh" class="secondary">↻ Refresh</button></div></div><div id="content" aria-live="polite"></div><div id="pager" class="pager"><span id="page-summary"></span><div><button id="prev" class="quiet">← Previous</button><button id="next" class="quiet">Next →</button></div></div></section>

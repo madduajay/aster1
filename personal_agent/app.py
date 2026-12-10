@@ -246,7 +246,7 @@ def create_app(database=None, service=None):
 
     @app.get('/api/memory/inspection/users/{user_id}')
     async def inspector_state(user_id:str,request:Request,scope=Depends(inspector_scope),
-                              layer:str=Query('all',pattern='^(all|l0|l1|l2|l3)$'),limit:int=Query(25,ge=1,le=100),
+                              layer:str=Query('all',pattern='^(all|l0|l1|l2|l3|transactions)$'),limit:int=Query(25,ge=1,le=100),
                               offset:int=Query(0,ge=0,le=1000000),q:str=Query('',max_length=200)):
         if scope is not None and scope!=user_id:raise HTTPException(403,'This memory belongs to another user')
         return gateway_for(request.app.state.service).call('inspect',user_id,layer=layer,limit=limit,offset=offset,query=q.strip())

@@ -48,14 +48,27 @@ def memory_state(db,user,layer='all',limit=25,offset=0,query=''):
         def rows(sql,args=()):return [dict(r) for r in c.execute(sql,args)]
         def count(table):return c.execute('SELECT COUNT(*) FROM '+table+' WHERE user_id=?',(user,)).fetchone()[0]
         counts={k:count('memory_'+k) for k in ('l0','l1','l2_entities','l2_edges','l3')}
+        counts['transactions']=count('transactions')
         counts['l3']+=c.execute("SELECT COUNT(*) FROM memory_l3_summaries WHERE user_id=? AND domain='spending' AND summary_type='spending'",(user,)).fetchone()[0]
-        def page(table,fields,search,order):
+        def matching(search):
             where='user_id=?';args=[user]
             if query:where+=' AND instr(lower('+search+'),lower(?))>0';args.append(query)
+            return where,args
+        def page(table,fields,search,order):
+            where,args=matching(search)
             total=c.execute('SELECT COUNT(*) FROM '+table+' WHERE '+where,args).fetchone()[0]
             items=rows('SELECT '+fields+' FROM '+table+' WHERE '+where+' ORDER BY '+order+' LIMIT ? OFFSET ?',(*args,limit,offset))
             return {'items':items,'total':total,'limit':limit,'offset':offset,'has_more':offset+len(items)<total}
         layers={}
+        if layer=='transactions':
+            search="id||' '||merchant||' '||category||' '||replace(category,'_',' ')||' '||occurred_on"
+            data=page('transactions','id,occurred_on,merchant,amount_minor,currency,category',search,'occurred_on DESC,id')
+            where,args=matching(search)
+            data['category_totals']=rows('SELECT category,currency,COUNT(*) count,SUM(amount_minor) amount_minor FROM transactions WHERE '+where+' GROUP BY category,currency ORDER BY amount_minor DESC,category,currency',args)
+            data['totals']=rows('SELECT currency,COUNT(*) count,SUM(amount_minor) amount_minor FROM transactions WHERE '+where+' GROUP BY currency ORDER BY currency',args)
+            data['period']=dict(c.execute('SELECT MIN(occurred_on) start,MAX(occurred_on) end FROM transactions WHERE '+where,args).fetchone())
+            data['filtered']=bool(query)
+            layers['transactions']=data
         if layer in {'all','l0'}:
             data=page('memory_l0','*','payload','id DESC')
             for item in data['items']:

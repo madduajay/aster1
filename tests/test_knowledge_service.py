@@ -243,3 +243,18 @@ async def test_remote_permission_denial_is_not_a_transport_outage(database):
     gateway=MemoryGateway(url='https://memory.test',role='travel',transport=httpx.MockTransport(lambda request:httpx.Response(403,json={'detail':'denied'})))
     with pytest.raises(PermissionError):gateway.call('ontology')
     with pytest.raises(PermissionError):await gateway.acall('ontology')
+
+
+@pytest.mark.asyncio
+async def test_transactions_inspection_through_memory_service_is_user_scoped(database,users,kernel):
+    uid,other=users[0]['id'],users[1]['id']
+    database.execute('INSERT INTO transactions VALUES(?,?,?,?,?,?,?,1,1)',('http-owned',uid,'2026-12-09','Owned Merchant',123,'USD','dining'))
+    database.execute('INSERT INTO transactions VALUES(?,?,?,?,?,?,?,1,1)',('http-other',other,'2026-12-09','Foreign Merchant',987,'USD','hotel'))
+    app=create_app(kernel)
+    async with app.router.lifespan_context(app):
+        gateway=MemoryGateway(url='https://memory.test',transport=httpx.ASGITransport(app=app))
+        result=await gateway.acall('inspect',uid,layer='transactions')
+    data=result['layers']['transactions']
+    assert data['total']==1 and data['items'][0]['id']=='http-owned'
+    assert data['totals']==[{'currency':'USD','count':1,'amount_minor':123}]
+    assert 'Foreign Merchant' not in json.dumps(result)
