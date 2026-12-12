@@ -51,7 +51,9 @@ def create_app(engine=None, runtime=None):
         model=ChatOpenAI(model=config.MODEL,api_key=key,base_url='https://api.openai.com/v1',max_tokens=4096,max_retries=config.MODEL_MAX_RETRIES,timeout=45,reasoning_effort='low',use_responses_api=True,store=False)
         client=AsyncOpenAI(api_key=key,base_url='https://api.openai.com/v1',max_retries=config.MODEL_MAX_RETRIES,timeout=45)
         selector_model=ChatOpenAI(model=config.MODEL,api_key=key,base_url='https://api.openai.com/v1',max_tokens=1200,max_retries=0,timeout=5,reasoning_effort='low',use_responses_api=True,store=False)
-        kernel=KnowledgeService(Database(),model,client,default_idle_seconds=900,selector_model=selector_model);del key
+        context_model=ChatOpenAI(model=config.MODEL,api_key=key,base_url='https://api.openai.com/v1',max_tokens=config.MEMORY_CONTEXT_ROUTING_MAX_TOKENS,max_retries=0,timeout=config.MEMORY_CONTEXT_ROUTING_TIMEOUT,reasoning_effort='low',use_responses_api=True,store=False)
+        identity_model=ChatOpenAI(model=config.MODEL,api_key=key,base_url='https://api.openai.com/v1',max_tokens=2500,max_retries=0,timeout=8,reasoning_effort='low',use_responses_api=True,store=False)
+        kernel=KnowledgeService(Database(),model,client,default_idle_seconds=300,selector_model=selector_model,context_model=context_model,identity_model=identity_model);del key
         app.state.engine=kernel
         dreaming=MemoryTemporal(SimpleNamespace(layered_memory=kernel,memory=kernel.writer.legacy))
         app.state.dreaming=dreaming
@@ -78,12 +80,14 @@ def create_app(engine=None, runtime=None):
         user=request.headers.get('x-aster-user','')
         # No payload logging and no remotely selected method names outside the allowlist.
         try:
-            if body.asynchronous or operation=='retrieve':
+            if body.asynchronous or operation in {'retrieve','resolve_retrieve','resolve_context'}:
                 value=await app.state.engine.acall(operation,user,body.args,body.kwargs,role)
-                reference=app.state.engine.trace_reference.get() if operation=='retrieve' else None
+                reference=app.state.engine.trace_reference.get() if operation in {'retrieve','resolve_retrieve'} else None
                 if reference:
                     if reference.get('id'):response.headers['X-Aster-Memory-Trace']=reference['id']
                     response.headers['X-Aster-Memory-Cache']='hit' if reference['cache_hit'] else 'miss'
+                    for key,label in [('cache_key','Key'),('created_at','Created-At'),('expires_at','Expires-At')]:
+                        if reference.get(key) is not None:response.headers['X-Aster-Memory-Cache-'+label]=str(reference[key])
                 return value
             # SQLite work is short, but must not block asynchronous dreaming/model calls.
             return await asyncio.to_thread(app.state.engine.call,operation,user,body.args,body.kwargs,role)

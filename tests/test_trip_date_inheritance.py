@@ -35,14 +35,14 @@ def flight(**overrides):
 
 
 @pytest.mark.parametrize('prompt,expected',[
-    ('Find hotels in Aruba.',4),
+    ('Find hotels in Aruba.',None),
     ('Find 5 star hotels in Aruba.',5),
     ('Find 3 star hotels in Aruba.',3),
 ])
-def test_hotel_quality_defaults_to_four_stars_unless_explicit(database,users,prompt,expected):
+def test_hotel_quality_is_unfiltered_unless_explicit(database,users,prompt,expected):
     gateway,user,sid,run,mid=setup(database,users,prompt)
     task=gateway.envelope(user,run,[hotel()],'travel')
-    assert task.queries[0].criteria['stars']==expected
+    assert task.queries[0].criteria.get('stars')==expected
 
 
 def test_named_hotel_has_no_default_star_filter(database,users):
@@ -62,7 +62,7 @@ def test_flight_inherits_selected_trip_start_before_hotel_arrival_date(database,
 
 
 def test_combined_hotel_and_flight_query_can_share_one_unambiguous_range(database,users):
-    gateway,user,sid,run,mid=setup(database,users)
+    gateway,user,sid,run,mid=setup(database,users,'Hotels and flights for Aruba January 19 to 26, 2099.')
     task=gateway.envelope(user,run,[hotel(),flight()],'travel')
     assert task.queries[1].criteria['departure_date']==START
     assert task.queries[1].criteria['return_date']==END

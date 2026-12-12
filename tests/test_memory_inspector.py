@@ -53,6 +53,7 @@ def test_regular_users_can_inspect_only_their_own_layers(database,users,credenti
         assert 'private other-user' not in result.text and 'vector' not in result.text
         assert client.get('/api/memory/inspection/users/'+other).status_code==403
         assert client.get('/api/memory/inspection/ontology').status_code==403
+        assert client.get('/api/memory/inspection/agent').status_code==403
 
 
 def test_owner_can_inspect_all_users_and_global_ontology_without_account_login(database,users):
@@ -68,6 +69,9 @@ def test_owner_can_inspect_all_users_and_global_ontology_without_account_login(d
         schema=client.get('/api/memory/inspection/ontology').json()
         assert schema['schema']['version']==1 and 'prefers' in schema['schema']['relationships']
         assert schema['versions'] and schema['proposals']==[]
+        agent=client.get('/api/memory/inspection/agent')
+        assert agent.status_code==200 and agent.json()['minimum_support_users']==3
+        assert agent.json()['notes']==[]
         assert client.get('/api/memory/ontology').json()['version']==1
         assert client.get('/api/memory/inspection/users/nonexistent').status_code==404
         assert client.delete('/api/memory/inspection/owner-session').status_code==200

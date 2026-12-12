@@ -132,7 +132,7 @@ def call(name,args,ident):return AIMessage(content='',tool_calls=[{'name':name,'
 async def test_d1_is_a_restricted_checkpointed_tool_calling_agent_and_retries_are_idempotent(database,users,tmp_path):
     user=users[0]['id'];sid=database.new_session(user);mid=database.message(user,sid,'user','I prefer Marriott hotels')
     model=DreamModel(responses=[call('read_memory_batch',{},'read'),call('propose_note',{'note':note(mid,source_episode=1)},'note'),
-        call('propose_relationship',{'edge':edge(['fact:1'])},'edge'),call('finish_dream',{},'finish'),AIMessage(content='Done')])
+        call('propose_relationship',{'edge':edge(['fact:1'])},'edge'),call('read_memory_batch',{},'consolidation'),call('propose_profile',{'summary':'User prefers Marriott hotels','note_ids':['fact:1']},'profile'),call('finish_dream',{},'finish'),AIMessage(content='Done')])
     embedding=AsyncMock(return_value=SimpleNamespace(data=[SimpleNamespace(index=0,embedding=[1.0]+[0.0]*511)]))
     agent=DreamingAgent(database,model,SimpleNamespace(embeddings=SimpleNamespace(create=embedding)))
     result=await agent.run(user,'D1','d1-test')
@@ -163,7 +163,7 @@ def test_dreaming_due_uses_idle_time_timezone_and_daily_run_identity(database,us
     jobs=service.due(now)
     assert {j['stage'] for j in jobs}=={'D1'} # Deep dreaming follows completed light dreaming.
     database.execute('UPDATE messages SET created=? WHERE id=?',(now-30,mid))
-    assert service.due(now)==[]
+    assert service.due(now)[0]['stage']=='D1' # Active chats no longer postpone learning.
     database.execute('UPDATE messages SET created=? WHERE id=?',(now-1801,mid))
     database.execute('UPDATE memory_user_settings SET enabled=0 WHERE user_id=?',(user,))
     assert service.due(now)==[]
@@ -234,19 +234,12 @@ def test_entity_inheritance_and_properties_follow_versioned_schema(database,user
     with pytest.raises(ValueError):store.save_edge(user,'hierarchy',assertion)
 
 
-def test_exhausted_light_dream_does_not_block_daily_deep_dream(database,users):
+def test_exhausted_light_dream_preserves_daily_d1_dependency(database,users):
     user=users[0]['id'];_,mid,_=fact(database,user)
-    service=MemoryService(database,None)
-    now=datetime(2027,1,2,10,0,tzinfo=timezone.utc).timestamp()
-    database.execute('UPDATE messages SET created=? WHERE id=?',(now-1900,mid))
-    job=service.due(now)[0]
-    service.store.snapshot(user,'D1',job['job_id'])
+    service=MemoryService(database,None);now=time.time()
+    job=service.due(now)[0];service.store.snapshot(user,'D1',job['job_id'])
     database.execute("UPDATE memory_dream_runs SET state='failed',attempts=3,completed=?",(now-1000,))
-    jobs=service.due(now)
-    assert len(jobs)==1 and jobs[0]['stage']=='D2'
-    service.store.snapshot(user,'D2',jobs[0]['job_id'])
-    database.execute("UPDATE memory_dream_runs SET state='completed',completed=? WHERE stage='D2'",(now,))
-    assert service.due(now)==[]
+    assert not any(j['stage']=='D2' for j in service.due(now))
 
 
 def test_manual_dream_runs_alone_even_when_automatic_dreaming_is_disabled(database,users):
@@ -254,7 +247,8 @@ def test_manual_dream_runs_alone_even_when_automatic_dreaming_is_disabled(databa
     service=MemoryService(database,None);service.due()
     database.execute('UPDATE memory_user_settings SET enabled=0 WHERE user_id=?',(user,))
     database.execute("INSERT INTO background_jobs(id,kind,user_id,payload,next_at,updated) VALUES('manual-dream','memory_manual_d2',?,'{}',0,0)",(user,))
-    assert service.due()==[{'user_id':user,'stage':'D2','job_id':'manual-dream'}]
+    jobs=service.due()
+    assert jobs[0]['user_id']==user and jobs[0]['stage']=='D1' # Explicit consolidation first catches up L0.
 
 
 def test_tool_memory_reads_track_response_lineage(database,users):
@@ -291,6 +285,7 @@ async def test_review_tool_extracts_and_records_source_coverage(database,users):
     user=users[0]['id'];sid=database.new_session(user);mid=database.message(user,sid,'user','I prefer Marriott hotels')
     model=DreamModel(responses=[call('read_memory_batch',{},'read'),
         call('review_experiences',{'reviews':[{'episode_id':1,'notes':[note(mid)]}]},'review'),
+        call('read_memory_batch',{},'incremental'),call('propose_relationship',{'edge':edge(['fact:1'])},'edge'),call('propose_profile',{'summary':'User prefers Marriott hotels','note_ids':['fact:1']},'profile'),
         call('finish_dream',{},'finish'),AIMessage(content='Done')])
     agent=DreamingAgent(database,model);await agent.run(user,'D1','accounted')
     review=database.one('SELECT * FROM memory_episode_reviews')

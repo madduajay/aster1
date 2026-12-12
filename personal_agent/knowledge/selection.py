@@ -64,7 +64,7 @@ class EvidenceSelector:
                 'retrieval_context': retrieval_query[:4000] if retrieval_query and retrieval_query!=query else '',
                 'now_utc': datetime.now(timezone.utc).isoformat(),
                 'notes': [dict(ref=refs[n['id']], text=n['text'], kind=n['kind'],
-                               scope='durable' if n['session_id'] is None else 'this_conversation',
+                               scope=n.get('scope','durable' if n['session_id'] is None else 'this_conversation'),
                                source_at=n.get('source_at'), confidence=n['confidence']) for n in candidates],
                 'relationships': [dict(ref='e'+str(i), subject=e['subject'], relationship=e['relationship'],
                                        object=e['object'], note_refs=[refs[nid] for nid in e['note_ids']]) for i,e in enumerate(edges)],
@@ -72,9 +72,10 @@ class EvidenceSelector:
             }
             if self.context.tokens(payload) <= self.input_budget:
                 return payload, candidates, edges
-            # Keep the highest ranked candidates; remove graph bulk before notes.
-            if edges:
-                graph = edges[:len(edges)//2]
+            # Retain a small cited graph representation rather than silently
+            # deleting ALL L2 context before shrinking the note payload.
+            if len(edges)>1:
+                graph = edges[:max(1,len(edges)//2)]
             else:
                 candidates = candidates[:-1]
         raise ValueError('Evidence input exceeds the selection budget')

@@ -27,11 +27,27 @@ class MemoryTemporal:
             return await asyncio.to_thread(ledger.run_daily,request['user_id'],request['day'])
         prior=self.service.layered_memory.db.one("SELECT id FROM memory_dream_runs WHERE id=? AND user_id=? AND state='completed'",(request['job_id'],request['user_id']))
         if prior:return {'status':'already_completed'}
-        # Recheck eligibility at execution time, not just schedule creation.
-        eligible=self.service.layered_memory.due()
-        if request not in eligible:return {'status':'deferred'}
-        await self.service.memory.retry_pending(request['user_id'],'')
-        result=await self.service.layered_memory.agents.run(request['user_id'],request['stage'],request['job_id'])
+        # Keep the scheduled watermark stable even if new chat turns arrive.
+        from .knowledge.cadence import pending_through
+        db=self.service.layered_memory.db
+        settings=db.one('SELECT enabled FROM memory_user_settings WHERE user_id=?',(request['user_id'],))
+        manual=db.one("SELECT id FROM background_jobs WHERE user_id=? AND kind='memory_manual_d2' AND state='queued'",(request['user_id'],))
+        if settings and not settings['enabled'] and not manual:return {'status':'deferred'}
+        target=request.get('through_sequence')
+        if request['stage']=='D2' and target is not None and pending_through(db,request['user_id'],target):
+            return {'status':'deferred','reason':'D1 catch-up pending'}
+        # Foreground digests already retain pending data; learning snapshots do
+        # not run another foreground writer while the user is chatting.
+        from .layered_memory import MemoryStore
+        store=MemoryStore(self.service.layered_memory.db)
+        episode_ids=None;note_ids=None
+        if request.get('through_sequence') is not None and request['stage']=='D1':
+            episode_ids=[e['id'] for e in store.episodes(request['user_id'],limit=1000) if self.service.layered_memory.db.one('SELECT ingest_sequence FROM memory_l0_records WHERE episode_id=?',(e['id'],))['ingest_sequence']<=request['through_sequence']][:12]
+        if target is not None and request['stage']=='D2':
+            from types import SimpleNamespace
+            from .knowledge.cadence import graph_pending
+            note_ids=[n['id'] for n in graph_pending(SimpleNamespace(db=db,store=store),request['user_id'],target)]
+        result=await self.service.layered_memory.agents.run(request['user_id'],request['stage'],request['job_id'],episode_ids=episode_ids,note_ids=note_ids)
         if result['status'] in {'completed','already_completed'}:
             self.service.layered_memory.db.execute("UPDATE background_jobs SET state='completed' WHERE id=? AND kind='memory_manual_d2'",(request['job_id'],))
         return result

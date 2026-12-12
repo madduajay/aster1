@@ -129,8 +129,8 @@ def matching_sessions(db,user,session,message,topic,groups):
     _,zone=clock_for(db,user,message)
     end=db.one('SELECT created FROM messages WHERE id=?',(message,))['created']
     where,args=_where(user,message,{'end_at':end,'topic':topic,'query_groups':groups},session)
-    return db.rows('''SELECT s.id,s.title,MAX(m.id) last_user_message FROM messages m JOIN sessions s ON s.id=m.session_id
-        JOIN users u ON u.id=s.user_id WHERE '''+where+' GROUP BY s.id ORDER BY last_user_message DESC LIMIT 2',args)
+    return db.rows('''SELECT s.id,s.title,MAX(m.id) last_user_message,MAX(m.created) last_user_at FROM messages m JOIN sessions s ON s.id=m.session_id
+        JOIN users u ON u.id=s.user_id WHERE '''+where+' GROUP BY s.id ORDER BY last_user_at DESC,last_user_message DESC LIMIT 2',args)
 
 
 def search_history(db,user,session,message,reference):

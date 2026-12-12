@@ -90,9 +90,9 @@ async def test_company_persists_opening_and_retries_signed_outbox_without_reset(
 
 
 def test_only_nondefault_required_details_need_input():
-    assert criteria('flights',{})[1]==['origin','destination','departure_date','cabin']
+    assert criteria('flights',{})[1]==['origin','destination','departure_date','passengers','cabin']
     hotel,missing=criteria('hotels',{'hotel':'Plaza'})
-    assert not missing and hotel['rooms']==1 and hotel['guests']==2
+    assert set(missing)=={'check_in','check_out','guests','rooms'} and hotel=={'hotel':'Plaza'}
     with pytest.raises(ValueError):criteria('hotels',{**H,'check_out':H['check_in']})
 
 

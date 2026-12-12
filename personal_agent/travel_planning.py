@@ -56,7 +56,7 @@ class DraftUpdate(BaseModel):
     preparation: list[PreparationItem] | None = Field(default=None, max_length=30)
 
 
-DEFAULTS = {'duration_days': 7, 'cabin': 'economy', 'hotel_quality': 'mid luxury (4-star)', 'travelers': 2, 'rooms': 1}
+DEFAULTS = {}  # Customer criteria must come from explicit inputs or source-backed preferences.
 
 
 def displayed_travel_window(results):
@@ -88,9 +88,7 @@ def planning_disclosure(draft, assumptions, trip=None, text='', *, discovery=Fal
     if trip_duration(text,default=None) is not None:values.pop('duration_days',None)
     if trip and trip.get('start') and trip.get('end'):values.pop('duration_days',None)
     labels={'duration_days':'days','cabin':'cabin','hotel_quality':'hotels','travelers':'travelers','rooms':'room' if values.get('rooms')==1 else 'rooms'}
-    defaults=[] if discovery else [f'{values[key]} {label}' for key,label in labels.items() if key in values]
     lines=[]
-    if defaults:lines.append('**Planning defaults (assumed):** '+', '.join(defaults)+'.')
     if (trip or {}).get('multiple_windows'):return '\n\n'.join(lines)
     def display(value):
         try:return date.fromisoformat(value).strftime('%b %d, %Y')
@@ -156,14 +154,14 @@ def named_destination(text):
     return '' if re.search(r'\b(?:somewhere|anywhere|undecided|something)\b|^(?:a |an )?(?:place|destination|beach destination|warm place)\b',value,re.I) else value
 
 
-def trip_duration(text, default=7):
+def trip_duration(text, default=None):
     numbers={'a':1,'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9,'ten':10,'fourteen':14}
     values={ (int(n) if n.isdigit() else numbers[n])*(7 if unit.startswith('week') else 1)
         for n,unit in re.findall(r'\b(\d{1,3}|a|one|two|three|four|five|six|seven|eight|nine|ten|fourteen)[ -]*(days?|weeks?)\b',text.lower())}
     return next(iter(values)) if len(values)==1 and 1<=next(iter(values))<=31 else default
 
 
-def itinerary_details(text, today, *, destination='', start='', end='', allow_defaults=False, duration_days=7):
+def itinerary_details(text, today, *, destination='', start='', end='', allow_defaults=False, duration_days=None):
     """Specific itinerary requests outrank a contradictory exploration label."""
     daily=bool(re.search(r'\bday[ -]by[ -]day\b|\bitinerary\b',text,re.I))
     planning=bool(re.search(r'\b(?:plan|build|create|organize|arrange)\b.*\btrip\b',text,re.I))
@@ -187,17 +185,10 @@ def itinerary_details(text, today, *, destination='', start='', end='', allow_de
             year=int(match['y1'] or (int(match['y2'])-int(wrap) if match['y2'] else today.year))
             try:
                 first=date(year,m1,d1)
-                if first<today and not match['y1'] and not match['y2']:year+=1;first=date(year,m1,d1)
+                if first<today and not match['y1'] and not match['y2']:return None
                 last=date(int(match['y2'] or year+int(wrap)),m2,d2)
             except ValueError:return None
             start,end=first.isoformat(),last.isoformat()
-    if allow_defaults:
-        if not start:
-            start=(today+timedelta(days=7)).isoformat();assumptions['departure_date']=start
-        if not end:
-            try:end=(date.fromisoformat(start)+timedelta(days=duration_days-1)).isoformat()
-            except ValueError:return None
-            assumptions['return_date']=end
     try:
         if date.fromisoformat(start)<today or date.fromisoformat(end)<date.fromisoformat(start):return None
     except (ValueError,TypeError):return None
@@ -229,75 +220,30 @@ def grounded_detail(item):
     return isinstance(value, str) and value.casefold().strip() in quote
 
 ROUTING = (
-    ' Destination exploration is ONLY for genuinely open requests with no known destination. '
-    'For any travel request extract trip_destination, not just itineraries. A known destination means '
-    'proceed with targeted planning/checks; missing dates, cabin, guests or rooms are not reasons to '
-    'enter exploration. Unless explicitly supplied for this trip, default economy, upscale 4-star '
-    'mid-luxury hotels, 2 guests and 1 room. For an undated trip choose a suitable sourced seasonal '
-    'window in the next 12 months, using 7 inclusive days unless a duration is known. Do not ask for dates '
-    'or confirmation of proposed dates; users can change them later. Extract known destination and dates '
-    'on short follow-ups such as a departure city. Explicit duration or known trip dates take precedence. '
-    ' PRIORITY: A requested itinerary with a known destination and date range is check_availability, '
-    'not explore/compare, even when the user asks for recommendations or says plan a trip. Set '
-    'trip_itinerary=true, travel_availability=true, and dining_availability=true for requested meals/venues. '
-    'Travel and Dining perform their own targeted research and inventory checks. Do not ask for a '
-    'trip-brief confirmation. General sightseeing research remains main-agent work. '
-    'Dining or restaurant options for an existing trip, including "dining options also for the travel above", '
-    'are check_availability with dining_availability=true, not prepare. Reuse the trip destination, date range '
-    'and party size and invoke Dining directly for its own restaurant research and checks. Do not recheck '
-    'flights/hotels or generate a full itinerary unless requested. '
-    ' Classify travel_intent as none for unrelated conversation; explore for loose trip guidelines, destination '
-    'inspiration, or just choose when continuing travel exploration; compare for flexible dates, seasons, value '
-    'or comparing proposed destinations/windows; check_availability for concrete inventory checks; prepare '
-    'for trip gear, logistics, documents or appointment research; execute for a user-requested booking, purchase, '
-    'form fill or appointment action related to travel. These are intents, not mandatory stages. '
-    'For explore/compare, missing destination, dates, cabin or origin must NOT trigger travel_availability, '
-    'dining_availability or trip_itinerary: research useful options first. Set requires_research=true for '
-    'explore/compare and preparation recommendations. Short selections/corrections resolve against travel_draft '
-    'only when the current message concerns that trip; greetings/unrelated requests must remain none. '
-    'Set new_travel_plan=true only when the user explicitly starts a different trip. A request to choose an '
-    'option authorizes a provisional planning choice, never a booking. For execute use browser_navigation=true '
-    'and do not set availability flags. Keep shopping flags for gear product recommendations. '
+    'Travel criteria must come from the current request, relevant conversation or source-backed user preferences. '
+    'Never assume dates, trip length, destination, origin, budget, travelers, rooms, cabin or star rating. '
+    'Leave unknown fields empty/zero and ask one concise batched clarification for the missing necessary details. '
+    'Exploration can offer sourced destination/season ideas when requested, but never select dates or a duration for the user. '
+    'Concrete inventory checks require known relevant criteria. A named destination does not establish dates or occupancy. '
+    'Reuse explicit corrections and confirmations; never make the user repeat known details. '
+    'Classify travel_intent as none for unrelated requests, explore for destination inspiration, compare for requested '
+    'comparisons, check_availability for inventory checks, prepare for logistics, execute for explicit booking actions. '
+    'Set trip_itinerary only for an actual itinerary request. General sightseeing remains main-agent work. '
+    'Short follow-ups refer to the active trip when supported; do not borrow details from a different trip. '
 )
 
+
 INSTRUCTIONS = (
-    'Travel planning: give useful options first and at most ONE optional follow-up alongside them. '
-    'Explore: research three destinations (or fewer with an explicit evidence gap), explain fit/tradeoff, '
-    'and recommend one; "just choose" means make a leading recommendation now. Compare: research three '
-    'candidate windows for the selected destination: best overall fit, potential value, seasonal fit. '
-    'Use requested duration, else 7 days, and next 12 months from the runtime clock if no horizon is given. '
-    'Respect confirmed constraints; if none fit, explain the conflict and label alternatives. '
-    'Use explicit trip choices before defaults: economy, upscale 4-star mid-luxury hotels, 2 travelers, 1 room. '
-    'Do not silently use a saved cabin preference instead of economy for a new trip. '
-    'Before displaying any trip itinerary, show a brief planning summary with the exact departure and return '
-    'dates (including year), duration, travelers, rooms, cabin and hotel level. Clearly label which were '
-    'chosen as defaults versus supplied by the user. Proposed date windows are not confirmed dates. '
-    'Use the heading Travel dates when the user supplies or accepts the dates, and Proposed travel dates '
-    'only for agent-chosen dates awaiting user selection. Show the window used for the displayed flights '
-    'and hotels, not earlier candidate ranges. '
-    'For a day-by-day itinerary, stream verified sections in this order: summary, flights, hotels, then '
-    'chronological days. After the required checks and activity research, call compose_trip with the '
-    'first day and complete=false; extend the cumulative days list as each next day is ready. '
-    'Use complete=true only with every trip day. For longer trips, use small cumulative batches within '
-    'the existing model-call budget. Never describe an incomplete prefix as the finished itinerary. '
-    'Disclose actual assumptions together, not as confirmed user facts. Unknown origin '
-    'does not block destinations or seasons; ask departure airport alongside results, and omit flight-price '
-    'comparisons until known. Never invent personal details, citizenship, eligibility or prices. '
-    'Use sourced estimates separately from Company-checked inventory; Company inventory is not a market-wide '
-    'price comparison. Every price needs currency, relevant dates, source and check time. Compare equal trip '
-    'length, occupancy, cabin/baggage/connections, hotel quality/location and cancellation terms. Say lowest '
-    'checked cost only for actual comparable checked prices, never claim exhaustive cheapest. '
-    'Proposed destinations/windows are candidates, not finalized itineraries. Save grounded confirmed inputs, '
-    'sourced candidates and selections with update_travel_plan before answering. Keep assumptions out of '
-    'confirmed; cite exact original user quotes and IDs, not assistant suggestions. A short selection can '
-    'select a saved candidate; arbitrary new selections need explicit user wording. Do not save provisional '
-    'travel choices as permanent memory. Research first within existing budgets; never fill gaps with invention. '
-    'Preparation: offer relevant gear, transfers, connectivity, documents, forms and appointments. Ask what '
-    'they already own only when useful and alongside an initial checklist. Use existing shopping/browser '
-    'tools; research entry rules from official sources. Execute forms or appointment tasks only when '
-    'requested, preserving inline final approvals and manual secret entry. Travel discussion alone never '
-    'authorizes purchases, bookings, submissions, watches, or reminders. Never report a preparation action '
-    'completed without verified browser evidence. '
+    'Travel planning has no customer defaults. Use explicit details and relevant saved preferences; ask for unknown '
+    'necessary dates/season, destination/origin, duration, budget, party size, rooms, cabin and hotel quality. '
+    'Ask one concise grouped question, not a sequence of repeated questions, and preserve everything already known. '
+    'A general preference is not permission to manufacture exact trip dates or a numeric price range. '
+    'Research requested destination or season options without treating proposals as confirmed choices. '
+    'Do not choose a seven-day trip, next-week departure, economy cabin, four-star hotel, two guests or one room. '
+    'Show sourced options only within the user-provided or preference-backed criteria. No invented availability or prices. '
+    'Save source-grounded confirmed details and user-selected candidates in update_travel_plan. '
+    'For complete itineraries use verified flights/hotels/dining and sourced activities after necessary details are known. '
+    'Final bookings and purchases still require the existing transaction approval. '
 )
 
 
@@ -317,9 +263,8 @@ class TravelPlans:
                                     ','.join('?' for _ in ids)+')', ids)
             if excluded:
                 return None
-        # Defaults evolve without converting a provisional choice into user memory.
-        for key in ('cabin','hotel_quality'):
-            if key not in draft.get('confirmed',{}):draft.setdefault('assumptions',{})[key]=DEFAULTS[key]
+        # Never reuse legacy agent-chosen assumptions as user preferences.
+        draft['assumptions']={}
         return {**draft, 'version': row['version']}
 
     def _source(self, user, session, mid, evidence=None):
@@ -374,16 +319,18 @@ class TravelPlans:
         if not draft:return None
         known=draft['confirmed'].get('destination',{}).get('value') or draft['selected'].get('destination')
         if known and str(known).casefold()!=destination.casefold():return None
-        window=next((w for w in draft['windows'] if w['label']=='best_overall_fit'),None)
+        selected=draft.get('selected',{}).get('window_label')
+        if not selected or not draft.get('selected',{}).get('evidence'):return None
+        window=next((w for w in draft['windows'] if w['label']==selected),None)
         if not window:return None
         start,end=window['start_date'],window['end_date']
-        days=draft['confirmed'].get('duration_days',{}).get('value',draft['assumptions'].get('duration_days',7))
-        if date.fromisoformat(start)<today or (date.fromisoformat(end)-date.fromisoformat(start)).days!=days-1:return None
+        days=draft['confirmed'].get('duration_days',{}).get('value')
+        if days is None or date.fromisoformat(start)<today or (date.fromisoformat(end)-date.fromisoformat(start)).days!=days-1:return None
         for key,value in [('start_date',start),('end_date',end)]:
             if key in draft['confirmed'] and draft['confirmed'][key]['value']!=value:return None
         draft['assumptions'].update(departure_date=start,return_date=end,date_destination=destination)
         self._save(user,session,draft['created_message_id'],draft)
-        return {'start':start,'end':end,'location':destination,'party_size':draft['confirmed'].get('travelers',{}).get('value',2)}
+        return {'start':start,'end':end,'location':destination,'party_size':draft['confirmed'].get('travelers',{}).get('value',0)}
 
     def update(self, user, session, mid, patch, sources, today):
         self._source(user, session, mid)
@@ -424,16 +371,13 @@ class TravelPlans:
             if any(url not in allowed_urls for item in items for url in item.source_urls):
                 raise ValueError('Candidate sources must come from verified research in this run.')
             if field == 'windows':
-                days = draft['confirmed'].get('duration_days', {}).get('value', draft['assumptions'].get('duration_days', 7))
-                horizon = today.replace(year=today.year+1) if (today.month, today.day) != (2, 29) else date(today.year+1, 2, 28)
-                restricted = any(k in draft['confirmed'] for k in ('horizon', 'start_date', 'end_date'))
+                days = draft['confirmed'].get('duration_days', {}).get('value')
+                if days is None:raise ValueError('Ask the user for the trip duration before proposing exact date windows.')
                 if len({w.label for w in items}) != len(items):
                     raise ValueError('Use a different comparison label for each window.')
                 for window in items:
                     if window.start_date < today or (window.end_date-window.start_date).days != days-1:
                         raise ValueError('Candidate windows must be future dates with the requested trip length (inclusive days).')
-                    if not restricted and window.end_date > horizon:
-                        raise ValueError('Without a supplied horizon, use the next twelve months.')
             replacements = [item.model_dump(mode='json') for item in items]
             if field == 'windows' and replacements != draft['windows']:
                 draft['selected'].pop('window_label', None)

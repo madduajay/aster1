@@ -54,7 +54,7 @@ async def test_retrieval_trace_graph_isolation_and_source_survival(database,ledg
     assert len(edges)==26
     assert all(e['user_id']==uid for e in edges)
     foreign={n['id'] for n in kernel.repository.notes(other)}
-    context=kernel.retrieve(uid,'What are my dining and hotel spending totals?')
+    context=kernel.retrieve(uid,'What are my dining and hotel spending totals?',budget=12000)
     assert context['notes'] and context['graph']
     assert not foreign.intersection(context['dependency_note_ids'])
     assert 'SYNTHETIC' not in context['profile']
@@ -149,7 +149,7 @@ def test_existing_user_graph_identity_is_preserved(database,ledger):
     assert len(database.rows("SELECT id FROM memory_l2_edges WHERE user_id=? AND subject_id=? AND relationship='has_spending'",(uid,person['id'])))==13
 
 
-def test_external_provenance_required_and_active_user_deferred(database,ledger):
+def test_external_provenance_required_and_active_chat_allowed(database,ledger):
     ledger.enable_all(now=NOW)
     uid=database.one('SELECT id FROM users ORDER BY username')['id']
     database.execute("INSERT INTO memory_l1(id,user_id,kind,text,memory_key,evidence,confidence,created,updated) VALUES('orphan',?,'event','Unsupported synthetic note','synthetic.orphan','Unsupported synthetic note',1,?,?)",(uid,NOW,NOW))
@@ -158,8 +158,8 @@ def test_external_provenance_required_and_active_user_deferred(database,ledger):
     assert not database.one("SELECT 1 FROM memory_l1 WHERE id='orphan'")
     sid=database.new_session(uid)
     database.execute("INSERT INTO runs(id,user_id,session_id,status,created) VALUES('active-synthetic-test',?,?,'running',?)",(uid,sid,NOW))
-    assert not any(j['user_id']==uid for j in ledger.due(NOW))
-    assert ledger.run_daily(uid,'2026-12-08')['status']=='deferred'
+    assert any(j['user_id']==uid for j in ledger.due(NOW))
+    assert ledger.run_daily(uid,'2026-12-08')['status']=='completed'
 
 
 def test_forgetting_synthetic_category_does_not_exclude_unrelated_chat(database,ledger):

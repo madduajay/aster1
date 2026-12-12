@@ -46,8 +46,8 @@ def candidate(text):
 
 
 def _catalog(db,user,session,message):
-    return db.rows('''SELECT s.id,s.title,MAX(m.id) last_user_message FROM sessions s JOIN messages m ON m.session_id=s.id
-        WHERE s.user_id=? AND s.id!=? AND m.role='user' AND m.id<? GROUP BY s.id ORDER BY last_user_message DESC LIMIT 10''',(user,session,message))
+    return db.rows('''SELECT s.id,s.title,MAX(m.id) last_user_message,MAX(m.created) last_user_at FROM sessions s JOIN messages m ON m.session_id=s.id
+        WHERE s.user_id=? AND s.id!=? AND m.role='user' AND m.id<? GROUP BY s.id ORDER BY last_user_at DESC,last_user_message DESC LIMIT 10''',(user,session,message))
 
 
 def _request(db,user,session,message):

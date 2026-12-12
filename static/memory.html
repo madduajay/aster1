@@ -2,9 +2,9 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Memory Explorer · Aster</title><link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/memory.css?v=transactions-1"><script src="/static/memory.js?v=transactions-1" defer></script></head>
+<link rel="stylesheet" href="/static/memory.css?v=contexts-3"><script src="/static/memory-sessions.js?v=contexts-3" defer></script><script src="/static/memory.js?v=contexts-3" defer></script></head>
 <body>
-<header class="topbar"><a href="/" class="brand"><span class="spark">✦</span> Aster <span class="product">Memory Explorer</span></a><div class="top-actions"><span id="access-badge" class="badge">Private workspace</span><button id="ontology-tab" class="ontology-primary" hidden>◇ Global Ontology</button><button id="owner-open" class="quiet">Owner access</button><a href="/" class="quiet">Back to chat ↗</a></div></header>
+<header class="topbar"><a href="/" class="brand"><span class="spark">✦</span> Aster <span class="product">Memory Explorer</span></a><div class="top-actions"><span id="access-badge" class="badge">Private workspace</span><button id="agent-tab" class="ontology-primary" hidden>◎ Agent Memory</button><button id="ontology-tab" class="ontology-primary" hidden>◇ Global Ontology</button><button id="owner-open" class="quiet">Owner access</button><a href="/" class="quiet">Back to chat ↗</a></div></header>
 <main>
 <section class="intro"><div><p class="eyebrow">THE CONTEXT BEHIND YOUR AGENT</p><h1>A clearer view of memory.</h1><p class="subhead">Explore experiences, extracted knowledge, relationships, and the understanding that connects them.</p></div><div class="user-control"><label for="user-select">Memory owner</label><select id="user-select" disabled><option>Sign in to view memory</option></select><span id="snapshot">No snapshot loaded</span></div></section>
 <div id="notice" role="status" hidden></div>
@@ -12,6 +12,7 @@
 <section id="workspace" hidden>
 <div class="memory-identity" aria-live="polite"><div class="identity-body"><p class="eyebrow">CURRENT VIEW</p><h2 id="identity-title">Loading memory owner…</h2><div class="identity-id"><span id="identity-label">User ID</span><code id="identity-value">—</code></div></div><button id="copy-user-id" class="secondary" disabled>Copy user ID</button></div>
 <nav class="layer-cards" aria-label="Memory and transactions">
+<button class="layer-card" data-layer="conversations"><span class="card-top"><span class="layer-icon blue">☷</span><span class="layer-name">Conversations</span></span><strong id="count-conversations">—</strong><span class="card-description">Prompt turns & memory snapshots</span></button>
 <button class="layer-card selected" data-layer="l0"><span class="card-top"><span class="layer-icon blue">◷</span><span class="layer-name">L0 · Experiences</span></span><strong id="count-l0">—</strong><span class="card-description">Captured conversations & events</span></button>
 <button class="layer-card" data-layer="l1"><span class="card-top"><span class="layer-icon purple">≡</span><span class="layer-name">L1 · Extracted memory</span></span><strong id="count-l1">—</strong><span class="card-description">Facts, preferences & scoped notes</span></button>
 <button class="layer-card" data-layer="l2"><span class="card-top"><span class="layer-icon green">⌘</span><span class="layer-name">L2 · Knowledge graph</span></span><strong id="count-l2">—</strong><span class="card-description" id="graph-caption">Entities connected by evidence</span></button>

@@ -95,18 +95,14 @@ def input_question(result,label):
 
 
 def criteria(domain,raw):
-    """Normalize criteria with user-authorized occupancy defaults."""
+    """Normalize supplied criteria without inventing customer inputs."""
     fields={'dining':['venue','cuisine','location','date','party_size','preferred_time','meal'],
         'hotels':['hotel','destination','check_in','check_out','guests','rooms','stars'],
         'flights':['origin','destination','departure_date','return_date','passengers','cabin','carrier','connections']}
     if domain not in fields:raise CriteriaError('domain','internal')
     c={key:value.strip() if isinstance(value,str) else value for key,value in raw.items() if key in fields[domain] and value not in ('',None)}
-    defaults={'dining':{'party_size':2},'hotels':{'guests':2,'rooms':1},'flights':{'passengers':2}}[domain]
-    for key,value in defaults.items():c.setdefault(key,value)
     from personal_agent import config
     today=datetime.now(ZoneInfo(config.TIMEZONE)).date()
-    if domain=='dining':c.setdefault('date',today.isoformat())
-    if domain=='hotels':c.setdefault('check_in',(today+timedelta(days=1)).isoformat())
     required={'dining':['location','date','party_size'],'hotels':([] if c.get('hotel') else ['destination'])+['check_in','check_out','guests','rooms'],
         'flights':['origin','destination','departure_date','passengers','cabin']}[domain]
     for key,value in c.items():
@@ -129,7 +125,6 @@ def criteria(domain,raw):
             if parsed<today:raise CriteriaError(key,'past')
             c[key]=parsed.isoformat()
         if key=='preferred_time':c[key]=local_time(value)
-    if domain=='hotels' and not c.get('check_out'):c['check_out']=(date.fromisoformat(c['check_in'])+timedelta(days=1)).isoformat()
     if c.get('check_in') and c.get('check_out') and c['check_out']<=c['check_in']:raise CriteriaError('check_out','order')
     if c.get('return_date') and c.get('departure_date') and c['return_date']<c['departure_date']:raise CriteriaError('return_date','order')
     return c,[key for key in required if not c.get(key)]

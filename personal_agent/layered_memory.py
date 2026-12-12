@@ -108,6 +108,21 @@ class MemoryStore:
         row=self.db.one('SELECT * FROM ontology_versions ORDER BY id DESC LIMIT 1')
         return {'version':row['id'],**json.loads(row['schema_json'])}
 
+    def ingest_message(self,user,session,message):
+        """Capture this accepted owned message before model execution; outbox is recovery."""
+        from .memory import SECRET
+        self.db.owned_session(user,session)
+        with self.db.connect() as c:
+            c.execute('BEGIN IMMEDIATE')
+            source=c.execute('SELECT * FROM messages WHERE id=? AND session_id=?',(message,session)).fetchone()
+            if not source:raise LookupError('Message not found')
+            text=source['content']
+            payload=json.dumps({'role':source['role'],'text':'[private detail omitted]' if SECRET.search(text) else text[:16000]})
+            c.execute("INSERT OR IGNORE INTO memory_l0(user_id,session_id,kind,source_id,agent,payload,created) VALUES(?,?,'message',?,'aster',?,?)",
+                (user,session,message,payload,source['created']))
+            c.execute("DELETE FROM memory_outbox WHERE kind='message' AND source_id=?",(message,))
+            return c.execute("SELECT id FROM memory_l0 WHERE kind='message' AND source_id=?",(message,)).fetchone()[0]
+
     def drain(self,limit=500):
         from .memory import SECRET
         with self.db.connect() as c:
@@ -263,15 +278,17 @@ class MemoryStore:
         last=self.db.one("SELECT COALESCE(MAX(m.id),0) n FROM messages m JOIN sessions s ON s.id=m.session_id WHERE s.user_id=?",(user,))['n']
         cursor=self.db.one("SELECT COALESCE(MAX(source_watermark),0) n FROM memory_dream_runs WHERE user_id=? AND stage='D1' AND state='completed'",(user,))['n']
         # Old completed runs without per-source reviews do not consume evidence.
-        episodes=self.episodes(user,limit=1000 if episode_ids is not None else 12) if stage=='D1' else []
+        # Explicit batches may occur beyond an older backlog. Start at their
+        # own range, while retaining the same eligibility/ownership filters.
+        episodes=self.episodes(user,after=min(episode_ids)-1,limit=max(episode_ids)-min(episode_ids)+1) if stage=='D1' and episode_ids else self.episodes(user,limit=12) if stage=='D1' else []
         if episode_ids is not None:
             requested=set(episode_ids);episodes=[e for e in episodes if e['id'] in requested]
-            if stage!='D1' or not requested or len(requested)>12 or {e['id'] for e in episodes}!=requested:
+            if stage!='D1' or len(requested)>12 or {e['id'] for e in episodes}!=requested:
                 raise ValueError('Backfill batch must contain at most twelve owned, eligible, unreviewed sources')
         notes=self.consolidation_notes(user,limit=1000 if note_ids is not None else 12)
         if note_ids is not None:
             requested=set(note_ids);notes=[n for n in notes if n['id'] in requested]
-            if stage!='D2' or not requested or len(requested)>12 or {n['id'] for n in notes}!=requested:
+            if stage!='D2' or len(requested)>12 or {n['id'] for n in notes}!=requested:
                 raise ValueError('Graph batch must contain at most twelve owned, active, unreviewed notes')
         watermark=max([cursor]+[e['id'] for e in episodes])
         with self.db.connect() as c:
@@ -331,7 +348,7 @@ class MemoryStore:
         job=c.execute('SELECT * FROM memory_dream_runs WHERE id=? AND user_id=?',(run,user)).fetchone()
         owner=c.execute('SELECT memory_version FROM users WHERE id=?',(user,)).fetchone()
         last=c.execute('SELECT COALESCE(MAX(m.id),0) FROM messages m JOIN sessions s ON s.id=m.session_id WHERE s.user_id=?',(user,)).fetchone()[0]
-        if not job or job['state']!='running' or owner[0]!=job['memory_version'] or last!=job['message_watermark']:
+        if not job or job['state']!='running' or owner[0]!=job['memory_version'] or last!=job['message_watermark'] and not c.execute('SELECT 1 FROM memory_dreaming_execution WHERE run_id=? AND fencing_token IS NOT NULL',(run,)).fetchone():
             raise ValueError('Memory changed or user became active; restart from fresh evidence')
 
     def save_note(self,user,run,proposal):

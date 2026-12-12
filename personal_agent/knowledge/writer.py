@@ -22,7 +22,7 @@ class ScheduleSettings(BaseModel):
     model_config=ConfigDict(extra='forbid')
     enabled:bool=True
     timezone:str=Field(default=config.TIMEZONE,max_length=100)
-    d1_idle_seconds:int=Field(default=900,ge=60,le=86400)
+    d1_idle_seconds:int=Field(default=300,ge=60,le=86400)
     d2_hour:int=Field(default=2,ge=0,le=23)
 
 
@@ -33,7 +33,7 @@ class MemoryWriter:
         self.consolidator = MemoryConsolidator(self.db, model)
         self.layered = layered
         self.dreaming_running = False
-        self.default_idle_seconds = 1800
+        self.default_idle_seconds = 300
         self.model=model
 
     def save_note(self,*args,**kwargs):return self.store.save_note(*args,**kwargs)
@@ -58,6 +58,23 @@ class MemoryWriter:
                 for m in missing:
                     c.execute('DELETE FROM memory_episode_reviews WHERE user_id=? AND episode_id=?',(user,sources[m.source_message]['id']))
         return [m.model_dump() for m in missing]
+
+    def consolidate_l1(self,user,run):
+        """Reconcile withdrawal/corrections and count exact repeated source assertions.
+
+        Preserve individual source notes: collapsing repeated task statements
+        would destroy the independent evidence needed for observed patterns.
+        """
+        self.store.reconcile(user)
+        with self.db.connect() as c:
+            notes=c.execute("SELECT * FROM memory_l1 WHERE user_id=? AND status='active'",(user,)).fetchall()
+            groups={}
+            for n in notes:
+                key=(n['memory_key'],' '.join(n['text'].casefold().split()))
+                groups.setdefault(key,set()).add(n['source_message'] if n['source_message'] is not None else n['id'])
+            for n in notes:
+                count=len(groups[(n['memory_key'],' '.join(n['text'].casefold().split()))])
+                c.execute('UPDATE memory_l1_metadata SET reinforcement_count=?,version=version+1 WHERE note_id=? AND reinforcement_count!=?',(count,n['id'],count))
 
     def queue_review(self, user, immediate=True, now=None):
         self.repository.owner(user)

@@ -28,11 +28,44 @@ class SQLiteRepository:
     def notes(self, user, session=None):
         self.owner(user, session)
         notes=self.store.notes(user, session, limit=1000)
+        return self._eligible_notes(user,notes)
+
+    def retrieval_notes(self, user, session=None, *, include_history=False):
+        """Past preferences remain searchable without promoting past tasks to current work."""
+        self.owner(user,session)
+        self.store.sync_facts(user)
+        notes=self.db.rows("""SELECT * FROM memory_l1 WHERE user_id=? AND status='active'
+            AND (? OR session_id IS NULL OR session_id=? OR kind IN ('profile','preference'))
+            ORDER BY updated DESC,id""",(user,int(include_history),session))
+        return [{**n,'scope':'durable' if n['session_id'] is None else
+                 'this_conversation' if n['session_id']==session else 'historical_conversation'}
+                for n in self._eligible_notes(user,notes)]
+
+    def preferences(self,user):
+        """Read all eligible enduring preferences, without a first-page cutoff."""
+        self.owner(user);self.store.sync_facts(user)
+        notes=self.db.rows("SELECT * FROM memory_l1 WHERE user_id=? AND status='active' AND session_id IS NULL AND memory_key LIKE 'preference.%' ORDER BY updated DESC,id",(user,))
+        return [{'memory_key':n['memory_key'],'text':n['text']} for n in self._eligible_notes(user,notes)]
+
+    def evidence_notes(self, user, note_ids):
+        """Validate exact L3 citations across owned chats, independent of retrieval scope."""
+        self.owner(user)
+        ids=set(note_ids)
+        if not ids:return []
+        # A summary may cite more than SQLite's bind-variable limit. Filter this
+        # user's rows in memory; never load another user's evidence.
+        notes=self.db.rows("SELECT * FROM memory_l1 WHERE user_id=? AND status='active' ORDER BY updated DESC,id",(user,))
+        return self._eligible_notes(user,[n for n in notes if n['id'] in ids])
+
+    def _eligible_notes(self, user, notes):
         now=time.time();consent_floor=self.store.user(user)['memory_opt_in_after']
+        visible={r['id']:r['session_id'] for r in self.db.rows('''SELECT m.id,m.session_id FROM messages m
+            JOIN sessions s ON s.id=m.session_id WHERE s.user_id=? AND m.role='user'
+            AND m.id>s.context_floor AND m.id>? AND m.id NOT IN (SELECT message_id FROM context_exclusions)''',(user,consent_floor))}
         metadata={r['note_id']:r for r in self.db.rows('SELECT m.* FROM memory_l1_metadata m JOIN memory_l1 n ON n.id=m.note_id WHERE n.user_id=?',(user,))}
         external={r['note_id'] for r in self.db.rows('SELECT note_id FROM memory_transaction_sources WHERE user_id=?',(user,))}
         return [{**n,**{k:v for k,v in metadata.get(n['id'],{}).items() if k!='note_id'}} for n in notes
-                if (n['id'] in external or n['source_message'] is not None and n['source_message']>consent_floor) and metadata.get(n['id'],{}).get('valid_from',0)<=now and (metadata.get(n['id'],{}).get('valid_until') is None or metadata[n['id']]['valid_until']>now)]
+                if (n['id'] in external or n['source_message'] in visible and n['session_id'] in (None,visible[n['source_message']])) and metadata.get(n['id'],{}).get('valid_from',0)<=now and (metadata.get(n['id'],{}).get('valid_until') is None or metadata[n['id']]['valid_until']>now)]
 
     def lexical(self,user,notes,terms,*,include_scores=False):
         if not notes or not terms:return []
@@ -84,8 +117,13 @@ class SQLiteRepository:
                 publish_summaries(c,user)
         summary=self.db.one("SELECT s.* FROM memory_l3_summaries s JOIN users u ON u.id=s.user_id WHERE s.user_id=? AND s.domain IN (?, 'global') AND s.summary_type='profile' AND s.status='active' AND s.memory_version=u.memory_version AND (s.valid_until IS NULL OR s.valid_until>?) ORDER BY s.domain=? DESC LIMIT 1",(user,domain,time.time(),domain))
         if summary:
-            eligible={n['id'] for n in self.notes(user)}
-            if set(json.loads(summary['note_ids'])).issubset(eligible):return {'text':summary['text'],'note_ids':json.loads(summary['note_ids'])}
+            ids=json.loads(summary['note_ids'])
+            eligible={n['id'] for n in self.evidence_notes(user,ids)}
+            valid=set(ids).issubset(eligible)
+            from .diagnostics import record
+            record('profile_evidence',{'domain':summary['domain'],'cited_note_ids':ids,
+                'excluded_note_ids':sorted(set(ids)-eligible),'status':'eligible' if valid else 'unsupported'})
+            if valid:return {'text':summary['text'],'note_ids':ids}
         return {'text':'', 'note_ids':[]}
 
     def inspect(self, user, **options):

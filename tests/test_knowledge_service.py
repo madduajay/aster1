@@ -28,7 +28,7 @@ def kernel(database):return KnowledgeService(database)
 
 def test_seven_real_components_and_compatibility(database,users,kernel):
     uid=users[0]['id'];sid,mid,fid=fact(database,uid)
-    result=kernel.call('retrieve',uid,('hotel',sid))
+    result=kernel.call('retrieve',uid,('Marriott',sid))
     assert result['notes'][0]['source_fact']==fid
     assert len(kernel.call('health')['components'])==7
     assert kernel.call('legacy.context',uid,(sid,''))['long_term_facts']
@@ -114,16 +114,16 @@ def test_corrections_forgetting_and_withdrawal_clear_all_paths(database,users,ke
     store=kernel.repository.store;store.snapshot(uid,'D2','profile')
     store.save_edge(uid,'profile',edge(['fact:'+str(fid)]))
     store.save_profile(uid,'profile','Prefers Marriott',['fact:'+str(fid)])
-    assert kernel.call('retrieve',uid,('hotel',sid))['graph']
+    assert kernel.call('retrieve',uid,('Marriott',sid))['graph']
     command=f'/correct {fid} I prefer Hyatt hotels'
     source=database.message(uid,sid,'user',command)
     kernel.call('command',uid,(sid,source,command))
-    result=kernel.call('retrieve',uid,('hotel',sid))
+    result=kernel.call('retrieve',uid,('Hyatt',sid))
     assert 'Marriott' not in json.dumps(result) and 'Hyatt' in json.dumps(result)
     kernel.call('forget',uid,('all',))
-    assert not kernel.call('retrieve',uid,('hotel',sid))['notes']
-    assert not kernel.call('retrieve',uid,('hotel',sid))['graph']
-    assert kernel.call('retrieve',uid,('hotel',sid))['profile']==''
+    assert not kernel.call('retrieve',uid,('Marriott',sid))['notes']
+    assert not kernel.call('retrieve',uid,('Marriott',sid))['graph']
+    assert kernel.call('retrieve',uid,('Marriott',sid))['profile']==''
 
 
 def test_exact_owned_command_source_is_required(database,users,kernel):
@@ -228,11 +228,12 @@ async def test_failed_service_d1_never_leaves_sources_marked_completed(database,
     uid=users[0]['id'];sid=database.new_session(uid)
     mid=database.message(uid,sid,'user','I prefer Marriott hotels')
     import personal_agent.dreaming_agents as module
-    async def interrupted(*a,**kw):
-        episode=kernel.repository.store.episodes(uid)[0]
-        kernel.repository.store.review_episode(uid,'coverage-failure',episode['id'],reason='Partial review')
+    async def interrupted(staged,user,stage,job,*args):
+        episode=staged.store.episodes(uid)[0]
+        staged.db.execute("INSERT INTO memory_episode_reviews VALUES(?,?,?,'skipped','test','Partial review','[]',?,0)",
+            (episode['id'],uid,job,episode['payload']))
         raise RuntimeError('Coverage provider unavailable')
-    monkeypatch.setattr(module,'create_deep_agent',lambda **kw:SimpleNamespace(ainvoke=interrupted))
+    monkeypatch.setattr(module.DreamingAgent,'_run',interrupted)
     with pytest.raises(RuntimeError):await kernel.agents.run(uid,'D1','coverage-failure')
     assert not database.one('SELECT episode_id FROM memory_episode_reviews WHERE run_id=?',('coverage-failure',))
     assert database.one('SELECT state FROM memory_dream_runs WHERE id=?',('coverage-failure',))['state']=='failed'

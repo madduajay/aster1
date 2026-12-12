@@ -34,8 +34,13 @@ class Gateway:
         self.service=service;self.db=service.db;self.security=Security(config.RUNTIME)
         self.store=Store(config.RUNTIME/'availability.sqlite');self.client=None;self.worker=None;self.runner=None
 
-    def default_cabin(self,user):
-        return 'economy'
+    def preferred_cabin(self,user):
+        from personal_agent.memory_client import gateway_for
+        from .followup import cabins
+        known=set()
+        for preference in gateway_for(self.service).call('preferences',user):
+            if any(t in preference['memory_key'] for t in ('travel','cabin','flight')):known.update(cabins(preference['text']))
+        return next(iter(known)) if len(known)==1 else None
 
     def pending(self,user,session,floor=0):
         newer=[];pending=[]
@@ -49,7 +54,7 @@ class Gateway:
                 if result['status']=='needs_input' and not superseded:
                     try:
                         raw=dict(result['criteria'])
-                        if domain=='flights' and not raw.get('cabin'):raw['cabin']=self.default_cabin(user)
+                        if domain=='flights' and not raw.get('cabin'):raw['cabin']=self.preferred_cabin(user)
                         if domain=='flights' and not raw.get('origin'):
                             from .followup import flight_origin
                             source=self.db.one("SELECT content FROM messages WHERE id=? AND session_id=? AND role='user'",(envelope['source_message_id'],session))
@@ -78,7 +83,7 @@ class Gateway:
             group=json.loads(row['result']).get('results',[])
             for result in group:
                 if result['domain']=='flights' and result['status']=='needs_input' and not result['criteria'].get('cabin'):
-                    raw={**result['criteria'],'cabin':self.default_cabin(user)}
+                    raw={**result['criteria'],'cabin':self.preferred_cabin(user)}
                     try:
                         normalized,missing=criteria('flights',raw)
                         result.update(criteria=normalized,missing_fields=missing,status='needs_input' if missing else 'ready_for_check')
@@ -169,6 +174,10 @@ class Gateway:
         if role=='travel':
             from .followup import accepted_travel_offer
             accepted=accepted_travel_offer(self.db,user,owned['session_id'],source)
+            if accepted:
+                floor=self.db.owned_session(user,owned['session_id'])['context_floor']
+                prior=self.db.one("SELECT id,content FROM messages WHERE session_id=? AND role='user' AND id<? AND id>? AND id NOT IN (SELECT message_id FROM context_exclusions) ORDER BY id DESC LIMIT 1",(owned['session_id'],source['id'],floor))
+                if prior:merged_messages=[prior,*merged_messages]
             present={q.get('domain') for q in raw}
             if accepted-present:
                 raw=[{**q,'criteria':dict(q.get('criteria',{}))} for q in raw]
@@ -247,9 +256,7 @@ class Gateway:
                     if field not in query.criteria and draft and key in draft['confirmed']:
                         query.criteria[field]=draft['confirmed'][key]['value']
                 if query.domain=='flights' and not query.criteria.get('cabin'):
-                    query.criteria['cabin']=self.default_cabin(user)
-                    if query.criteria['cabin']=='economy':
-                        self.db.event(run,'travel_assumptions',{'cabin':'economy'})
+                    query.criteria['cabin']=self.preferred_cabin(user)
             # Discovery belongs to the subagent. A main-model shortlist is not
             # equivalent to the user explicitly choosing a named resource.
             resource={'hotels':'hotel','dining':'venue','flights':'carrier'}[query.domain]
@@ -287,10 +294,6 @@ class Gateway:
                 query.criteria.pop(resource,None)
                 if query.domain=='flights':query.criteria.pop('connections',None)
                 query.research=True
-            if query.domain=='hotels' and not query.criteria.get('hotel') and not query.criteria.get('stars'):
-                # A named property or explicit rating wins over the search default.
-                query.criteria['stars']=4
-                self.db.event(run,'travel_assumptions',{'hotel_quality':'mid luxury (4-star)'})
             if query.domain=='dining' and query.criteria.get('cuisine') and not any(canonical(query.criteria['cuisine']) in canonical(content) for content in [source['content']]+[m['content'] for m in merged_messages]):query.criteria.pop('cuisine')
         if role=='travel':
             from .routes import location
@@ -368,7 +371,7 @@ class Gateway:
         if date_review and date_review['status']=='resolved' and date_review['span']['end']:
             destinations={q.criteria.get('destination') for q in queries if q.criteria.get('destination')}
             if len(destinations)==1:
-                size=next((q.criteria.get('passengers') or q.criteria.get('guests') for q in queries if q.criteria.get('passengers') or q.criteria.get('guests')),2)
+                size=next((q.criteria.get('passengers') or q.criteria.get('guests') for q in queries if q.criteria.get('passengers') or q.criteria.get('guests')),None)
                 self.db.event(run,'trip_dates_resolved',{'source_message':source['id'],
                     'criteria':{'start':date_review['span']['start'],'end':date_review['span']['end'],
                                 'location':next(iter(destinations)),'party_size':size}})
@@ -378,12 +381,31 @@ class Gateway:
         terms={'dining':('diet','cuisine','food','dining','restaurant','budget'),
             'travel':('travel','hotel','flight','cabin','airline','seat','room','budget','accommodation')}[role]
         preferences=[p for p in preferences if any(term in p['memory_key'].removeprefix('preference.') for term in terms)]
+        from .preference_policy import bind
+        context_row=self.db.one('SELECT resolution_json FROM memory_session_context_turns WHERE user_id=? AND session_id=? AND message_id=?',(user,owned['session_id'],source['id']))
+        source_ids=set(json.loads(context_row['resolution_json']).get('source_message_ids',[])) if context_row else set()
+        source_ids.add(source['id']);source_ids.update(m['id'] for m in merged_messages)
+        # A short follow-up may resolve through a pending availability task
+        # before the active-context resolver has selected its earlier sources.
+        for record in self.store.rows('SELECT envelope,result FROM tasks WHERE user_id=? AND session_id=? ORDER BY updated DESC LIMIT 30',(user,owned['session_id'])):
+            envelope=json.loads(record['envelope'])
+            if envelope['source_message_id']<=floor:continue
+            if any(r['domain']==q.domain and any(r.get('criteria',{}).get(k) and canonical(r['criteria'][k])==canonical(q.criteria.get(k)) for k in ('hotel','venue','destination','origin','location')) for r in json.loads(record['result']).get('results',[]) for q in queries):
+                source_ids.add(envelope['source_message_id'])
+        evidence=[m['content'] for m in reversed(self.db.visible_messages(user,owned['session_id'])) if m['role']=='user' and m['id'] in source_ids]
+        from personal_agent.travel_planning import TravelPlans
+        confirmed=(TravelPlans(self.db).load(user,owned['session_id']) or {}).get('confirmed',{})
+        evidence.extend(item['evidence'] for item in confirmed.values() if item.get('evidence'))
+        for query in queries:bind(query,evidence,preferences,validated=True,dates_known=bool(trip or date_review and date_review['status']=='resolved'))
         if role=='travel':self.db.event(run,'trip_context',{'queries':[q.model_dump() for q in queries]})
         prefs={p['memory_key']:p['text'] for p in preferences}
         if config.MEMORY_LAYERED_RETRIEVAL:
             memory=memory.store
             prefs['shared_memory']=memory.retrieve(user,role+' '+source['content'],owned['session_id'])
             memory.track_retrieval(user,owned['session_id'],prefs['shared_memory'],run)
+        from personal_agent.recommendations import preference_brief
+        brief=preference_brief({'current_user_message':source,'shared_memory':prefs.get('shared_memory',{})},'dining' if role=='dining' else 'travel')
+        if brief:prefs['recommendation_brief']=brief
         if role=='travel':
             from .option_counts import policy
             prefs['option_counts']=policy(self.db,run,source['content'],{q.domain for q in queries})

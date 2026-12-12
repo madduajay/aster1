@@ -196,7 +196,7 @@ class Transactions:
             if row['enabled']==0:continue
             local=datetime.fromtimestamp(now,ZoneInfo(row['timezone'] or config.TIMEZONE))
             if local.hour<(row['d2_hour'] if row['d2_hour'] is not None and row['d2_hour']>=0 else 2):continue
-            if self.db.one("SELECT 1 FROM runs WHERE user_id=? AND status IN ('running','resuming','approval','input')",(row['user_id'],)):continue
+            if self.db.one('SELECT 1 FROM memory_active_registry WHERE user_id=? AND lease_expires_at>?',(row['user_id'],now)):continue
             day=local.date().isoformat()
             if not self.db.one('SELECT 1 FROM transaction_days WHERE user_id=? AND day=? AND projected_at IS NOT NULL',(row['user_id'],day)):
                 jobs.append({'user_id':row['user_id'],'stage':'D2_TRANSACTIONS','job_id':'transactions:'+row['user_id']+':'+day,'day':day})
@@ -209,11 +209,13 @@ class Transactions:
         now=time.time()
         owner=self.db.one('SELECT memory_version FROM users WHERE id=?',(user,))
         if not owner:raise LookupError('Unknown owner')
-        if self.db.one("SELECT 1 FROM runs WHERE user_id=? AND status IN ('running','resuming','approval','input')",(user,)):return {'status':'deferred'}
+        if self.db.one('SELECT 1 FROM memory_active_registry WHERE user_id=? AND lease_expires_at>?',(user,now)):return {'status':'deferred'}
         previous=self.db.one('SELECT state FROM memory_dream_runs WHERE id=? AND user_id=?',(job,user))
         if previous and previous['state']=='completed':return {'status':'already_completed','added':0}
         watermark=self.db.one('SELECT COALESCE(MAX(m.id),0) n FROM messages m JOIN sessions s ON s.id=m.session_id WHERE s.user_id=?',(user,))['n']
         self.db.execute("INSERT INTO memory_dream_runs VALUES(?,?,'D2_TRANSACTIONS','running',?,0,?,?,NULL,NULL,1) ON CONFLICT(id) DO UPDATE SET state='running',error=NULL,attempts=attempts+1",(job,user,owner['memory_version'],watermark,now))
+        from .storage import StorageDesign
+        storage=StorageDesign(self.db);lease=storage.acquire(user,job)
         dream_snapshot(self.db,user,'D2_TRANSACTIONS',job,'before')
         try:
             self.ensure_ontology()
@@ -221,12 +223,18 @@ class Transactions:
             added=self.generate_day(user,day)
             result={'status':'completed','added':added,**self._publish_memories(user,day)}
             self.db.execute("UPDATE memory_dream_runs SET state='completed',completed=? WHERE id=?",(time.time(),job))
+            prior_d2=self.db.one("SELECT id FROM memory_dream_runs WHERE user_id=? AND stage='D2' AND state='completed' ORDER BY completed DESC LIMIT 1",(user,))
+            if prior_d2:
+                from .agent_memory import contribute
+                contribute(self.db,user,prior_d2['id'])
             capture_event(user,job,'spending_consolidated',{'day':day,**result})
             return result
         except BaseException as exc:
             self.db.execute("UPDATE memory_dream_runs SET state='failed',completed=?,error=? WHERE id=?",(time.time(),type(exc).__name__,job))
             raise
-        finally:dream_snapshot(self.db,user,'D2_TRANSACTIONS',job,'after')
+        finally:
+            self.db.execute('UPDATE memory_active_registry SET lease_owner=NULL,lease_expires_at=0 WHERE user_id=? AND lease_owner=? AND fencing_token=?',(user,job,lease))
+            dream_snapshot(self.db,user,'D2_TRANSACTIONS',job,'after')
 
 
 def main():

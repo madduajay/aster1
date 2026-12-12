@@ -52,6 +52,19 @@ async def test_full_answer_finishes_through_remote_memory_json_api(database,user
                 assert database.one('SELECT message_id FROM memory_response_notes WHERE message_id=? AND note_id=?',(answers[0]['id'],'fact:'+str(fid)))
                 assert database.one('SELECT message_id FROM message_facts WHERE message_id=? AND fact_id=?',(answers[0]['id'],fid))
             assert database.one("SELECT id FROM events WHERE run_id=? AND kind='answer'",(run,))
+            # A real harness run records its original handoff even with judging
+            # disabled, including provenance crossing the remote JSON boundary.
+            from personal_agent.eval_capture import _workers
+            from personal_agent.knowledge.session_inspection import prompt_memory
+            _workers[config.RUNTIME].queue.join()
+            mid=database.one("SELECT json_extract(payload,'$.message_id') mid FROM events WHERE run_id=? AND kind='request_message'",(run,))['mid']
+            evidence=prompt_memory(database,uid,sid,mid)['snapshots'][0]
+            assert evidence['complete'] and evidence['supplied_to_harness']
+            assert evidence['resolved_context']['context_label']=='F'+str(mid)
+            assert evidence['resolved_context']['failure']=='model_unavailable'
+            assert evidence['cache']['cache_hit'] is False and evidence['cache']['cache_key']
+            assert evidence['cache']['expires_at']-evidence['cache']['created_at']==360
+            assert bool(evidence['shared_memory']['notes'])==with_memory
             await engine.client.close()
 
 

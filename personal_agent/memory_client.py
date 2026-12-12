@@ -53,7 +53,7 @@ class MemoryGateway:
     def normalize(operation,args):
         if operation=='store.retrieve':operation='retrieve'
         if operation=='store.ontology':operation='ontology'
-        global_ops={'ontology','ontology_inspect','seed_users','health','drain','running_dreams'}
+        global_ops={'ontology','ontology_inspect','seed_users','health','drain','running_dreams','agent_memory'}
         if operation in global_ops:return operation,'',args
         if not args:raise ValueError('Memory owner required')
         return operation,args[0],args[1:]
@@ -71,6 +71,15 @@ class MemoryGateway:
         if response.status_code>=500:raise MemoryUnavailable('Memory & Knowledge Service is unavailable')
         response.raise_for_status();return response.json()
 
+    @staticmethod
+    def memory_reference(response):
+        result={'id':response.headers.get('X-Aster-Memory-Trace'),'cache_hit':response.headers.get('X-Aster-Memory-Cache')=='hit',
+            'cache_key':response.headers.get('X-Aster-Memory-Cache-Key')}
+        for key,label in [('created_at','Created-At'),('expires_at','Expires-At')]:
+            try:result[key]=float(response.headers['X-Aster-Memory-Cache-'+label])
+            except (KeyError,ValueError):result[key]=None
+        return result
+
     def call(self,operation,*args,**kwargs):
         operation,user,args=self.normalize(operation,args)
         if self.kernel:
@@ -82,7 +91,7 @@ class MemoryGateway:
                 response=client.post(self.url+'/v1/'+operation,json=jsonable_encoder({'args':args,'kwargs':kwargs}))
         except (httpx.TransportError,OSError) as exc:raise MemoryUnavailable('Memory & Knowledge Service is unavailable') from exc
         value=self.result(response)
-        if operation=='retrieve':self.trace_reference.set({'id':response.headers.get('X-Aster-Memory-Trace'),'cache_hit':response.headers.get('X-Aster-Memory-Cache')=='hit'})
+        if operation=='retrieve':self.trace_reference.set(self.memory_reference(response))
         return value
 
     async def acall(self,operation,*args,**kwargs):
@@ -90,13 +99,15 @@ class MemoryGateway:
         if self.kernel:
             value=await self.kernel.acall(operation,user,args,kwargs,self.role)
             if operation=='retrieve':self.trace_reference.set(self.kernel.trace_reference.get())
+            if operation in {'resolve_retrieve','resolve_context'}:self.trace_reference.set(value['cache'])
             return value
         try:
             async with httpx.AsyncClient(**self.options(user)) as client:
                 response=await client.post(self.url+'/v1/'+operation,json=jsonable_encoder({'args':args,'kwargs':kwargs,'asynchronous':True}))
         except (httpx.TransportError,OSError) as exc:raise MemoryUnavailable('Memory & Knowledge Service is unavailable') from exc
         value=self.result(response)
-        if operation=='retrieve':self.trace_reference.set({'id':response.headers.get('X-Aster-Memory-Trace'),'cache_hit':response.headers.get('X-Aster-Memory-Cache')=='hit'})
+        if operation=='retrieve':self.trace_reference.set(self.memory_reference(response))
+        if operation in {'resolve_retrieve','resolve_context'}:self.trace_reference.set(value['cache'])
         return value
 
     async def retrieve(self,user,query='',session=None,current_request=None):

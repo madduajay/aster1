@@ -49,6 +49,7 @@ def memory_state(db,user,layer='all',limit=25,offset=0,query=''):
         def count(table):return c.execute('SELECT COUNT(*) FROM '+table+' WHERE user_id=?',(user,)).fetchone()[0]
         counts={k:count('memory_'+k) for k in ('l0','l1','l2_entities','l2_edges','l3')}
         counts['transactions']=count('transactions')
+        counts['conversations']=c.execute('SELECT COUNT(*) FROM sessions WHERE user_id=?',(user,)).fetchone()[0]
         counts['l3']+=c.execute("SELECT COUNT(*) FROM memory_l3_summaries WHERE user_id=? AND domain='spending' AND summary_type='spending'",(user,)).fetchone()[0]
         def matching(search):
             where='user_id=?';args=[user]

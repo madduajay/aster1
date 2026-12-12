@@ -66,7 +66,7 @@ async def test_main_shortlist_cannot_bypass_subagent_discovery(database,users,do
 async def test_main_discards_malformed_optional_connections_before_delegating(database,users):
     service=service_for(database,[AIMessage(content='Hi')]);uid=users[0]['id'];sid=database.new_session(uid)
     try:
-        database.message(uid,sid,'user','Business class flights from Phoenix to Dubai for 2 passengers')
+        database.message(uid,sid,'user','Business class flights from Phoenix to Dubai for 2 passengers on 2099-12-01')
         database.execute("INSERT INTO runs(id,user_id,session_id,status,created) VALUES('route-error',?,?,'running',?)",(uid,sid,time.time()))
         query=service.availability.envelope(uid,'route-error',[{'domain':'flights','criteria':{**F,'connections':'nonstop'}}],'travel').queries[0]
         assert 'connections' not in query.criteria

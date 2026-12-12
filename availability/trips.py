@@ -53,7 +53,7 @@ def dining_followup(db,store,user,run,text,queries):
                 except (ValueError,TypeError):continue
                 meals=[meal for meal in MEALS if re.search(r'\b'+meal+r'\b',text,re.I)]
                 meals=meals or list(dict.fromkeys(q.get('criteria',{}).get('meal') for q in queries if q.get('criteria',{}).get('meal') in MEALS)) or list(MEALS)
-                return {'start':start,'end':end,'location':city,'party_size':c.get('guests',c.get('passengers',2)),'meals':meals}
+                return {'start':start,'end':end,'location':city,'party_size':c.get('guests',c.get('passengers')),'meals':meals}
     return {}
 
 
@@ -80,10 +80,9 @@ def scope(db,user,run):
             else:continue
             for key,value in fields.items():
                 if value and not result.get(key):result[key]=value
-    if not result.get('party_size'):result['party_size']=2
     try:
         start=date.fromisoformat(result['start']);end=date.fromisoformat(result['end'])
-        if not 0<=(end-start).days<=30 or not result.get('location') or not 1<=result['party_size']<=20:return {}
+        if not 0<=(end-start).days<=30 or not result.get('location') or not 1<=result.get('party_size',0)<=20:return {}
     except (KeyError,ValueError,TypeError):return {}
     return result
 

@@ -244,12 +244,46 @@ def create_app(database=None, service=None):
         if scope is not None:raise HTTPException(403,'Owner access is required')
         return gateway_for(request.app.state.service).call('ontology_inspect')
 
+    @app.get('/api/memory/inspection/agent')
+    async def inspector_agent_memory(request:Request,scope=Depends(inspector_scope)):
+        if scope is not None:raise HTTPException(403,'Owner access is required')
+        return gateway_for(request.app.state.service).call('agent_memory')
+
     @app.get('/api/memory/inspection/users/{user_id}')
     async def inspector_state(user_id:str,request:Request,scope=Depends(inspector_scope),
                               layer:str=Query('all',pattern='^(all|l0|l1|l2|l3|transactions)$'),limit:int=Query(25,ge=1,le=100),
                               offset:int=Query(0,ge=0,le=1000000),q:str=Query('',max_length=200)):
         if scope is not None and scope!=user_id:raise HTTPException(403,'This memory belongs to another user')
         return gateway_for(request.app.state.service).call('inspect',user_id,layer=layer,limit=limit,offset=offset,query=q.strip())
+
+    @app.get('/api/memory/inspection/users/{user_id}/conversation-activity')
+    async def inspector_session_activity(user_id:str,request:Request,response:Response,scope=Depends(inspector_scope),session_id:str|None=None):
+        if scope is not None and scope!=user_id:raise HTTPException(403,'This memory belongs to another user')
+        response.headers['Cache-Control']='no-store'
+        return await gateway_for(request.app.state.service).acall('inspect_session_activity',user_id,session_id)
+
+    @app.get('/api/memory/inspection/users/{user_id}/sessions')
+    async def inspector_sessions(user_id:str,request:Request,response:Response,scope=Depends(inspector_scope),
+                                 limit:int=Query(25,ge=1,le=100),offset:int=Query(0,ge=0,le=1000000),
+                                 q:str=Query('',max_length=200),active_only:bool=True):
+        if scope is not None and scope!=user_id:raise HTTPException(403,'This memory belongs to another user')
+        response.headers['Cache-Control']='no-store'
+        return await gateway_for(request.app.state.service).acall('inspect_sessions',user_id,
+            limit=limit,offset=offset,query=q.strip(),active_only=active_only)
+
+    @app.get('/api/memory/inspection/users/{user_id}/sessions/{session_id}')
+    async def inspector_session(user_id:str,session_id:str,request:Request,response:Response,scope=Depends(inspector_scope),
+                                limit:int=Query(50,ge=1,le=100),before_message:int|None=Query(None,ge=1)):
+        if scope is not None and scope!=user_id:raise HTTPException(403,'This memory belongs to another user')
+        response.headers['Cache-Control']='no-store'
+        return await gateway_for(request.app.state.service).acall('inspect_session',user_id,session_id,
+            limit=limit,before_message=before_message)
+
+    @app.get('/api/memory/inspection/users/{user_id}/sessions/{session_id}/prompts/{message_id}')
+    async def inspector_prompt_memory(user_id:str,session_id:str,message_id:int,request:Request,response:Response,scope=Depends(inspector_scope)):
+        if scope is not None and scope!=user_id:raise HTTPException(403,'This memory belongs to another user')
+        response.headers['Cache-Control']='no-store'
+        return await gateway_for(request.app.state.service).acall('inspect_prompt_memory',user_id,session_id,message_id)
 
     # Eval reports can contain inputs from many users: owner access only.
     def eval_owner(request:Request):

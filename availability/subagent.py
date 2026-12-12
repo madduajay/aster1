@@ -49,6 +49,12 @@ class Agent:
                 shared=await self.shared_memory.call('retrieve',task.user_id,{'query':self.role+' '+json.dumps([q.criteria for q in task.queries]),'session_id':task.session_id})
                 shared_context=shared
             except (httpx.HTTPError,ConnectionError,OSError):pass
+        from personal_agent.recommendations import preference_brief
+        def brief_for(domain,preferences=None):
+            preferences=task.preferences if preferences is None else preferences
+            existing=preferences.get('recommendation_brief') or {}
+            return preference_brief({'current_user_message':{'content':existing.get('current_request','')},
+                'shared_memory':shared_context if preferences is task.preferences else preferences.get('shared_memory',{})},'dining' if domain=='dining' else 'travel')
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             old=db.execute('SELECT user_id,envelope FROM tasks WHERE id=?',(task.request_id,)).fetchone()
@@ -76,7 +82,10 @@ class Agent:
             base=bases[index]
             return key_for(base['domain'],base['criteria'])
 
-        def key_for(domain,c):return digest([domain,identity(domain,{k:v for k,v in c.items() if k in {'hotel','venue','cuisine','meal','location','destination','origin','carrier','cabin','stars'}})])
+        def key_for(domain,c,preferences=None):
+            brief=brief_for(domain,preferences)
+            preference_text=sorted(n['text'] for n in (brief or {}).get('preferences',[]))
+            return digest([domain,identity(domain,{k:v for k,v in c.items() if k in {'hotel','venue','cuisine','meal','location','destination','origin','carrier','cabin','stars'}}),preference_text,(brief or {}).get('current_request','')])
 
         def evidence_for(index):
             return next((r for i,r in research.items() if research_key(i)==research_key(index)),None)
@@ -172,7 +181,9 @@ class Agent:
                 target=task.preferences.get('option_counts',{}).get(domain,{}).get('count',5)
                 if domain=='dining':target=10
                 if c.get(resource):target=1
-                evidence=await search(self.research_client,domain,{**c,'_option_limit':min(target,10)},focus,selected)
+                brief=brief_for(domain)
+                options={'preference_context':brief} if brief else {}
+                evidence=await search(self.research_client,domain,{**c,'_option_limit':min(target,10)},focus,selected,**options)
                 research[query_index]=evidence
                 # Larger explicit lists are gathered in bounded batches, not
                 # silently truncated to a display cap. Preserve partial proof.
@@ -181,7 +192,7 @@ class Agent:
                     found=evidence.get('candidates',[])
                     if len(found)>=target:break
                     exclusions={'_exclude_routes':[{'carrier':item['name'],'connections':item.get('connections',[])} for item in found]} if domain=='flights' else {'_exclude_names':[item['name'] for item in found]}
-                    async with asyncio.timeout(max(1,40-(time.monotonic()-began))):extra=await search(self.research_client,domain,{**c,'_option_limit':min(10,target-len(found)),**exclusions},focus,selected)
+                    async with asyncio.timeout(max(1,40-(time.monotonic()-began))):extra=await search(self.research_client,domain,{**c,'_option_limit':min(10,target-len(found)),**exclusions},focus,selected,**options)
                     known={(canonical(item['name']),tuple(item.get('connections',[]))) for item in found}
                     added=[item for item in extra.get('candidates',[]) if (canonical(item['name']),tuple(item.get('connections',[]))) not in known]
                     evidence={**evidence,'candidates':found+added,'sources':list({s['url']:s for s in evidence.get('sources',[])+extra.get('sources',[])}.values())}
@@ -196,7 +207,7 @@ class Agent:
                     found=False
                     for item in response.get('research',[]):
                         q=previous['queries'][item['query_index']]
-                        if item.get('candidates') and key_for(q['domain'],q['criteria'])==research_key(query_index):
+                        if item.get('candidates') and key_for(q['domain'],q['criteria'],previous.get('preferences',{}))==research_key(query_index):
                             research[query_index]={**item,'cached_research':True};found=True;break
                     if found:break
             return json.dumps(research[query_index])

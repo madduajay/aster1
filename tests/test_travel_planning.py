@@ -17,13 +17,12 @@ from personal_agent.service import Service
 from personal_agent.travel_planning import DraftUpdate, TravelPlans, planning_disclosure, displayed_travel_window, DEFAULTS
 
 
-def test_itinerary_disclosure_labels_defaults_and_full_proposed_dates():
+def test_itinerary_disclosure_omits_defaults_and_keeps_supplied_dates():
     result=planning_disclosure({'assumptions':DEFAULTS},
         {'departure_date':'2027-01-19','return_date':'2027-01-25'},
         {'start':'2027-01-19','end':'2027-01-25'})
-    assert '**Planning defaults (assumed):**' in result
-    assert 'economy cabin' in result and 'mid luxury (4-star) hotels' in result
-    assert '2 travelers' in result and '1 room' in result
+    assert 'Planning defaults' not in result
+    assert 'economy cabin' not in result and '4-star' not in result
     assert '**Proposed travel dates:** Jan 19, 2027 → Jan 25, 2027.' in result
 
 
@@ -50,7 +49,7 @@ def test_discovery_omits_logistics_defaults_but_keeps_researched_dates():
     result=planning_disclosure(draft,{}, {'start':'2027-02-01','end':'2027-02-07'},discovery=True)
     assert 'Proposed travel dates' in result and 'Feb 01, 2027' in result
     assert 'Planning defaults' not in result and 'economy' not in result
-    assert 'economy cabin' in planning_disclosure(draft,{})
+    assert planning_disclosure(draft,{})==''
 
 
 def test_confirmed_dates_override_stale_assumption_labels_without_active_trip():
@@ -136,7 +135,7 @@ def test_draft_survives_restart_is_scoped_and_does_not_promote_assumptions(datab
     plans, user, session, mid = seed(database, users)
     patch = DraftUpdate(confirmed=[confirmed('duration_days', 14, mid, 'two weeks')], destinations=[destination()])
     draft = plans.update(user, session, mid, patch, SOURCES, TODAY)
-    assert draft['assumptions'] == {'cabin': 'economy', 'hotel_quality': 'mid luxury (4-star)', 'travelers': 2, 'rooms': 1}
+    assert draft['assumptions'] == {}
     assert draft['confirmed']['duration_days']['value'] == 14
     reloaded = TravelPlans(Database(database.path)).load(user, session)
     assert reloaded == draft
@@ -217,7 +216,7 @@ def test_context_clear_and_forgotten_evidence_hide_old_draft(database, users):
 @pytest.mark.parametrize('start,end,label', [
     ('2089-12-01', '2089-12-07', 'best_overall_fit'),
     ('2090-05-01', '2090-05-15', 'best_overall_fit'),
-    ('2091-05-01', '2091-05-07', 'seasonal_fit'),
+    ('2091-05-01', '2091-05-06', 'seasonal_fit'),
 ])
 def test_windows_enforce_future_horizon_and_equal_duration(database, users, start, end, label):
     plans, user, session, mid = seed(database, users)
@@ -227,14 +226,12 @@ def test_windows_enforce_future_horizon_and_equal_duration(database, users, star
 
 
 def test_choose_and_flexible_windows_remain_provisional(database, users):
-    plans, user, session, mid = seed(database, users)
-    patch = DraftUpdate(destinations=[destination()], selected={'destination': 'Portugal', 'source_message_id': mid, 'evidence': 'choose something'})
-    draft = plans.update(user, session, mid, patch, SOURCES, TODAY)
-    assert draft['selected']['destination'] == 'Portugal'
-    assert 'destination' not in draft['confirmed']
-    draft = plans.update(user, session, mid, DraftUpdate(windows=[{'start_date': '2090-05-01', 'end_date': '2090-05-07',
-        'label': 'best_overall_fit', 'reason': 'Spring', 'source_urls': [URL]}]), SOURCES, TODAY)
-    assert 'window_label' not in draft['selected'] and not draft['confirmed']
+    plans,user,session,mid=seed(database,users,'Choose Portugal for a week.')
+    patch=DraftUpdate(confirmed=[confirmed('duration_days',7,mid,'a week')],destinations=[destination()])
+    plans.update(user,session,mid,patch,SOURCES,TODAY)
+    draft=plans.update(user,session,mid,DraftUpdate(windows=[{'start_date':'2090-05-01','end_date':'2090-05-07','label':'best_overall_fit','reason':'Spring','source_urls':[URL]}]),SOURCES,TODAY)
+    assert 'window_label' not in draft['selected'] and 'start_date' not in draft['confirmed']
+    assert plans.propose_window(user,session,mid,'Portugal',TODAY) is None
 
 
 async def run_planning(database, users, intent, user_text, responses, **decision_flags):
@@ -255,73 +252,32 @@ async def run_planning(database, users, intent, user_text, responses, **decision
 @pytest.mark.parametrize('itinerary',[False,True])
 @pytest.mark.parametrize('bad_source_id',[False,True])
 @pytest.mark.parametrize('initial_intent',['check_availability','none','inferred_dates'])
-async def test_undated_trip_researches_chooses_and_shares_dates_before_inventory(database,users,monkeypatch,itinerary,bad_source_id,initial_intent):
-    from availability.gateway import Gateway
+async def test_undated_trip_clarifies_without_inventing_or_checking_dates(database,users,monkeypatch,itinerary,bad_source_id,initial_intent):
     monkeypatch.setattr('personal_agent.agent.clock_context',lambda:{'date':TODAY.isoformat()})
-    captured=[]
-    async def check(gateway,user,run,queries,role,*args,**kwargs):
-        task=gateway.envelope(user,run,queries,role)
-        captured.append(task)
-        result={'results':[{'domain':q.domain,'criteria':q.criteria,'status':'completed','available':False,'options':[]} for q in task.queries]}
-        gateway.db.event(run,'availability_result',result)
-        return result
-    monkeypatch.setattr(Gateway,'delegate',check)
-    window={'start_date':'2090-05-01','end_date':'2090-05-07','label':'best_overall_fit',
-            'reason':'Suitable sunny season according to the tourism guide','source_urls':[URL]}
-    queries=[{'domain':'flights','criteria':{'origin':'Phoenix','destination':'Portugal'}},
-             {'domain':'hotels','criteria':{'destination':'Portugal'}}]
-    sightseeing=AsyncMock(return_value={'answer':'Lisbon sights','sources':SOURCES,'attractions':[{'name':'Belém Tower','source_url':URL,'period':'morning'}]})
-    monkeypatch.setattr('availability.activities.search',sightseeing)
-    def compose(db,gateway,user,run,*args,**kwargs):
-        db.event(run,'trip_plan',{})
-        return {'status':'completed'}
-    monkeypatch.setattr('availability.presentation.compose',compose)
-    monkeypatch.setattr('availability.presentation.render',lambda plan:'A sourced itinerary.')
-    replies=[call('web_search',{'query':'Portugal best sunny travel season','official_domains':['visitportugal.com']},'season'),
-        call('update_travel_plan',{'update':{'windows':[window],
-            'confirmed':[{'field':'origin','value':'Phoenix','source_message_id':-1,'evidence':'Phoenix'}] if bad_source_id else []}},'dates'),
-        call('delegate_travel',{'queries':queries},'inventory')]
-    if itinerary:replies += [call('web_search',{'query':'Lisbon sights','official_domains':['visitportugal.com']},'sights'),call('compose_trip',{'days':[]},'compose')]
-    replies += [AIMessage(content='I chose May 1–7 for seasonal fit; you can change these proposed dates. No matching inventory was returned.')]
     flags={'trip_start':'2090-02-01','trip_end':'2090-02-07'} if initial_intent=='inferred_dates' else {}
-    service,model,router,user,sid,run=await run_planning(database,users,'check_availability' if initial_intent=='inferred_dates' else initial_intent,'Phoenix AZ',replies,
+    service,model,router,user,sid,run=await run_planning(database,users,'check_availability' if initial_intent=='inferred_dates' else initial_intent,
+        'Plan a trip to Portugal from Phoenix'+(' with an itinerary' if itinerary else ''),
+        [AIMessage(content='What dates and trip length would you like? Please also share your traveler count and any hotel or budget preferences.')],
         trip_destination='Portugal',travel_availability=True,trip_itinerary=itinerary,**flags)
     try:
         assert database.one('SELECT status FROM runs WHERE id=?',(run,))['status']=='completed'
-        assert [c['function']['name'] for c in model.choices[:3]]==['web_search','update_travel_plan','delegate_travel']
-        assert len(captured)==1
-        flight,hotel=captured[0].queries
-        assert flight.criteria['departure_date']==hotel.criteria['check_in']=='2090-05-01'
-        assert flight.criteria['return_date']==hotel.criteria['check_out']=='2090-05-07'
-        assert flight.criteria['cabin']=='economy'
-        draft=TravelPlans(database).load(user,sid)
-        if bad_source_id:
-            assert draft['confirmed']['origin']['source_message_id']==database.one("SELECT id FROM messages WHERE session_id=? AND role='user'",(sid,))['id']
-            assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='travel_draft_error'",(run,))
-        assert 'start_date' not in draft['confirmed'] and 'window_label' not in draft['selected']
+        assert not service.availability.store.rows('SELECT * FROM tasks')
+        assert not TravelPlans(database).load(user,sid)['windows']
+        assert not any(c and c.get('function',{}).get('name')=='delegate_travel' for c in model.choices)
         reply=database.rows("SELECT content FROM messages WHERE session_id=? AND role='assistant'",(sid,))[-1]['content']
-        assert 'Proposed travel dates' in reply and 'May 01, 2090 → May 07, 2090' in reply
-        assert 'Please provide departure date' not in reply
-        if not itinerary:
-            assert 'day-by-day itinerary could not be completed' not in reply
-            assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='itinerary_requested'",(run,))
-        else:assert database.one("SELECT id FROM events WHERE run_id=? AND kind='itinerary_requested'",(run,))
-        assert sightseeing.await_count==int(itinerary)
-        if itinerary:assert [c['function']['name'] for c in model.choices[:5]]==['web_search','update_travel_plan','delegate_travel','web_search','compose_trip']
+        assert 'dates' in reply and 'What' in reply and 'economy' not in reply
     finally:await service.close()
 
 
 def test_proposed_window_survives_restart_and_explicit_correction_clears_it(database,users):
     plans,user,sid,mid=seed(database,users,'Choose Portugal for a week.')
-    plans.update(user,sid,mid,DraftUpdate(windows=[{'start_date':'2090-05-01','end_date':'2090-05-07',
-        'label':'best_overall_fit','reason':'Seasonal fit','source_urls':[URL]}]),SOURCES,TODAY)
-    assert plans.propose_window(user,sid,mid,'Portugal',TODAY)['start']=='2090-05-01'
+    plans.update(user,sid,mid,DraftUpdate(confirmed=[confirmed('duration_days',7,mid,'a week')],windows=[{'start_date':'2090-05-01','end_date':'2090-05-07','label':'best_overall_fit','reason':'Seasonal fit','source_urls':[URL]}]),SOURCES,TODAY)
+    assert plans.propose_window(user,sid,mid,'Portugal',TODAY) is None
     draft=TravelPlans(Database(database.path)).load(user,sid)
-    assert 'Proposed travel dates' in planning_disclosure(draft,{})
-    assert not draft['confirmed']
+    assert len(draft['windows'])==1 and not draft['assumptions']
     correction=database.message(user,sid,'user','Actually start on 2090-06-01.')
     draft=plans.update(user,sid,correction,DraftUpdate(confirmed=[confirmed('start_date','2090-06-01',correction,'2090-06-01')]),[],TODAY)
-    assert not draft['windows'] and 'departure_date' not in draft['assumptions']
+    assert not draft['windows'] and not draft['assumptions']
 
 
 @pytest.mark.parametrize('intent,text', [('explore', 'Somewhere warm with good food for two weeks. Just choose.'),
@@ -372,7 +328,7 @@ async def test_exhausted_date_grounding_reports_planning_failure_instead_of_dini
         trip_destination='Dubai',trip_itinerary=True,travel_availability=True,dining_availability=True)
     try:
         answer=database.rows("SELECT content FROM messages WHERE session_id=? AND role='assistant'",(sid,))[-1]['content']
-        assert 'travel-date window' in answer and 'flight, hotel, and dining availability checks have not run' in answer
+        assert 'travel dates' in answer.lower() and 'invented' not in answer
         assert "I couldn't check dining availability" not in answer
         assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='availability_pending'",(run,))
     finally:await service.close()
@@ -437,7 +393,7 @@ async def test_observe_only_cannot_create_any_watch_schedule_or_workflow(databas
     finally:await service.close();await service.engine.client.close()
 
 
-def test_provider_validation_stays_strict_and_envelope_defaults_cabin(database, users):
+def test_provider_boundary_requires_unknown_cabin_and_accepts_saved_preference(database, users):
     assert 'cabin' in criteria('flights', {})[1]
     # Gateway normalizes planning defaults before crossing the strict provider boundary.
     from availability.gateway import Gateway
@@ -446,13 +402,13 @@ def test_provider_validation_stays_strict_and_envelope_defaults_cabin(database, 
     db.execute("INSERT INTO runs(id,user_id,session_id,status,created) VALUES('default-cabin',?,?,'running',?)", (user, sid, time.time()))
     gateway = Gateway(SimpleNamespace(db=db))
     query = gateway.envelope(user, 'default-cabin', [{'domain': 'flights', 'criteria': {k:v for k,v in F.items() if k!='cabin'}}], 'travel').queries[0]
-    assert query.criteria['cabin'] == 'economy'
-    assert not criteria('flights', query.criteria)[1]
+    assert 'cabin' not in query.criteria
+    assert {'cabin','passengers'}<=set(criteria('flights', query.criteria)[1])
     source=db.message(user,sid,'user','I always prefer business class for flights.')
     db.put_fact(user,'I always prefer business class for flights.',source,'preference.flight.cabin',evidence='I always prefer business class for flights.')
     db.message(user,sid,'user','Check flights from JFK to Dubai on December 1, 2099.')
     query=gateway.envelope(user,'default-cabin',[{'domain':'flights','criteria':{k:v for k,v in F.items() if k!='cabin'}}],'travel').queries[0]
-    assert query.criteria['cabin']=='economy'
+    assert query.criteria['cabin']=='business'
 
 
 def test_session_cabin_choice_wins_over_permanent_preference(database,users):
@@ -469,7 +425,7 @@ def test_session_cabin_choice_wins_over_permanent_preference(database,users):
     assert query.criteria['cabin']=='premium economy'
 
 
-def test_legacy_pending_flight_no_longer_requests_cabin(database,users):
+def test_legacy_pending_flight_keeps_unknown_cabin_missing(database,users):
     from availability.gateway import Gateway
     user=users[0]['id'];sid=database.new_session(user)
     mid=database.message(user,sid,'user','Check flights from Phoenix to Mexico.')
@@ -479,8 +435,8 @@ def test_legacy_pending_flight_no_longer_requests_cabin(database,users):
     result={'results':[{'domain':'flights','criteria':raw,'status':'needs_input','missing_fields':['cabin']}]}
     gateway.store.execute('INSERT INTO tasks VALUES(?,?,?,?,?,?,?)',(task.request_id,user,sid,'travel',task.model_dump_json(),json.dumps(result),time.time()))
     for records in (gateway.pending(user,sid),gateway.recent(user,sid)):
-        assert records[0]['criteria']['cabin']=='economy'
-        assert records[0]['status']=='ready_for_check' and records[0]['missing_fields']==[]
+        assert not records[0]['criteria'].get('cabin')
+        assert records[0]['status']=='needs_input' and records[0]['missing_fields']==['cabin']
     assert json.loads(gateway.store.one('SELECT result FROM tasks')['result'])==result
 
 
@@ -583,7 +539,7 @@ async def test_accepted_flights_and_hotels_offer_preserves_both_domains(database
     from availability.followup import accepted_travel_offer
     service=service_for(database,[AIMessage(content='Hi')]);gateway=service.availability
     uid=users[0]['id'];sid=database.new_session(uid)
-    database.message(uid,sid,'user','Costa Rica sounds good.')
+    database.message(uid,sid,'user','Costa Rica December 1 to 3, 2099 for two travelers, one room, business class sounds good.')
     database.message(uid,sid,'assistant','I can check flights and hotels for the March window next.')
     mid=database.message(uid,sid,'user',reply)
     run='accepted-offer'
@@ -598,7 +554,7 @@ async def test_accepted_flights_and_hotels_offer_preserves_both_domains(database
             flight=next(q for q in task.queries if q.domain=='flights')
             assert flight.criteria['departure_date']==H['check_in']
             assert flight.criteria['return_date']==H['check_out']
-            assert flight.criteria['cabin']=='economy'
+            assert flight.criteria['cabin']=='business'
             assert not flight.criteria.get('origin')
     finally:await service.close()
 
@@ -615,7 +571,7 @@ async def test_affirmative_offer_checks_both_even_when_model_only_requests_hotel
                {'status':'completed','available':True,'options':[{'name':'The Fifth Avenue Hotel','room_type':'Deluxe room','check_in':q.criteria['check_in'],'check_out':q.criteria['check_out']}]})} for q in task.queries],'research':[]}
     service.availability.check=check
     uid=users[0]['id'];sid=database.new_session(uid)
-    database.message(uid,sid,'user','Costa Rica in March.')
+    database.message(uid,sid,'user','Costa Rica December 1 to 3, 2099 for two travelers, one room, business class.')
     database.message(uid,sid,'assistant','If you want, I can check flights and hotels for the March window next.')
     try:
         run=(await service.submit(uid,sid,'sure, please do'))['run_id']

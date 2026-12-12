@@ -53,8 +53,8 @@ class Capture:
             except Exception:self.dropped.add(value[0]) # Missing capture is SKIP downstream, never a chat failure.
             finally:self.queue.task_done()
 
-    def put(self,user,session,run,message,context,retrieval_trace=None):
-        if not self.active() or context is None:return
+    def put(self,user,session,run,message,context,retrieval_trace=None,force=False):
+        if (not force and not self.active()) or context is None:return
         try:
             payload=json.dumps(redact({**context,'_eval_trace':retrieval_trace} if retrieval_trace else context),ensure_ascii=False)
             if len(payload)>150000:
@@ -64,14 +64,14 @@ class Capture:
         except Exception:pass
 
 
-def capture_context(user,session,run,message,context,retrieval_trace=None,*,harness_context=None):
+def capture_context(user,session,run,message,context,retrieval_trace=None,*,harness_context=None,force=False,delivery='initial'):
     """A bounded local handoff; all database I/O is on the capture thread."""
     try:
         runtime=config.RUNTIME
         # A disabled observer adds no capture thread or storage.
         if runtime not in _workers:
             settings=runtime/'eval-observer-config.json'
-            if not settings.exists():return
+            if not force and not settings.exists():return
             with _lock:
                 if runtime not in _workers:_workers[runtime]=Capture(runtime)
         if harness_context is not None:
@@ -80,19 +80,24 @@ def capture_context(user,session,run,message,context,retrieval_trace=None,*,harn
             context={'_eval_capture_version':2,'shared_memory':context,'conversation':dialogue,
                 'conversation_truncated':truncated,'request_focus':request_focus(harness_context),
                 'task_context':{k:harness_context[k] for k in ('clock','travel_draft','spending_task','travel_date_resolution') if k in harness_context}}
-        _workers[runtime].put(user,session,run,message,context,retrieval_trace)
+            context.update(memory_snapshot_version=1,delivery=delivery,supplied_to_harness=delivery in {'initial','followup_reusing_run_context','followup_resolved_context'},
+                short_term={k:harness_context[k] for k in ('current_user_message','summary','covered_through_message',
+                    'latest_summary_coverage','recent_messages','unsummarized_messages','active_request_messages','combined_user_request') if k in harness_context},
+                legacy_facts=harness_context.get('long_term_facts',[]),legacy_profile=harness_context.get('consolidated_profile'),
+                session_recall=harness_context.get('session_recall'),resolved_context=harness_context.get('active_context'))
+        _workers[runtime].put(user,session,run,message,context,retrieval_trace,force)
     except Exception:pass
 
 
-def capture_event(user,run,kind,payload):
+def capture_event(user,run,kind,payload,*,force=False):
     try:
         runtime=config.RUNTIME
         if runtime not in _workers:
-            if not (runtime/'eval-observer-config.json').exists():return
+            if not force and not (runtime/'eval-observer-config.json').exists():return
             with _lock:
                 if runtime not in _workers:_workers[runtime]=Capture(runtime)
         worker=_workers[runtime]
-        if worker.active():
+        if force or worker.active():
             if kind=='trace_end':payload={**payload,'capture_incomplete':run in worker.dropped}
             encoded=json.dumps(redact(payload),ensure_ascii=False)
             if len(encoded)>150000:
@@ -106,12 +111,13 @@ def capture_event(user,run,kind,payload):
 
 async def observed_tool(user,run,request,handler):
     call=request.tool_call
-    capture_event(user,run,'tool_start',{'name':call['name'],'arguments':call.get('args',{}),'call_id':call['id']})
+    memory_call=call['name'] in {'retrieve_shared_memory','aggregate_spending'}
+    capture_event(user,run,'tool_start',{'name':call['name'],'arguments':call.get('args',{}),'call_id':call['id']},force=memory_call)
     try:result=await handler(request)
     except BaseException as exc:
-        capture_event(user,run,'tool_error',{'call_id':call['id'],'error':type(exc).__name__})
+        capture_event(user,run,'tool_error',{'call_id':call['id'],'error':type(exc).__name__},force=memory_call)
         raise
-    capture_event(user,run,'tool_end',{'call_id':call['id'],'status':getattr(result,'status','completed'),'result':getattr(result,'content',str(result))})
+    capture_event(user,run,'tool_end',{'call_id':call['id'],'status':getattr(result,'status','completed'),'result':getattr(result,'content',str(result))},force=memory_call)
     return result
 
 
@@ -151,9 +157,10 @@ def capture_retrieval(user,trace):
     except Exception:return None
 
 
-def read_retrieval_trace(runtime,reference,user,session):
+def read_retrieval_trace(runtime,reference,user,session,*,_depth=0):
     """Owner report reader; a cache hit reuses the original immutable build trace."""
     missing={'status':'unavailable','reason':'No retrieval trace was captured for this context','cache_hit':(reference or {}).get('cache_hit')}
+    if _depth>1:return missing
     if not reference or not reference.get('id'):return missing
     path=runtime/'eval-context-capture.sqlite'
     if not path.exists():return missing
@@ -168,5 +175,22 @@ def read_retrieval_trace(runtime,reference,user,session):
         if total is None or set(parts)!=set(range(total)):return {'status':'incomplete','reason':'Trace capture is incomplete or expired','cache_hit':reference.get('cache_hit')}
         value=json.loads(''.join(parts[i] for i in range(total)))
         if value.get('retrieval',{}).get('scope')!={'user_id':user,'session_id':session}:return {'status':'unavailable','reason':'Trace scope did not match the prompt'}
+        if value.get('context_lookups'):
+            components=[{'lookup':lookup,'trace':read_retrieval_trace(runtime,lookup,user,session,_depth=_depth+1)}
+                for lookup in value['context_lookups']]
+            value['component_traces']=components
+            if any(c['trace']['status']!='captured' for c in components):
+                return {'status':'incomplete','reason':'One or more component retrieval traces are unavailable',**value}
+            candidates={};rankings=[];profiles=[];graph={}
+            for component in components:
+                retrieval=component['trace'].get('retrieval',{})
+                for note in retrieval.get('candidate_pool',[]):candidates[note['id']]=note
+                rankings.extend({**row,'context_label':component['lookup']['context_label']} for row in retrieval.get('ranking',[]))
+                profile=retrieval.get('l3_candidate',{}).get('text','')
+                if profile and profile not in profiles:profiles.append(profile)
+                for edge in retrieval.get('graph_pool',[]):graph[edge['id']]=edge
+            value['retrieval'].update(candidate_pool=list(candidates.values()),ranking=rankings,
+                l3_candidate={'text':'\n\n'.join(profiles)},graph_pool=list(graph.values()),
+                ranking_policy={'method':'independent_context_rankings','merge':'round_robin_notes_single_token_budget'})
         return {'status':'captured','reference':reference['id'],'cache_hit':reference.get('cache_hit',False),**value}
     except (sqlite3.Error,ValueError,KeyError):return {'status':'incomplete','reason':'Trace data could not be decoded'}

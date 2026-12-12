@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from ..layered_memory import digest
 
 SCHEMA_VERSION=3
-TTL_SECONDS=600
+TTL_SECONDS=360
 MISS=object()
 
 

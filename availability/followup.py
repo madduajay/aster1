@@ -25,7 +25,9 @@ def room_counts(text):
     return values
 
 
-def star_ratings(text):return {int(v) for v in re.findall(r'\b([1-5])[- ]star\b',text.casefold())}
+def star_ratings(text):
+    words={'one':1,'two':2,'three':3,'four':4,'five':5}
+    return {int(v) if v.isdigit() else words[v] for v in re.findall(r'\b([1-5]|one|two|three|four|five)[- ]star\b',text.casefold())}
 
 
 def party_counts(text):

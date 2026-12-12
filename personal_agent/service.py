@@ -144,7 +144,8 @@ class Service:
         active = self.active(user)
         if active:
             if text.strip() == '/stop':
-                self.db.message(user, session, 'user', text)
+                mid=self.db.message(user, session, 'user', text)
+                self.memory.save_declared_name(user,session,mid)
                 await self._cancel(user, active['id'])
                 reply = "Stopped. Inspect the website before repeating any pending action."
                 self.db.message(user, session, 'assistant', reply)
@@ -313,7 +314,8 @@ class Service:
             if changed != 1:
                 raise ValueError("Approval already handled")
         cursor = self.db.one("SELECT COALESCE(MAX(id),0) AS cursor FROM events WHERE run_id=?", (run_id,))['cursor']
-        self.db.message(user,run['session_id'],'user','Approve' if decision=='approve' else 'Cancel')
+        mid=self.db.message(user,run['session_id'],'user','Approve' if decision=='approve' else 'Cancel')
+        self.memory.save_declared_name(user,run['session_id'],mid)
         self.tasks[run_id] = asyncio.create_task(self.execute(user, run['session_id'], run_id, decision))
         return {"run_id": run_id, "after": cursor}
 
@@ -399,12 +401,18 @@ class Service:
             self.db.execute("UPDATE runs SET status='input' WHERE id=? AND user_id=? AND status='resuming' AND approval_id=?",(run_id,user,input_id))
             raise
         cursor=self.db.one('SELECT COALESCE(MAX(id),0) n FROM events WHERE run_id=?',(run_id,))['n']
-        self.db.message(user,run['session_id'],'user',value)
+        mid=self.db.message(user,run['session_id'],'user',value)
+        self.memory.save_declared_name(user,run['session_id'],mid)
         self.tasks[run_id]=asyncio.create_task(self.execute(user,run['session_id'],run_id,{'type':'browser_input','text':value,'completed_in_browser':completed_in_browser}))
         return {'run_id':run_id,'after':cursor}
 
-    def clarify_travel_dates(self,user,session,run,current,review):
+    async def clarify_travel_dates(self,user,session,run,current,review):
         if not review or review['status']!='clarify':return False
+        from .eval_capture import capture_context
+        resolved=await self.memory_gateway.acall('resolve_context',user,session,current['id']) if config.MEMORY_LAYERED_RETRIEVAL else {}
+        capture_context(user,session,run,current['id'],None,harness_context={
+            'current_user_message':current,'travel_date_resolution':review,'active_context':resolved.get('resolved_context')},
+            retrieval_trace=resolved.get('cache'),force=True,delivery='application_response')
         self.db.execute('UPDATE run_followups SET applied_at=? WHERE run_id=? AND message_id<=? AND applied_at IS NULL',(time.time(),run,current['id']))
         self.db.event(run,'response_reset',{})
         mid=self.db.message(user,session,'assistant',review['question'])
@@ -435,6 +443,13 @@ class Service:
         from .knowledge.history_queries import render_history_table
         body=render_history_table(recall)
         current=context['current_user_message']
+        from .eval_capture import capture_context
+        if config.MEMORY_LAYERED_RETRIEVAL and not context.get('active_context'):
+            resolved=await self.memory_gateway.acall('resolve_context',user,session,current['id'])
+            context['active_context']=resolved['resolved_context']
+        capture_context(user,session,run,current['id'],None,harness_context={
+            'current_user_message':current,'session_recall':recall,'active_context':context.get('active_context')},
+            retrieval_trace=self.memory_gateway.trace_reference.get(),force=True,delivery='application_response')
         self.db.execute('UPDATE run_followups SET applied_at=? WHERE run_id=? AND message_id<=? AND applied_at IS NULL',(time.time(),run,current['id']))
         mid=self.db.message(user,session,'assistant',body)
         self.layered_memory.store.record_response(user,mid,[])
@@ -442,6 +457,20 @@ class Service:
         self.db.event(run,'answer',body)
         await self.digest(user,session,run)
         return True
+
+    async def attach_active_memory(self,user,session,context):
+        """Resolve each new user turn, including messages merged into an active run."""
+        current=context['current_user_message'];through=context.get('active_context',{}).get('message_id',0)
+        messages={m['id']:m for m in context.get('active_request_messages',[]) if m.get('role')=='user' and m['id']>through}
+        if current['id']>through:messages[current['id']]=current
+        for message in sorted(messages.values(),key=lambda m:m['id']):
+            result=await self.memory_gateway.acall('resolve_retrieve',user,session,message['id'])
+            context['shared_memory']=result['memory'];context['active_context']=result['resolved_context']
+        from .conversation_context import request_focus
+        query=context.get('active_context',{}).get('retrieval_query') or request_focus(context)
+        facts=self.memory_gateway.call('facts',user,query)
+        context['long_term_facts']=[fact_context(f) for f in facts]
+        return [f['id'] for f in facts]+[n['source_fact'] for n in context.get('shared_memory',{}).get('notes',[]) if n.get('source_fact')]
 
     async def execute(self, user, session, run, decision=None, max_calls=24, max_searches=3):
         buffer = ''
@@ -458,7 +487,7 @@ class Service:
                 await self.attach_session_recall(user,session,run,early_context)
                 if await self.answer_history_table(user,session,run,early_context):return
             date_review=review_request(self.db,user,session,current,date.fromisoformat(clock_context()['date'])) if current else None
-            if self.clarify_travel_dates(user,session,run,current,date_review):return
+            if await self.clarify_travel_dates(user,session,run,current,date_review):return
             try:
                 async with asyncio.timeout(25):
                     await self.memory.retry_pending(user, session)
@@ -498,14 +527,11 @@ class Service:
             # Retrieve with the current question plus recent user topic, never
             # the older assistant's inferred subject.
             from .conversation_context import request_focus
-            topic = request_focus(context)
-            facts = self.memory_gateway.call('facts',user,topic)
-            context['long_term_facts'] = [fact_context(f) for f in facts]
-            dependencies = sorted(set(context.pop('memory_dependencies') + [f['id'] for f in facts]))
+            dependencies = sorted(set(context.pop('memory_dependencies')))
             context=prepare_context(self.db,user,run,context)
             current=context.get('current_user_message',current)
             date_review=review_request(self.db,user,session,current,date.fromisoformat(clock_context()['date']))
-            if self.clarify_travel_dates(user,session,run,current,date_review):return
+            if await self.clarify_travel_dates(user,session,run,current,date_review):return
             if date_review and date_review['status']=='resolved':
                 context['travel_date_resolution']=date_review
                 self.db.event(run,'travel_date_resolution',date_review)
@@ -515,16 +541,20 @@ class Service:
                     context['active_request_messages']=sources
                     context['combined_user_request']='\n\n'.join(m['content'] for m in sources)
             if config.MEMORY_LAYERED_RETRIEVAL:
-                topic=request_focus(context)
-                context['shared_memory']=await self.layered_memory.retrieve(user,topic,session,current_request=latest)
-                dependencies=sorted(set(dependencies+[n['source_fact'] for n in context['shared_memory']['notes'] if n['source_fact']]))
+                dependencies=sorted(set(dependencies+await self.attach_active_memory(user,session,context)))
+            else:
+                facts=self.memory_gateway.call('facts',user,request_focus(context))
+                context['long_term_facts']=[fact_context(f) for f in facts]
+                dependencies=sorted(set(dependencies+[f['id'] for f in facts]))
             dependencies=sorted(set(dependencies+await self.attach_session_recall(user,session,run,context)))
             if await self.answer_history_table(user,session,run,context):return
             from .knowledge.spending import spending_task
             context['spending_task']=spending_task(context)
             from .eval_capture import capture_context,capture_event
             capture_event(user,run,'trace_begin',{'message_id':current['id']})
-            capture_context(user,session,run,current['id'],context.get('shared_memory'),self.memory_gateway.trace_reference.get(),harness_context=context)
+            memory_reference=self.memory_gateway.trace_reference.get()
+            capture_context(user,session,run,current['id'],context.get('shared_memory'),memory_reference,
+                harness_context=context,force=True,delivery='resume_prepared' if decision else 'initial')
             graph = self.graphs.get(run) or self.engine.graph(user, run, context, max_calls, max_searches)
             self.graphs[run] = graph
             cfg = {"configurable": {"thread_id": f"{user}:{session}:{run}"}, "recursion_limit": 110}
@@ -578,11 +608,16 @@ class Service:
                         for m in state.values.get('messages',[]) if m.type=='tool'][-12:]
                     context=prepare_context(self.db,user,run,context)
                     corrected=review_request(self.db,user,session,context['current_user_message'],date.fromisoformat(clock_context()['date']))
-                    if self.clarify_travel_dates(user,session,run,context['current_user_message'],corrected):return
+                    if await self.clarify_travel_dates(user,session,run,context['current_user_message'],corrected):return
+                    if config.MEMORY_LAYERED_RETRIEVAL:
+                        dependencies=sorted(set(dependencies+await self.attach_active_memory(user,session,context)))
+                        memory_reference=self.memory_gateway.trace_reference.get()
                     dependencies=sorted(set(dependencies+await self.attach_session_recall(user,session,run,context)))
                     if await self.answer_history_table(user,session,run,context):return
                     graph=self.engine.graph(user,run,context,max_calls,max_searches)
                     self.graphs[run]=graph
+                    capture_context(user,session,run,context['current_user_message']['id'],context.get('shared_memory'),
+                        memory_reference,harness_context=context,force=True,delivery='followup_resolved_context')
                     payload={'messages':[HumanMessage(content=CONTINUATION+'\n'+json.dumps(context,ensure_ascii=False))]}
                     buffer=pending=''
                     self.db.event(run,'response_reset',{})

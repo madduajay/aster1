@@ -161,6 +161,12 @@ class Database:
         migrate_domain_summaries(self)
         from .knowledge.transaction_migration import migrate as migrate_transaction_labels
         migrate_transaction_labels(self)
+        from .knowledge.cadence import migrate as migrate_learning_cadence
+        migrate_learning_cadence(self)
+        from .knowledge.agent_memory import migrate as migrate_agent_memory
+        migrate_agent_memory(self)
+        from .knowledge.active_context import migrate as migrate_active_context
+        migrate_active_context(self)
 
     @contextmanager
     def connect(self):
