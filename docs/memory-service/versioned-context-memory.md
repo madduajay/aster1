@@ -29,6 +29,11 @@ positions. Structured activity can be ingested without fabricating a session.
 On each prompt, the existing resolver validates the current topic and qualified
 entity identities. Durable IDs are stable within a user across conversations.
 Display labels such as C1 are catalog labels, not globally fixed domain codes.
+Conversation display labels use separate namespaces: `T1`, `T2`, etc. identify
+stable user-turn ordinals; `SC1`, `SC2`, etc. identify contexts inside one
+conversation; `C1`, `C2`, etc. identify durable user contexts across conversations.
+For example, `T2 · Session SC2 → Long-term C1 — Dining` is an explicit mapping.
+Historical captures are relabelled on inspection without rewriting their evidence.
 Comparisons select separate contexts for their individually qualified entities.
 Ambiguous entities and unresolved routing cannot borrow broad user memory.
 Relevant broad contexts can be explicitly selected as supporting contexts.

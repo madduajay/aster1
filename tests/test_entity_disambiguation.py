@@ -180,7 +180,7 @@ async def test_same_name_different_identity_gets_separate_context_and_return(dat
         return topic_decision(r,'C2' if step>2 else 'C1',scope='specific',attributes=attrs).model_copy(update={'entity_identities':[qualified('Nadu',value,mid)]})
     kernel=service(database,Router(choose));kernel.identity_matcher.model=IdentityModel()
     results=[(await turn(kernel,uid,sid,text))[1] for text in ['Dining recommendations','Details on Nadu in Chicago','Details on Nadu in Phoenix','Back to Nadu in Chicago']]
-    assert [r['resolved_context']['context_label'] for r in results]==['C1','C2','C3','C2']
+    assert [r['resolved_context']['context_label'] for r in results]==['SC1','SC2','SC3','SC2']
     assert results[1]['cache']['cache_key']!=results[2]['cache']['cache_key']
     assert results[3]['cache']['cache_hit']
 
@@ -221,7 +221,7 @@ async def test_invalid_optional_assistant_details_do_not_destroy_grounded_entity
         return topic_decision(r,scope='specific',attributes=attrs).model_copy(update={'entity_identities':[qualified('Nadu','Chicago',source)]})
     result=(await turn(service(database,Router(choose)),uid,sid,'Tell me more about Nadu'))[1]
     r=result['resolved_context']
-    assert r['context_label']=='C1' and r['scope_kind']=='entity' and r['failure'] is None
+    assert r['context_label']=='SC1' and r['scope_kind']=='entity' and r['failure'] is None
     assert r['entity_identities'][0]['qualifiers'][0]['value']=='Chicago'
     assert [a['key'] for a in r['attributes']]==['venue']
     assert r['attribute_warnings']==['Assistant text is not a user constraint']
@@ -250,11 +250,11 @@ async def test_authenticated_http_context_uses_only_qualified_venue_memory(datab
         gateway=MemoryGateway(url='https://memory.test',runtime=config.RUNTIME,transport=httpx.ASGITransport(app=app));results=[]
         for text in ['Dining recommendations','Details on Nadu in Chicago','Availability there tonight']:
             mid=database.message(uid,sid,'user',text);results.append(await gateway.acall('resolve_retrieve',uid,sid,mid))
-        assert [r['resolved_context']['context_label'] for r in results]==['C1','C2','C2']
+        assert [r['resolved_context']['context_label'] for r in results]==['SC1','SC2','SC2']
         for result in results[1:]:
             key=result['cache']['contexts'][0]['cache_key'];payload=json.loads(database.one('SELECT payload_json FROM memory_context_cache WHERE cache_key=?',(key,))['payload_json'])
             assert [n['id'] for n in payload['notes']]==['fact:'+str(right)]
-            assert result['cache']['contexts'][1]['context_label']=='C1'
+            assert result['cache']['contexts'][1]['context_label']=='SC1'
         assert results[2]['cache']['lookup_result']=='hit'
 
 

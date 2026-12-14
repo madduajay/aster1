@@ -68,7 +68,7 @@ async def test_full_answer_finishes_through_remote_memory_json_api(database,user
             assert evidence['complete'] and evidence['supplied_to_harness']
             if with_memory:assert evidence['resolved_context']['durable_context_id']
             else:
-                assert evidence['resolved_context']['context_label']=='F'+str(mid)
+                assert evidence['resolved_context']['context_label']=='SF'+str(mid)
                 assert evidence['resolved_context']['failure']=='model_unavailable'
             assert evidence['cache']['cache_hit'] is False and evidence['cache']['cache_key']
             assert evidence['cache']['expires_at']-evidence['cache']['created_at']==360

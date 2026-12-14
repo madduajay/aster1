@@ -80,6 +80,9 @@ async def test_context_ids_reused_across_chats_and_watermarks_separate(database,
     a=database.new_session(user);b=database.new_session(user)
     m1,r1=await route(kernel,user,a);m2,r2=await route(kernel,user,b)
     assert r1['durable_context_id']==r2['durable_context_id']
+    assert r1['context_label']==r2['context_label']=='SC1'
+    assert r1['durable_context_label']==r2['durable_context_label']=='C1'
+    assert r1['turn_label']==r2['turn_label']=='T1'
     marks=coverage(database,user,r1['durable_context_id'],2)
     assert set(marks)=={a,b}
     assert marks[a]['through_event_sequence']==1 and marks[b]['through_event_sequence']==2

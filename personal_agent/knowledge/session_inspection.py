@@ -4,6 +4,7 @@ import sqlite3
 import time
 from .. import config
 from ..eval_capture import redact
+from .labels import session_resolution,turn_identity
 
 ACTIVE_SECONDS=1800
 
@@ -54,7 +55,7 @@ def _cache(c,user,session,now):
             AND (json_extract(cache_json,'$.cache_key')=? OR EXISTS(
                 SELECT 1 FROM json_each(cache_json,'$.contexts') WHERE json_extract(value,'$.cache_key')=?))
             ORDER BY message_id DESC LIMIT 1""",(user,session,item['cache_key'],item['cache_key'])).fetchone()
-        resolved=json.loads(turn['resolution_json']) if turn else None
+        resolved=session_resolution(json.loads(turn['resolution_json'])) if turn else None
         if resolved and turn['cache_json']:
             lookup=next((r for r in json.loads(turn['cache_json']).get('contexts',[]) if r.get('cache_key')==item['cache_key']),None)
             if lookup and lookup['context_id']!=resolved['context_id']:
@@ -107,11 +108,13 @@ def inspect_session(db,user,session,limit=50,before_message=None):
         messages=[dict(r) for r in c.execute('SELECT id,role,content,created FROM messages WHERE '+where+' ORDER BY id DESC LIMIT ?',(*args,limit+1))]
         has_more=len(messages)>limit;messages=list(reversed(messages[:limit]))
         for message in messages:
+            message.update(turn_identity(c,session,message['id']))
             message['content']=redact(message['content'])
             row=c.execute('SELECT resolution_json,cache_json FROM memory_session_context_turns WHERE user_id=? AND session_id=? AND message_id=?',(user,session,message['id'])).fetchone()
             if row:
-                resolution=json.loads(row['resolution_json']);cache=json.loads(row['cache_json']) if row['cache_json'] else None
+                resolution=session_resolution(json.loads(row['resolution_json']),turn_identity(c,session,message['id']));cache=json.loads(row['cache_json']) if row['cache_json'] else None
                 message['memory_lookup']={k:resolution[k] for k in ('context_id','context_label','label','transition','revision','method')}
+                message['memory_lookup'].update({k:resolution.get(k) for k in ('durable_context_id','durable_context_label','durable_context_labels','turn_number','turn_label')})
                 message['memory_lookup']['lookup_result']=cache.get('lookup_result') if cache else 'pending'
         runs=[dict(r) for r in c.execute('SELECT id,status,created,error FROM runs WHERE user_id=? AND session_id=? ORDER BY created DESC LIMIT 10',(user,session))]
         draft=c.execute('SELECT draft,updated,source_message_id FROM travel_plans WHERE user_id=? AND session_id=?',(user,session)).fetchone()
@@ -139,11 +142,13 @@ def prompt_memory(db,user,session,message):
         # Only capture rows joined to this owner's real runs may be returned.
         allowed={r[0] for r in c.execute('SELECT id FROM runs WHERE user_id=? AND session_id=?',(user,session))}
         turn=c.execute('SELECT resolution_json,cache_json FROM memory_session_context_turns WHERE user_id=? AND session_id=? AND message_id=?',(user,session,message)).fetchone()
+        identity=turn_identity(c,session,message)
+        source={**dict(source),**identity}
     result={'user':owner,'session_id':session,'message':redact(dict(source)),'captured_at':time.time(),
         'status':'unavailable','snapshots':[],'additional_memory_calls':[],
         'limitation':'This records memory supplied to the harness and memory-tool results; it cannot prove which facts influenced the model internally.',
         'retention_days':7}
-    result['resolution']=json.loads(turn['resolution_json']) if turn else None
+    result['resolution']=session_resolution(json.loads(turn['resolution_json']),identity) if turn else None
     result['lookup']=json.loads(turn['cache_json']) if turn and turn['cache_json'] else None
     path=config.RUNTIME/'eval-context-capture.sqlite'
     if not path.exists():result['reason']='No original memory handoff was captured for this prompt.';return result
@@ -165,7 +170,7 @@ def prompt_memory(db,user,session,message):
                     'shared_memory':payload.get('shared_memory',payload if '_eval_capture_version' not in payload else None),
                     'legacy_facts':payload.get('legacy_facts'),'legacy_profile':payload.get('legacy_profile'),
                     'session_recall':payload.get('session_recall'),'cache':payload.get('_eval_trace'),
-                    'resolved_context':payload.get('resolved_context'),
+                    'resolved_context':session_resolution(payload.get('resolved_context')),
                     'memory_publication':payload.get('memory_publication'),
                     'uncovered_memory_events':payload.get('uncovered_memory_events',[]),
                     'task_context':payload.get('task_context',{})})

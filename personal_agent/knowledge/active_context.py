@@ -14,6 +14,7 @@ from ..layered_memory import digest
 from ..conversation_context import ACK
 from .. import config
 from .entity_identity import EntityIdentity,identity_key,valid_qualifiers
+from .labels import session_resolution,turn_identity
 
 VERSION=8
 POLICY='active_context_v4'
@@ -320,6 +321,7 @@ class ActiveContextResolver:
         guard=self.guard(user,session);sources=self.sources(user,session,message)
         current=sources.get(message)
         if not current or current['role']!='user':raise LookupError('Prompt not found')
+        with self.db.connect() as c:turn=turn_identity(c,session,message)
         saved=self.db.one('SELECT * FROM memory_session_context_turns WHERE user_id=? AND session_id=? AND message_id=?',(user,session,message))
         if saved:
             resolved=json.loads(saved['resolution_json'])
@@ -329,7 +331,7 @@ class ActiveContextResolver:
                 and identity_sources_valid(resolved,sources)
                 and set(resolved['source_message_ids']).issubset(sources)
                 and all(a['quote'].casefold() in sources[a['source_message']]['content'].casefold() for a in resolved['attributes'])):
-                return resolved
+                return session_resolution(resolved,turn)
         contexts=self.candidates(user,session,sources,guard);by_id={r['id']:r for r in contexts}
         previous=self.db.one('SELECT * FROM memory_session_context_turns WHERE user_id=? AND session_id=? AND message_id<? ORDER BY message_id DESC LIMIT 1',(user,session,message))
         active=by_id.get(previous['context_id']) if previous else None
@@ -487,6 +489,7 @@ class ActiveContextResolver:
                 'attribute_warnings':attribute_warnings if not failure else [],
                 'routing_adjustment':routing_adjustment if not failure else None,
                 'source_message_ids':source_ids,'confidence':proposal.confidence,'resolved_at':now,'failure':failure}
+            resolution=session_resolution(resolution,turn)
             c.execute('''INSERT INTO memory_session_context_turns VALUES(?,?,?,?,?,NULL,?)
                 ON CONFLICT(message_id) DO UPDATE SET context_id=excluded.context_id,resolution_json=excluded.resolution_json,cache_json=NULL,created_at=excluded.created_at''',
                 (message,user,session,ident,json.dumps(resolution),now))

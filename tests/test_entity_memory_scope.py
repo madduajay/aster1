@@ -42,10 +42,10 @@ async def test_empty_c2_caches_no_generic_notes_graph_profile_or_agent_patterns(
     broad=(await turn(kernel,uid,sid,'Recommend dining options'))[1]
     empty=(await turn(kernel,uid,sid,'Semma availability at 7 pm'))[1]
     primary,supporting=empty['cache']['contexts'];payload=stored(primary,kernel)
-    assert primary['context_label']=='C2' and primary['content_status']=='empty'
+    assert primary['context_label']=='SC2' and primary['content_status']=='empty'
     assert not payload['notes'] and not payload['graph'] and payload['profile']=='' and payload['dependency_note_ids']==[]
     assert 'agent_memory' not in payload
-    assert supporting['context_label']=='C1' and supporting['cache_hit']
+    assert supporting['context_label']=='SC1' and supporting['cache_hit']
     assert 'Indian' in str(empty['memory'])
     assert broad['memory']['notes']==empty['memory']['notes']
     follow=(await turn(kernel,uid,sid,'What about its availability?'))[1]

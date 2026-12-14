@@ -13,6 +13,7 @@ from personal_agent.knowledge.engine import KnowledgeService
 from personal_agent.knowledge.app import create_app
 from personal_agent.knowledge.security import MemorySecurity
 from personal_agent.knowledge.session_inspection import list_sessions,inspect_session,prompt_memory,session_activity
+from personal_agent.knowledge.labels import session_resolution
 from test_memory_inspector import client_for,unlock
 from conftest import authenticate
 
@@ -75,6 +76,37 @@ def test_turn_pagination_and_visible_context_boundaries(database,users):
     database.execute('UPDATE sessions SET context_floor=? WHERE id=?',(mid,sid))
     assert mid not in {m['id'] for m in inspect_session(database,uid,sid)['messages']}
     with pytest.raises(LookupError):prompt_memory(database,uid,sid,mid)
+
+
+def test_turn_labels_survive_exclusion_pagination_and_restart_per_session(database,users):
+    uid=users[0]['id'];sid,first,_=seed(database,uid)
+    second=database.message(uid,sid,'user','More dining options')
+    third=database.message(uid,sid,'user','Now travel')
+    database.execute("INSERT INTO context_exclusions(message_id,reason) VALUES(?,'withdrawn')",(first,))
+    page=inspect_session(database,uid,sid,limit=1)
+    assert page['messages'][0]['turn_label']=='T3'
+    older=inspect_session(database,uid,sid,limit=2,before_message=third)
+    assert next(m for m in older['messages'] if m['id']==second)['turn_label']=='T2'
+    other,mid,_=seed(database,uid,'New conversation')
+    assert prompt_memory(database,uid,other,mid)['message']['turn_label']=='T1'
+
+
+def test_legacy_session_labels_are_distinct_from_durable_labels_without_rewriting_capture(database,users):
+    uid=users[0]['id'];sid,mid,run=seed(database,uid)
+    legacy={'context_id':'session-dining','context_label':'C2','durable_context_label':'C1',
+        'durable_context_id':'user-dining','supporting_contexts':[
+            {'context_id':'session-other','context_label':'C1','durable_context_label':'C3'}]}
+    capture_context(uid,sid,run,mid,payload(),harness_context={'active_context':legacy},force=True)
+    _workers[config.RUNTIME].queue.join()
+    result=prompt_memory(database,uid,sid,mid)
+    resolved=result['snapshots'][0]['resolved_context']
+    assert resolved['context_label']=='SC2' and resolved['durable_context_label']=='C1'
+    assert resolved['supporting_contexts'][0]['context_label']=='SC1'
+    assert resolved['supporting_contexts'][0]['durable_context_label']=='C3'
+    assert session_resolution(resolved)==resolved and legacy['context_label']=='C2'
+    with sqlite3.connect(config.RUNTIME/'eval-context-capture.sqlite') as c:
+        saved=json.loads(c.execute('SELECT payload FROM contexts WHERE run_id=?',(run,)).fetchone()[0])
+    assert saved['resolved_context']['context_label']=='C2'
 
 
 def test_original_prompt_memory_survives_cache_expiry_without_reconstruction(database,users):

@@ -34,11 +34,11 @@ async def test_entity_timeout_recovery_and_followup_identity_for_all_users_and_t
         details=(await turn(kernel,uid,sid,f'Tell me more about {entity}'))[1]
         follow=(await turn(kernel,uid,sid,'Show availability tonight'))[1]
         r=details['resolved_context'];f=follow['resolved_context']
-        assert [first['resolved_context']['context_label'],r['context_label'],f['context_label']]==['C1','C2','C2']
+        assert [first['resolved_context']['context_label'],r['context_label'],f['context_label']]==['SC1','SC2','SC2']
         assert r['method']=='llm_retried' and r['failure'] is None and r['resolution_attempts']==2
         assert [a['status'] for a in r['timing']['attempts']]==['timeout','success']
         assert r['context_id']==f['context_id'] and r['context_id'] not in seen
-        assert f['supporting_contexts'][0]['context_label']=='C1'
+        assert f['supporting_contexts'][0]['context_label']=='SC1'
         assert all(c['cache_hit'] for c in follow['cache']['contexts'])
         assert len(database.rows('SELECT id FROM memory_session_contexts WHERE session_id=?',(sid,)))==2
         assert 'private provider payload' not in json.dumps(r)
@@ -74,7 +74,7 @@ async def test_queue_timeout_has_no_provider_attempt_and_does_not_leak_slot(data
     assert result['resolution_attempts']==0 and not router.calls and resolver._slots._value==0
     for _ in range(4):resolver._slots.release()
     mid=database.message(uid,sid,'user','Show dining preferences')
-    assert (await resolver.resolve(uid,sid,mid))['context_label']=='C1'
+    assert (await resolver.resolve(uid,sid,mid))['context_label']=='SC1'
     assert resolver._slots._value==4
 
 
@@ -106,7 +106,7 @@ async def test_two_timeouts_use_isolated_fallback_and_release_capacity(database,
     router=Router(choose);resolver=ActiveContextResolver(database,router,timeout=.01)
     mid=database.message(uid,sid,'user','Tell me about a new subject')
     result=await resolver.resolve(uid,sid,mid)
-    assert result['context_label']=='F'+str(mid) and result['failure']=='timeout'
+    assert result['context_label']=='SF'+str(mid) and result['failure']=='timeout'
     assert result['resolution_attempts']==2 and len(router.calls)==2
     assert [a['status'] for a in result['timing']['attempts']]==['timeout','timeout']
     assert resolver._slots._value==4
@@ -149,7 +149,7 @@ async def test_http_details_timeout_recovers_and_availability_reuses_entity(data
         for text in ['Show dining preferences','Tell me more about Semma','Show availability for 7pm tonight']:
             mid=database.message(uid,sid,'user',text)
             results.append(await gateway.acall('resolve_retrieve',uid,sid,mid))
-        assert [r['resolved_context']['context_label'] for r in results]==['C1','C2','C2']
+        assert [r['resolved_context']['context_label'] for r in results]==['SC1','SC2','SC2']
         assert results[1]['resolved_context']['method']=='llm_retried'
         assert results[1]['resolved_context']['context_id']==results[2]['resolved_context']['context_id']
         assert results[2]['cache']['lookup_result']=='hit'

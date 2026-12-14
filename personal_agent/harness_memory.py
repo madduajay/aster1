@@ -190,7 +190,7 @@ class HarnessMemory:
             'cache_key':self.cache.key(user,'long_term_context'),'head_version':view['head_version'],
             'created_at':view.get('checked_at',view.get('created_at')),'publication_created_at':view.get('created_at'),
             'expires_at':view['next_check_at'],
-            'contexts':[{'context_id':cid,'version':contexts.get(cid,{}).get('version'),
+            'contexts':[{'context_id':cid,'context_namespace':'long_term','version':contexts.get(cid,{}).get('version'),
                 'context_label':contexts.get(cid,{}).get('context_label') or next((s['durable_context_label'] for s in selected if cid in s.get('durable_context_ids',[s['durable_context_id']])),None),
                 'label':contexts.get(cid,{}).get('state',{}).get('label'),
                 'role':'primary' if cid in resolution.get('durable_context_ids',[resolution.get('durable_context_id')]) else 'supporting',

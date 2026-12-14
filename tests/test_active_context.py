@@ -65,7 +65,7 @@ async def test_nine_turn_context_switch_and_return_reuses_correct_cache(database
         'Compare those hotels','Back to the Thai restaurants in New York','Rank those restaurants',
         'Back to the Paris hotels','Help me choose a mechanical keyboard']
     results=[(await turn(kernel,user,sid,t))[1] for t in texts]
-    assert [r['resolved_context']['context_label'] for r in results]==['C1','C1','C1','C2','C2','C1','C1','C2','C3']
+    assert [r['resolved_context']['context_label'] for r in results]==['SC1','SC1','SC1','SC2','SC2','SC1','SC1','SC2','SC3']
     assert [r['cache']['cache_hit'] for r in results]==[False,True,True,False,True,True,True,True,False]
     assert results[5]['resolved_context']['transition']=='return' and results[7]['resolved_context']['transition']=='return'
     assert retrieval.await_count==3
@@ -154,12 +154,12 @@ async def test_contexts_and_cache_are_isolated_for_all_25_users_and_other_sessio
     kernel=service(database,Router(lambda r:decision(r)));ids=set();keys=set()
     for user in all_users:
         sid=database.new_session(user['id']);_,result=await turn(kernel,user['id'],sid,'Find Thai restaurants')
-        assert result['resolved_context']['context_label']=='C1' and not result['cache']['cache_hit']
+        assert result['resolved_context']['context_label']=='SC1' and not result['cache']['cache_hit']
         ids.add(result['resolved_context']['context_id']);keys.add(result['cache']['cache_key'])
     assert len(ids)==len(keys)==25
     with pytest.raises(LookupError):await kernel.resolve_retrieve(all_users[1]['id'],sid,1)
     other=database.new_session(all_users[0]['id']);_,result=await turn(kernel,all_users[0]['id'],other,'Find Thai restaurants')
-    assert result['resolved_context']['context_label']=='C1' and result['resolved_context']['context_id'] not in ids
+    assert result['resolved_context']['context_label']=='SC1' and result['resolved_context']['context_id'] not in ids
 
 
 async def test_source_withdrawal_prevents_reactivation(database,users):
@@ -179,7 +179,7 @@ async def test_duplicate_resolution_is_idempotent_and_dashboard_reports_original
     state=inspect_session(database,uid,sid)
     assert state['messages'][0]['memory_lookup']['lookup_result']=='miss'
     evidence=prompt_memory(database,uid,sid,mid)
-    assert evidence['resolution']['context_label']=='C1' and evidence['lookup']['lookup_result']=='miss'
+    assert evidence['resolution']['context_label']=='SC1' and evidence['lookup']['lookup_result']=='miss'
     assert evidence['status']=='unavailable' # No harness was executed in this test.
 
 
@@ -192,7 +192,7 @@ async def test_http_context_resolution_uses_bound_owner_and_returns_cache_proven
         assert client.post('/v1/resolve_retrieve',headers=security.headers(users[1]['id']),json=body).status_code==404
         response=client.post('/v1/resolve_retrieve',headers=security.headers(uid),json=body)
         assert response.status_code==200
-        value=response.json();assert value['resolved_context']['context_label']=='C1' and value['cache']['lookup_result']=='miss'
+        value=response.json();assert value['resolved_context']['context_label']=='SC1' and value['cache']['lookup_result']=='miss'
         assert value['cache']['expires_at']-value['cache']['created_at']==360
 
 
@@ -231,7 +231,7 @@ async def test_previous_constraint_variant_can_reuse_its_own_unexpired_entry(dat
         return ContextDecision(**result)
     kernel=service(database,Router(choose))
     results=[(await turn(kernel,uid,sid,text))[1] for text in ['Find Thai food under $100','Change budget to $200','Use $100 again']]
-    assert [r['resolved_context']['context_label'] for r in results]==['C1']*3
+    assert [r['resolved_context']['context_label'] for r in results]==['SC1']*3
     assert [r['cache']['cache_hit'] for r in results]==[False,False,True]
     assert results[0]['cache']['cache_key']==results[2]['cache']['cache_key']
 
@@ -287,12 +287,12 @@ async def test_merged_prompt_turns_each_resolve_and_latest_context_is_supplied(d
         mid=database.message(uid,sid,'user',text);messages.append({'id':mid,'role':'user','content':text})
     context={'current_user_message':messages[-1],'active_request_messages':messages}
     await agent.attach_active_memory(uid,sid,context)
-    assert context['active_context']['context_label']=='C2'
+    assert context['active_context']['context_label']=='SC2'
     assert database.one('SELECT COUNT(*) n FROM memory_session_context_turns')['n']==3
     mid=database.message(uid,sid,'user','Back to the restaurants');messages.append({'id':mid,'role':'user','content':'Back to the restaurants'})
     context['current_user_message']=messages[-1]
     await agent.attach_active_memory(uid,sid,context)
-    assert context['active_context']['context_label']=='C1' and gateway.trace_reference.get()['cache_hit']
+    assert context['active_context']['context_label']=='SC1' and gateway.trace_reference.get()['cache_hit']
     assert index[0]==4
 
 
@@ -364,7 +364,7 @@ async def test_venue_specific_and_travel_scopes_are_separate_from_general_dining
     results=[(await turn(kernel,uid,sid,text))[1] for text in [
         'Find Indian restaurants in New York','I want to dine at Bungalow',
         'Find a nearby hotel','Back to my general dining preferences']]
-    assert [r['resolved_context']['context_label'] for r in results]==['C1','C2','C3','C1']
+    assert [r['resolved_context']['context_label'] for r in results]==['SC1','SC2','SC3','SC1']
     assert [r['cache']['cache_hit'] for r in results]==[False,False,False,True]
     assert results[1]['resolved_context']['topic']=='Dining' and results[1]['resolved_context']['scope']=='specific'
     assert 'Bungalow' in results[1]['resolved_context']['retrieval_query']
@@ -390,7 +390,7 @@ async def test_new_family_cannot_overwrite_an_existing_topic_context(database,us
     first=(await turn(kernel,uid,sid,'Find dining options'))[1]
     second=(await turn(kernel,uid,sid,'Find a hotel'))[1]
     assert second['resolved_context']['method']=='llm' and not second['cache']['cache_hit']
-    assert second['resolved_context']['context_label']=='C2' and second['resolved_context']['topic']=='Travel'
+    assert second['resolved_context']['context_label']=='SC2' and second['resolved_context']['topic']=='Travel'
     assert second['resolved_context']['context_id']!=first['resolved_context']['context_id']
 
 
@@ -428,8 +428,8 @@ async def test_third_prompt_combines_dining_and_venue_cache_with_full_trace(data
     first=(await turn(kernel,uid,sid,'Recommend dining options'))[1]
     second=(await turn(kernel,uid,sid,'Tell me about Bungalow'))[1]
     third_mid,third=await turn(kernel,uid,sid,'Would it suit my dietary preferences?')
-    assert third['resolved_context']['context_label']=='C2'
-    assert [r['context_label'] for r in third['resolved_context']['supporting_contexts']]==['C1']
+    assert third['resolved_context']['context_label']=='SC2'
+    assert [r['context_label'] for r in third['resolved_context']['supporting_contexts']]==['SC1']
     assert third['cache']['combined'] and third['cache']['lookup_result']=='hit'
     assert [r['cache_key'] for r in third['cache']['contexts']]==[second['cache']['cache_key'],first['cache']['cache_key']]
     assert retrieval.await_count==2
@@ -444,7 +444,7 @@ async def test_third_prompt_combines_dining_and_venue_cache_with_full_trace(data
     assert read_retrieval_trace(config.RUNTIME,third['cache'],users[1]['id'],sid)['status']!='captured'
     details=prompt_memory(database,uid,sid,third_mid)
     assert details['lookup']['combined'] and details['lookup']['lookup_result']=='hit'
-    assert {r['resolved_context']['context_label'] for r in inspect_session(database,uid,sid)['cache_entries'] if r['kind']=='context'}=={'C1','C2'}
+    assert {r['resolved_context']['context_label'] for r in inspect_session(database,uid,sid)['cache_entries'] if r['kind']=='context'}=={'SC1','SC2'}
     fourth=(await turn(kernel,uid,sid,'What are its opening hours?'))[1]
     assert not fourth['resolved_context']['supporting_contexts'] and not fourth['cache'].get('combined')
     assert fourth['cache']['cache_hit'] and retrieval.await_count==2
@@ -493,10 +493,10 @@ async def test_general_entity_routing_and_returns_for_25_users_across_unrestrict
         texts=[f'What are my {topic} preferences?',f'Show me {topic} recommendations',f'Tell me about {one}',
             'Check availability tonight',f'Tell me about {two}',f'Back to {one}',f'Back to general {topic}']
         values=[(await turn(kernel,uid,sid,text))[1] for text in texts]
-        assert [v['resolved_context']['context_label'] for v in values]==['C1','C1','C2','C2','C3','C2','C1']
+        assert [v['resolved_context']['context_label'] for v in values]==['SC1','SC1','SC2','SC2','SC3','SC2','SC1']
         assert all(v['resolved_context']['method']=='llm' for v in values)
         assert values[1]['cache']['cache_hit'] and not values[2]['cache']['cache_hit']
-        assert [r['context_label'] for r in values[3]['resolved_context']['supporting_contexts']]==['C1']
+        assert [r['context_label'] for r in values[3]['resolved_context']['supporting_contexts']]==['SC1']
         assert values[3]['cache']['lookup_result']=='hit'
         assert values[5]['cache']['cache_hit'] and values[6]['cache']['cache_hit']
         assert len(database.rows('SELECT * FROM memory_session_contexts WHERE user_id=? AND session_id=?',(uid,sid)))==3
@@ -517,7 +517,7 @@ async def test_invalid_structured_decision_repairs_once_without_extra_context(da
     await turn(kernel,uid,sid,'What cuisine do I prefer?')
     value=(await turn(kernel,uid,sid,'Show restaurants. I like Indian and Thai'))[1]
     resolved=value['resolved_context']
-    assert resolved['context_label']=='C1' and resolved['method']=='llm_repaired'
+    assert resolved['context_label']=='SC1' and resolved['method']=='llm_repaired'
     assert resolved['resolution_attempts']==2 and resolved['validation_errors']==['Unknown context reference']
     assert len(router.calls)==3 and len(database.rows('SELECT * FROM memory_session_contexts'))==1
     assert value['cache']['cache_hit']
@@ -534,10 +534,10 @@ async def test_failed_repair_uses_isolated_fallback_without_consuming_topic_numb
         return topic_decision(r)
     kernel=service(database,Router(choose));await turn(kernel,uid,sid,'Dining preferences')
     bad_mid,bad=await turn(kernel,uid,sid,'Broken routing')
-    assert bad['resolved_context']['context_label']=='F'+str(bad_mid)
+    assert bad['resolved_context']['context_label']=='SF'+str(bad_mid)
     assert bad['resolved_context']['resolution_attempts']==2 and bad['resolved_context']['method']=='fallback'
     value=(await turn(kernel,uid,sid,'Details on Semma'))[1]
-    assert value['resolved_context']['context_label']=='C2' and value['resolved_context']['transition']=='new'
+    assert value['resolved_context']['context_label']=='SC2' and value['resolved_context']['transition']=='new'
     assert value['resolved_context']['context_id']!=bad['resolved_context']['context_id']
 
 
@@ -555,7 +555,7 @@ async def test_old_fallback_origin_cannot_be_repurposed_as_an_entity(database,us
         return topic_decision(r,scope='specific',attributes=[{'key':'venue','value':'Semma','kind':'entity','source_message':r['current_message']['id'],'quote':'Semma'}])
     kernel.active_context.model=Router(choose)
     value=(await turn(kernel,uid,sid,'More on Semma'))[1]
-    assert value['resolved_context']['context_label']=='C3' and value['resolved_context']['context_id']!=row['id']
+    assert value['resolved_context']['context_label']=='SC3' and value['resolved_context']['context_id']!=row['id']
     assert database.one('SELECT resolution_json FROM memory_session_context_turns WHERE message_id=?',(mid,))['resolution_json']==json.dumps(bad['resolved_context'])
 
 
@@ -569,7 +569,7 @@ async def test_two_cuisines_with_duplicate_attribute_keys_reuse_general_context(
     router=Router(choose);kernel=service(database,router);await turn(kernel,uid,sid,'What cuisine do I prefer?')
     value=(await turn(kernel,uid,sid,'Show restaurants. I like Indian and Thai.'))[1]
     r=value['resolved_context']
-    assert r['context_label']=='C1' and r['method']=='llm' and r['resolution_attempts']==1
+    assert r['context_label']=='SC1' and r['method']=='llm' and r['resolution_attempts']==1
     assert {a['value'] for a in r['attributes']}=={'Indian','Thai'} and len({a['key'] for a in r['attributes']})==2
     assert not r['supporting_contexts'] and value['cache']['cache_hit'] and len(router.calls)==2
 
@@ -581,7 +581,7 @@ async def test_edited_prompt_can_rebuild_its_isolated_fallback_without_number_co
     database.execute('UPDATE messages SET content=? WHERE id=?',('An edited request',mid))
     second=await kernel.resolve_retrieve(uid,sid,mid)
     assert second['resolved_context']['context_id']==first['resolved_context']['context_id']
-    assert second['resolved_context']['context_label']=='F'+str(mid)
+    assert second['resolved_context']['context_label']=='SF'+str(mid)
     assert second['resolved_context']['revision']==2 and not second['cache']['cache_hit']
 
 
@@ -604,11 +604,11 @@ async def test_personalized_entity_can_link_only_current_attributes_of_selected_
     value=(await turn(kernel,uid,sid,'Would it suit me?'))[1]
     assert value['resolved_context']['method']=='llm'
     if include_parent:
-        assert value['resolved_context']['context_label']=='C2'
-        assert value['resolved_context']['supporting_contexts'][0]['context_label']=='C1'
+        assert value['resolved_context']['context_label']=='SC2'
+        assert value['resolved_context']['supporting_contexts'][0]['context_label']=='SC1'
         assert {a['value'] for a in value['resolved_context']['attributes']}=={'Acme Laptop','lightweight'}
     else:
-        assert value['resolved_context']['context_label']=='C2'
+        assert value['resolved_context']['context_label']=='SC2'
         assert not value['resolved_context']['supporting_contexts']
         assert {a['value'] for a in value['resolved_context']['attributes']}=={'Acme Laptop'}
         assert value['resolved_context']['attribute_warnings']==['Do not import another context attribute']
@@ -623,7 +623,7 @@ async def test_missing_search_vocabulary_preserves_routing_then_upgrades_coverag
     first=(await turn(kernel,uid,sid,'What computer preferences do I have?'))[1]
     second=(await turn(kernel,uid,sid,'Suggest lightweight laptops'))[1]
     third=(await turn(kernel,uid,sid,'More laptop suggestions'))[1]
-    assert [r['resolved_context']['context_label'] for r in (first,second,third)]==['C1']*3
+    assert [r['resolved_context']['context_label'] for r in (first,second,third)]==['SC1']*3
     assert first['resolved_context']['coverage_quality']=='topic_only'
     assert second['resolved_context']['coverage_quality']=='full' and second['resolved_context']['coverage_changed']
     assert not second['cache']['cache_hit'] and third['cache']['cache_hit']
@@ -641,6 +641,6 @@ async def test_ungrounded_optional_metadata_cannot_destroy_valid_general_routing
     router=Router(choose);kernel=service(database,router)
     await turn(kernel,uid,sid,'What cuisine do I prefer?')
     value=(await turn(kernel,uid,sid,'Show Indian restaurants in New York'))[1]
-    r=value['resolved_context'];assert r['context_label']=='C1' and r['method']=='llm'
+    r=value['resolved_context'];assert r['context_label']=='SC1' and r['method']=='llm'
     assert r['attribute_warnings']==['Context value must be quoted'] and r['attributes']==[]
     assert value['cache']['cache_hit'] and len(router.calls)==2
