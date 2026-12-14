@@ -93,6 +93,8 @@ class MemoryWriter:
         if value is not None:
             from zoneinfo import ZoneInfo
             value=ScheduleSettings.model_validate(value).model_dump()
+            # Retain the legacy wire field, but the agreed cadence is fixed.
+            value['d1_idle_seconds']=300
             ZoneInfo(value['timezone'])
             self.db.execute('INSERT INTO memory_user_settings VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,timezone=excluded.timezone,d1_idle_seconds=excluded.d1_idle_seconds,d2_hour=excluded.d2_hour',
                 (user,int(value['enabled']),value['timezone'],value['d1_idle_seconds'],value['d2_hour']))

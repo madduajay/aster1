@@ -1,5 +1,11 @@
 # Active-chat learning and memory freshness
 
+> Superseded by [Versioned context memory and learning](versioned-context-memory.md).
+> The remainder records the previous implementation for historical reference:
+> the foreground cache now belongs to the harness, D1 includes inactive users
+> with pending events, and D2 retains its independent baseline. Memory Temporal
+> scheduling is no longer the live learning driver.
+
 This replaces inactivity-triggered D1 with incremental learning during active chats.
 It does not introduce background polling of remote context caches.
 

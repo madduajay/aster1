@@ -167,6 +167,10 @@ class Database:
         migrate_agent_memory(self)
         from .knowledge.active_context import migrate as migrate_active_context
         migrate_active_context(self)
+        from .knowledge.versions import migrate as migrate_memory_versions
+        migrate_memory_versions(self)
+        from .knowledge.activity import migrate as migrate_activity
+        migrate_activity(self)
 
     @contextmanager
     def connect(self):

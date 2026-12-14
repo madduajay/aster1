@@ -109,7 +109,7 @@ class ContextCache:
             return payload
 
     @staticmethod
-    def _deadline(c,user,now):
+    def _deadline(c,user,now,horizon=TTL_SECONDS):
         # Time-dependent validity must expire a cache even if no write occurs.
         row=c.execute('''SELECT MIN(value) FROM (
             SELECT m.valid_from value FROM memory_l1_metadata m JOIN memory_l1 n ON n.id=m.note_id WHERE n.user_id=? AND m.valid_from>?
@@ -119,7 +119,7 @@ class ContextCache:
             UNION ALL SELECT expires FROM memory_l3_insights WHERE user_id=? AND expires>?
             UNION ALL SELECT valid_until FROM memory_l3_summaries WHERE user_id=? AND valid_until>?)''',
             (user,now,user,now,user,now,user,now,user,now,user,now)).fetchone()[0]
-        return min(now+TTL_SECONDS,row) if row is not None else now+TTL_SECONDS
+        return min(now+horizon,row) if row is not None else now+horizon
 
     def put(self,key,user,session,agent,kind,value,generation):
         payload=json.dumps(value,ensure_ascii=False,allow_nan=False);now=self.clock()

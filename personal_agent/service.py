@@ -36,6 +36,8 @@ class Service:
         self.layered_memory=self.memory_gateway
         self.dreaming=self.memory_gateway.dreaming
         self.engine.memory_gateway=self.memory_gateway
+        from .harness_memory import HarnessMemory
+        self.harness_memory=HarnessMemory(db,self.memory_gateway)
         self.tasks = {}
         self.session_init_tasks = {}
         self.graphs = {}
@@ -96,13 +98,9 @@ class Service:
         return self.user_locks.setdefault(user, asyncio.Lock())
 
     async def init_session(self, user, session):
-        """Initialize a newly created chat; reserved for future session setup.
-
-        Runs in the background without holding the user lock. Future setup
-        should use async I/O or offload blocking work; the harness never waits
-        for this hook. Prompt-specific memory retrieval stays in execute.
-        """
+        """Preload user publications asynchronously; prompt execution never joins init."""
         await asyncio.to_thread(self.db.owned_session, user, session)
+        await self.harness_memory.refresh(user,force=True,preload=True)
 
     async def _initialize_session(self, user, session):
         try:
@@ -128,6 +126,10 @@ class Service:
         async with self.user_lock(user):
             return await self._submit(user, session, text, pending_input_id, attachment_ids)
 
+    def capture_prompt(self,user,session,message):
+        self.memory.save_declared_name(user,session,message)
+        self.harness_memory.record_message(user,session,message)
+
     async def _submit(self, user, session, text, pending_input_id=None, attachment_ids=None):
         self.db.owned_session(user, session)
         self.background.foreground(user)
@@ -145,7 +147,7 @@ class Service:
         if active:
             if text.strip() == '/stop':
                 mid=self.db.message(user, session, 'user', text)
-                self.memory.save_declared_name(user,session,mid)
+                self.capture_prompt(user,session,mid)
                 await self._cancel(user, active['id'])
                 reply = "Stopped. Inspect the website before repeating any pending action."
                 self.db.message(user, session, 'assistant', reply)
@@ -171,7 +173,7 @@ class Service:
                     mid=conn.execute("INSERT INTO messages(session_id,role,content,created) VALUES(?,'user',?,?)",(session,text,time.time())).lastrowid
                     conn.executemany('INSERT INTO message_attachments VALUES(?,?)',[(mid,aid) for aid in attachment_ids])
                     conn.execute('INSERT INTO run_followups(run_id,message_id) VALUES(?,?)',(active['id'],mid))
-                self.memory.save_declared_name(user,session,mid)
+                self.capture_prompt(user,session,mid)
                 cursor=self.db.one('SELECT COALESCE(MAX(id),0) AS id FROM events WHERE run_id=?',(active['id'],))['id']
                 self.db.event(active['id'],'progress','Your additional instructions are included. I’ll combine them with the work underway at the next planning step.')
                 return {'run_id':active['id'],'merged':True,'message_id':mid,'after':cursor}
@@ -182,7 +184,7 @@ class Service:
         with self.db.connect() as conn:
             mid=conn.execute("INSERT INTO messages(session_id,role,content,created) VALUES(?,'user',?,?)",(session,text,time.time())).lastrowid
             conn.executemany('INSERT INTO message_attachments VALUES(?,?)',[(mid,aid) for aid in attachment_ids])
-        self.memory.save_declared_name(user, session, mid)
+        self.capture_prompt(user,session,mid)
         title = self.db.owned_session(user, session)['title']
         if title == 'New chat':
             self.db.execute("UPDATE sessions SET title=? WHERE id=?", (text[:80], session))
@@ -315,7 +317,7 @@ class Service:
                 raise ValueError("Approval already handled")
         cursor = self.db.one("SELECT COALESCE(MAX(id),0) AS cursor FROM events WHERE run_id=?", (run_id,))['cursor']
         mid=self.db.message(user,run['session_id'],'user','Approve' if decision=='approve' else 'Cancel')
-        self.memory.save_declared_name(user,run['session_id'],mid)
+        self.capture_prompt(user,run['session_id'],mid)
         self.tasks[run_id] = asyncio.create_task(self.execute(user, run['session_id'], run_id, decision))
         return {"run_id": run_id, "after": cursor}
 
@@ -402,7 +404,7 @@ class Service:
             raise
         cursor=self.db.one('SELECT COALESCE(MAX(id),0) n FROM events WHERE run_id=?',(run_id,))['n']
         mid=self.db.message(user,run['session_id'],'user',value)
-        self.memory.save_declared_name(user,run['session_id'],mid)
+        self.capture_prompt(user,run['session_id'],mid)
         self.tasks[run_id]=asyncio.create_task(self.execute(user,run['session_id'],run_id,{'type':'browser_input','text':value,'completed_in_browser':completed_in_browser}))
         return {'run_id':run_id,'after':cursor}
 
@@ -464,13 +466,19 @@ class Service:
         messages={m['id']:m for m in context.get('active_request_messages',[]) if m.get('role')=='user' and m['id']>through}
         if current['id']>through:messages[current['id']]=current
         for message in sorted(messages.values(),key=lambda m:m['id']):
-            result=await self.memory_gateway.acall('resolve_retrieve',user,session,message['id'])
+            result=await self.harness_memory.resolve(user,session,message['id'])
             context['shared_memory']=result['memory'];context['active_context']=result['resolved_context']
-        from .conversation_context import request_focus
-        query=context.get('active_context',{}).get('retrieval_query') or request_focus(context)
-        facts=self.memory_gateway.call('facts',user,query)
-        context['long_term_facts']=[fact_context(f) for f in facts]
-        return [f['id'] for f in facts]+[n['source_fact'] for n in context.get('shared_memory',{}).get('notes',[]) if n.get('source_fact')]
+            context['uncovered_memory_events']=result['uncovered_events']
+            context['memory_publication']=result['cache']
+        work={k:context[k] for k in ('active_context','current_user_message','travel_draft','spending_task',
+            'pending_availability','recent_availability','dining_watches') if k in context}
+        await asyncio.to_thread(self.harness_memory.cache.put,user,'ongoing_work:'+session,work)
+        # The versioned context is authoritative for this selection. A second
+        # legacy query would inject unrelated defaults and bypass its watermarks.
+        notes=context.get('shared_memory',{}).get('notes',[])
+        context['long_term_facts']=[{'id':n['source_fact'],'text':n['text'],'source_message':n['source_message']}
+            for n in notes if n.get('source_fact')]
+        return [n['source_fact'] for n in notes if n.get('source_fact')]
 
     async def execute(self, user, session, run, decision=None, max_calls=24, max_searches=3):
         buffer = ''
@@ -493,10 +501,12 @@ class Service:
                     await self.memory.retry_pending(user, session)
             except Exception:
                 self.db.event(run, 'progress', 'A previous memory update is still pending; its original conversation is retained.')
-            context = self.memory.context(user, session, '')
+            context = (self.memory_gateway.call('session_context',user,session) if config.MEMORY_LAYERED_RETRIEVAL
+                else self.memory.context(user,session,''))
             if sum(len(m['content']) for m in context['unsummarized_messages']) > 100000:
                 await self.memory.summarize(user, session)
-                context = self.memory.context(user, session, '')
+                context = (self.memory_gateway.call('session_context',user,session) if config.MEMORY_LAYERED_RETRIEVAL
+                    else self.memory.context(user,session,''))
             current = self.db.one("SELECT id,role,content FROM messages WHERE session_id=? AND role='user' ORDER BY id DESC LIMIT 1", (session,))
             latest = current['content']
             context['current_user_message'] = current
@@ -700,6 +710,8 @@ class Service:
                     context.get('combined_user_request',(context.get('current_user_message') or {}).get('content','')),
                     discovery=bool(intent and json.loads(intent['payload'])['intent'] in {'explore','compare'} and not structured),resolved_dates=context.get('travel_date_resolution'))
             mid = self.db.message(user, session, 'assistant', buffer)
+            self.memory_gateway.call('capture_message',user,session,mid)
+            await asyncio.to_thread(self.harness_memory.record_message,user,session,mid)
             note_ids=set(context.get('shared_memory',{}).get('dependency_note_ids',[]))
             for retrieved in self.db.rows("SELECT payload FROM events WHERE run_id=? AND kind='memory_retrieved'",(run,)):
                 note_ids.update(json.loads(retrieved['payload']).get('note_ids',[]))

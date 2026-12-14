@@ -12,7 +12,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocke
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
-from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+from .redis_checkpoints import harness_checkpointer
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -43,7 +43,7 @@ class MemoryCandidate(BaseModel):
 class MemorySettings(BaseModel):
     enabled:bool=True
     timezone:str=Field(default=config.TIMEZONE,max_length=100)
-    d1_idle_seconds:int=Field(default=1800,ge=60,le=86400)
+    d1_idle_seconds:int=Field(default=300,ge=60,le=86400)
     d2_hour:int=Field(default=2,ge=0,le=23)
 
 
@@ -126,7 +126,7 @@ def create_app(database=None, service=None):
         browsers = BrowserHost(db)
         # Avoid provider keys in the environment, arguments, frontend, or logs.
         key = config.keychain_key()
-        async with AsyncSqliteSaver.from_conn_string(str(config.RUNTIME / 'checkpoints.sqlite')) as saver:
+        async with harness_checkpointer(config.RUNTIME / 'checkpoints.sqlite') as saver:
             engine = Engine(db, browsers, saver, key)
             engine.browser_tasks.recover()
             del key
@@ -276,8 +276,13 @@ def create_app(database=None, service=None):
                                 limit:int=Query(50,ge=1,le=100),before_message:int|None=Query(None,ge=1)):
         if scope is not None and scope!=user_id:raise HTTPException(403,'This memory belongs to another user')
         response.headers['Cache-Control']='no-store'
-        return await gateway_for(request.app.state.service).acall('inspect_session',user_id,session_id,
+        result=await gateway_for(request.app.state.service).acall('inspect_session',user_id,session_id,
             limit=limit,before_message=before_message)
+        memory=getattr(request.app.state.service,'harness_memory',None)
+        if memory:
+            from .eval_capture import redact
+            result['harness_cache']=redact(await asyncio.to_thread(memory.snapshot,user_id))
+        return result
 
     @app.get('/api/memory/inspection/users/{user_id}/sessions/{session_id}/prompts/{message_id}')
     async def inspector_prompt_memory(user_id:str,session_id:str,message_id:int,request:Request,response:Response,scope=Depends(inspector_scope)):
@@ -367,8 +372,8 @@ def create_app(database=None, service=None):
         from zoneinfo import ZoneInfo,ZoneInfoNotFoundError
         try:ZoneInfo(body.timezone)
         except (ZoneInfoNotFoundError,ValueError):raise ValueError('Choose a valid timezone') from None
-        gateway_for(request.app.state.service).call('settings',uid,body.model_dump())
-        return body.model_dump()
+        saved=gateway_for(request.app.state.service).call('settings',uid,body.model_dump())
+        return {**saved,'enabled':bool(saved['enabled'])}
 
     @app.get('/api/memory/ontology')
     async def memory_ontology(request:Request,scope=Depends(inspector_scope)):
@@ -406,8 +411,10 @@ def create_app(database=None, service=None):
         return Response(REQUEST_FAILURE,status_code=500)
 
     @app.get('/api/health')
-    def health():
-        return {'ok': True, 'application': 'aster1-personal-agent'}
+    def health(request:Request):
+        memory=getattr(request.app.state.service,'harness_memory',None)
+        return {'ok': True, 'application': 'aster1-personal-agent',
+            'memory_cache_backend':memory.cache.backend if memory else 'unconfigured'}
 
     @app.post('/api/login')
     async def login(body: Login, request: Request, response: Response):

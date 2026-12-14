@@ -32,9 +32,9 @@ def migrate(db):
 
 def pending_through(db,user,target):
     return bool(db.one('''SELECT e.id FROM memory_l0 e JOIN memory_l0_records r ON r.episode_id=e.id
-        JOIN sessions s ON s.id=e.session_id JOIN users u ON u.id=e.user_id
+        LEFT JOIN sessions s ON s.id=e.session_id JOIN users u ON u.id=e.user_id
         WHERE e.user_id=? AND r.ingest_sequence<=? AND e.eligible=1
-        AND COALESCE(CASE e.kind WHEN 'message' THEN e.source_id ELSE json_extract(e.payload,'$.source_message') END,0)>MAX(s.context_floor,u.memory_opt_in_after)
+        AND (e.kind='external' OR COALESCE(CASE e.kind WHEN 'message' THEN e.source_id ELSE json_extract(e.payload,'$.source_message') END,0)>MAX(s.context_floor,u.memory_opt_in_after))
         AND NOT EXISTS(SELECT 1 FROM context_exclusions x WHERE x.message_id=CASE e.kind WHEN 'message' THEN e.source_id ELSE json_extract(e.payload,'$.source_message') END)
         AND NOT EXISTS(SELECT 1 FROM memory_episode_reviews v JOIN memory_dream_runs d ON d.id=v.run_id
             WHERE v.episode_id=e.id AND v.source_payload=e.payload AND d.state='completed') LIMIT 1''',(user,target)))
@@ -79,8 +79,8 @@ def due(service,now=None):
             WHERE n.user_id=? AND n.status='active' AND (e.note_id IS NULL OR e.model!=?) LIMIT 1''',(user,config.MEMORY_EMBEDDING_MODEL))
         embeddings=embeddings and service.agents.client is not None and hasattr(service.agents.client,'embeddings')
         graphs=graph_pending(service,user,target)
-        active=row['active_until']>=now
-        if backlog and (daily or manual or active and row['next_light_at']<=now) or embeddings and (daily or active and row['next_light_at']<=now) or graphs and active and not daily and row['next_light_at']<=now:
+        # Pending ingestion, not a chat-activity window, makes a user eligible.
+        if backlog and (daily or manual or row['next_light_at']<=now) or embeddings and (daily or row['next_light_at']<=now) or graphs and not daily and row['next_light_at']<=now:
             stage='D1'
             sources=[(e['id'],e['payload']) for e in service.store.episodes(user,limit=1000) if service.db.one('SELECT ingest_sequence FROM memory_l0_records WHERE episode_id=?',(e['id'],))['ingest_sequence']<=target][:12]
             embedding_ids=service.db.rows("SELECT n.id,n.text FROM memory_l1 n LEFT JOIN memory_l1_embeddings e ON e.note_id=n.id WHERE n.user_id=? AND n.status='active' AND (e.note_id IS NULL OR e.model!=?) ORDER BY n.id LIMIT 32",(user,config.MEMORY_EMBEDDING_MODEL)) if embeddings else []

@@ -52,13 +52,17 @@ async def test_d2_groups_explicit_preferences_and_preserves_identity(database,us
     from unittest.mock import AsyncMock
     from langchain_core.messages import AIMessage
     from personal_agent.dreaming_agents import DreamingAgent,ProfileSynthesis,ProfileGrounding
-    from test_layered_memory import DreamModel,call
+    from test_layered_memory import DreamModel,call,complete_fixture_extraction
     uid=users[0]['id'];sid=database.new_session(uid)
     mid=database.message(uid,sid,'user','My name is tiger')
     database.put_fact(uid,'User name is tiger',mid,'profile.name',evidence='My name is tiger')
     kernel=KnowledgeService(database);history=InteractionHistory(kernel)
     history.seed(uid,'2026-12-12');history.project(uid)
+    complete_fixture_extraction(database,uid)
     store=kernel.repository.store;evidence=store.profile_evidence(uid)
+    store.snapshot(uid,'D2','fixture-graph-review',note_ids=[])
+    for n in store.consolidation_notes(uid,limit=1000):
+        store.review_graph_note(uid,'fixture-graph-review',n['id'],'skipped','This profile fixture tests synthesis; graph extraction is supplied separately.')
     notes={n['memory_key']:n for n in evidence['notes']}
     explicit=[{'text':notes[key]['text'],'note_ids':[notes[key]['id']],'confidence':.99} for key in
         ('preference.dining.cuisine','preference.dining.atmosphere','preference.dining.seating',

@@ -53,14 +53,14 @@ class MemoryGateway:
     def normalize(operation,args):
         if operation=='store.retrieve':operation='retrieve'
         if operation=='store.ontology':operation='ontology'
-        global_ops={'ontology','ontology_inspect','seed_users','health','drain','running_dreams','agent_memory'}
+        global_ops={'ontology','ontology_inspect','seed_users','health','drain','running_dreams','agent_memory','learning_due'}
         if operation in global_ops:return operation,'',args
         if not args:raise ValueError('Memory owner required')
         return operation,args[0],args[1:]
 
     def options(self,user):
-        cert=self.runtime/'tls/server.pem'
-        verify=ssl.create_default_context(cafile=str(cert)) if self.transport is None else True
+        cert=Path(os.environ.get('ASTER_MEMORY_CA_FILE',str(self.runtime/'tls/server.pem')))
+        verify=ssl.create_default_context(cafile=str(cert) if cert.exists() else None) if self.transport is None else True
         return {'verify':verify,'trust_env':False,'timeout':httpx.Timeout(300,connect=3),'transport':self.transport,'headers':self.security.headers(user,self.role)}
 
     @staticmethod
@@ -102,7 +102,9 @@ class MemoryGateway:
             if operation in {'resolve_retrieve','resolve_context'}:self.trace_reference.set(value['cache'])
             return value
         try:
-            async with httpx.AsyncClient(**self.options(user)) as client:
+            options=self.options(user)
+            if operation=='learning_execute' and self.role=='scheduler':options['timeout']=httpx.Timeout(None,connect=3)
+            async with httpx.AsyncClient(**options) as client:
                 response=await client.post(self.url+'/v1/'+operation,json=jsonable_encoder({'args':args,'kwargs':kwargs,'asynchronous':True}))
         except (httpx.TransportError,OSError) as exc:raise MemoryUnavailable('Memory & Knowledge Service is unavailable') from exc
         value=self.result(response)

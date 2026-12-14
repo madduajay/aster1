@@ -84,7 +84,9 @@ def capture_context(user,session,run,message,context,retrieval_trace=None,*,harn
                 short_term={k:harness_context[k] for k in ('current_user_message','summary','covered_through_message',
                     'latest_summary_coverage','recent_messages','unsummarized_messages','active_request_messages','combined_user_request') if k in harness_context},
                 legacy_facts=harness_context.get('long_term_facts',[]),legacy_profile=harness_context.get('consolidated_profile'),
-                session_recall=harness_context.get('session_recall'),resolved_context=harness_context.get('active_context'))
+                session_recall=harness_context.get('session_recall'),resolved_context=harness_context.get('active_context'),
+                memory_publication=harness_context.get('memory_publication'),
+                uncovered_memory_events=harness_context.get('uncovered_memory_events',[]))
         _workers[runtime].put(user,session,run,message,context,retrieval_trace,force)
     except Exception:pass
 

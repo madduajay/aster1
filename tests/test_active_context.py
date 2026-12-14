@@ -280,6 +280,8 @@ async def test_merged_prompt_turns_each_resolve_and_latest_context_is_supplied(d
         return decision(r)
     kernel=service(database,Router(choose));gateway=MemoryGateway(database,url='');gateway.kernel=kernel
     agent=Service.__new__(Service);agent.memory_gateway=gateway
+    from personal_agent.harness_memory import HarnessMemory
+    agent.harness_memory=HarnessMemory(database,gateway)
     messages=[]
     for text in ['Find Thai restaurants','Which one is best?','Find hotels in Paris']:
         mid=database.message(uid,sid,'user',text);messages.append({'id':mid,'role':'user','content':text})

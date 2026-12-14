@@ -1,5 +1,6 @@
 """Independent local HTTPS process owning long-term memory and Temporal dreaming."""
 import asyncio
+import os
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -43,10 +44,9 @@ def create_app(engine=None, runtime=None):
             async with maintain_cache(app,engine):yield
             return
         from ..db import Database
-        from ..memory_temporal import MemoryTemporal
+        from .scheduler import LearningScheduler
         from langchain_openai import ChatOpenAI
         from openai import AsyncOpenAI
-        from temporalio.client import Client
         key=config.keychain_key()
         model=ChatOpenAI(model=config.MODEL,api_key=key,base_url='https://api.openai.com/v1',max_tokens=4096,max_retries=config.MODEL_MAX_RETRIES,timeout=45,reasoning_effort='low',use_responses_api=True,store=False)
         client=AsyncOpenAI(api_key=key,base_url='https://api.openai.com/v1',max_retries=config.MODEL_MAX_RETRIES,timeout=45)
@@ -55,11 +55,10 @@ def create_app(engine=None, runtime=None):
         identity_model=ChatOpenAI(model=config.MODEL,api_key=key,base_url='https://api.openai.com/v1',max_tokens=2500,max_retries=0,timeout=8,reasoning_effort='low',use_responses_api=True,store=False)
         kernel=KnowledgeService(Database(),model,client,default_idle_seconds=300,selector_model=selector_model,context_model=context_model,identity_model=identity_model);del key
         app.state.engine=kernel
-        dreaming=MemoryTemporal(SimpleNamespace(layered_memory=kernel,memory=kernel.writer.legacy))
+        dreaming=LearningScheduler(kernel)
         app.state.dreaming=dreaming
         try:
-            temporal=await Client.connect(config.TEMPORAL_ADDRESS,namespace=config.TEMPORAL_NAMESPACE)
-            await dreaming.start(temporal)
+            if config.MEMORY_DREAMING_ENABLED and os.environ.get('ASTER_MEMORY_SCHEDULER','local')=='local':await dreaming.start()
             kernel.writer.dreaming_running=dreaming.running
             async with maintain_cache(app,kernel):yield
         finally:
@@ -71,7 +70,8 @@ def create_app(engine=None, runtime=None):
         dreaming=getattr(app.state,'dreaming',None)
         if dreaming is not None:
             running=bool(dreaming.running and dreaming.task and not dreaming.task.done())
-            result.update(dreaming_running=running,ready=running or not config.MEMORY_DREAMING_ENABLED)
+            external=os.environ.get('ASTER_MEMORY_SCHEDULER','local')=='external'
+            result.update(dreaming_running=running,scheduler_mode='external' if external else 'local',ready=running or external or not config.MEMORY_DREAMING_ENABLED)
         return result
     @app.post('/v1/{operation}')
     async def invoke(operation:str,body:Invocation,request:Request,response:Response):

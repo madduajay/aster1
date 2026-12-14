@@ -263,10 +263,11 @@ class MemoryStore:
 
     def episodes(self,user,after=0,limit=12):
         self.user(user);self.drain()
-        return self.db.rows('''SELECT e.* FROM memory_l0 e JOIN sessions s ON s.id=e.session_id JOIN users u ON u.id=e.user_id
+        return self.db.rows('''SELECT e.* FROM memory_l0 e LEFT JOIN sessions s ON s.id=e.session_id JOIN users u ON u.id=e.user_id
             WHERE e.user_id=? AND e.eligible=1 AND e.id>?
             AND NOT EXISTS(SELECT 1 FROM memory_episode_reviews v WHERE v.episode_id=e.id AND v.user_id=e.user_id AND v.source_payload=e.payload) AND (
-                e.kind='message' AND e.source_id>s.context_floor AND e.source_id>u.memory_opt_in_after
+                e.kind='external' AND EXISTS(SELECT 1 FROM memory_activity_sources a WHERE a.id=e.source_id AND a.user_id=e.user_id)
+                OR e.kind='message' AND e.source_id>s.context_floor AND e.source_id>u.memory_opt_in_after
                     AND e.source_id NOT IN (SELECT message_id FROM context_exclusions)
                 OR e.kind='event' AND json_extract(e.payload,'$.source_message')>s.context_floor
                     AND json_extract(e.payload,'$.source_message')>u.memory_opt_in_after

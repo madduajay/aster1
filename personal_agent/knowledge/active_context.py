@@ -359,6 +359,8 @@ class ActiveContextResolver:
             request={'current_message':{**current,'content':text[:4000]},'active_context':('C'+str(active['number'])) if active else None,
                 'contexts':[{'ref':ref,**r['state']} for ref,r in refs.items()],
                 'recent_dialogue':[{**m,'content':redact(m['content'])[:1200]} for m in dialogue]}
+            request['known_user_families']=[r['topic'] for r in self.db.rows(
+                "SELECT DISTINCT json_extract(state_json,'$.topic') topic FROM memory_context_catalog WHERE user_id=? LIMIT 100",(user,))]
             while len(json.dumps(request,ensure_ascii=False))>24000 and request['contexts']:
                 removed=request['contexts'].pop();refs.pop(removed['ref'])
             try:

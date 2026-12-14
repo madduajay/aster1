@@ -48,9 +48,9 @@ def test_memory_schedule_settings_are_owned_and_validate_timezones(database,user
         from conftest import authenticate
         authenticate(client,credentials)
         result=client.get('/api/memory/settings')
-        assert result.status_code==200 and result.json()['d1_idle_seconds']==1800
+        assert result.status_code==200 and result.json()['d1_idle_seconds']==300
         settings={'enabled':False,'timezone':'Asia/Dubai','d1_idle_seconds':2400,'d2_hour':3}
-        assert client.put('/api/memory/settings',json=settings).json()==settings
+        assert client.put('/api/memory/settings',json=settings).json()=={**settings,'d1_idle_seconds':300}
         assert client.get('/api/memory/settings').json()['timezone']=='Asia/Dubai'
         assert not database.one('SELECT user_id FROM memory_user_settings WHERE user_id=?',(users[1]['id'],))
         settings['timezone']='invalid/timezone'

@@ -228,12 +228,9 @@ class StorageDesign:
         if job['stage']=='D1':
             # Per-source reviews determine the contiguous committed prefix. A later
             # successful batch cannot skip an earlier unreviewed eligible source.
-            gap=c.execute('''SELECT MIN(r.ingest_sequence) FROM memory_l0_records r JOIN memory_l0 e ON e.id=r.episode_id
-                WHERE r.user_id=? AND e.eligible=1 AND NOT EXISTS(SELECT 1 FROM memory_episode_reviews v
-                    JOIN memory_dream_runs d ON d.id=v.run_id WHERE v.episode_id=e.id AND d.state='completed')''',(user,)).fetchone()[0]
-            committed=c.execute('SELECT latest_committed_sequence FROM memory_active_registry WHERE user_id=?',(user,)).fetchone()[0]
-            frontier=gap-1 if gap is not None else committed
-            c.execute('UPDATE memory_active_registry SET light_processed_sequence=MAX(light_processed_sequence,?),light_last_run_at=? WHERE user_id=?',(frontier,now,user))
+            from .versions import processed_frontier
+            frontier=processed_frontier(c,user)
+            c.execute('UPDATE memory_active_registry SET light_processed_sequence=?,light_last_run_at=? WHERE user_id=?',(frontier,now,user))
         else:c.execute('UPDATE memory_active_registry SET deep_last_run_at=?,deep_processed_memory_version=memory_version,deep_dirty=0 WHERE user_id=?',(now,user))
         c.execute('UPDATE memory_dreaming_execution SET duration_ms=?,notes_created=(SELECT COUNT(*) FROM memory_l1_metadata WHERE dreaming_run_id=?),summaries_updated=(SELECT COUNT(*) FROM memory_l3_summaries WHERE dreaming_run_id=?) WHERE run_id=?',
                   (int((now-job['created'])*1000),run,run,run))

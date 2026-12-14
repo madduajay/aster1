@@ -21,6 +21,19 @@ def fact(db,user,text='I prefer Marriott hotels',key='preference.hotel_brand'):
     return sid,mid,fid
 
 
+def complete_fixture_extraction(db,user):
+    """Profile-only fixtures already supplied validated L1; establish D1 coverage."""
+    store=MemoryStore(db);store.sync_facts(user)
+    index=0
+    while episodes:=store.episodes(user):
+        job='fixture-extraction-'+user+'-'+str(index);index+=1
+        store.snapshot(user,'D1',job,episode_ids=[e['id'] for e in episodes])
+        for event in episodes:
+            ids=[n['id'] for n in db.rows('SELECT id FROM memory_l1 WHERE user_id=? AND source_message=?',(user,event['source_id']))]
+            store.review_episode(user,job,event['id'],ids,category='fixture',reason='Validated extraction provided by this profile fixture.')
+        db.execute("UPDATE memory_dream_runs SET state='completed',completed=? WHERE id=?",(time.time(),job))
+
+
 def note(mid,**extra):
     return {'text':'User prefers Marriott hotels','source_message':mid,'evidence':'I prefer Marriott hotels',
         'kind':'preference','memory_key':'preference.hotel_brand','durable':True,'confidence':0.99,
@@ -142,11 +155,13 @@ async def test_d1_is_a_restricted_checkpointed_tool_calling_agent_and_retries_ar
     assert (tmp_path/'d1-checkpoints.sqlite').exists()
     assert not {'browser_task','task','write_file','execute','web_search'}&set(model.offered)
     assert (await agent.run(user,'D1','d1-test'))['status']=='already_completed'
-    embedding.assert_awaited_once()
+    # One note embedding plus a semantic query for the new context publication.
+    assert embedding.await_count==2
 
 
 async def test_d2_agent_curates_profile_and_uses_ontology_tools(database,users,tmp_path):
     user=users[0]['id'];_,_,fid=fact(database,user)
+    complete_fixture_extraction(database,user)
     model=DreamModel(responses=[call('read_memory_batch',{},'read'),call('propose_relationship',{'edge':edge(['fact:'+str(fid)])},'edge'),call('propose_profile',{'summary':'Prefers Marriott hotels','note_ids':['fact:'+str(fid)]},'profile'),
         call('finish_dream',{},'finish'),AIMessage(content='Done')])
     agent=DreamingAgent(database,model)
@@ -207,6 +222,7 @@ def test_operational_events_create_only_scoped_notes_and_keep_trace_provenance(d
 async def test_d2_agent_can_evolve_ontology_and_use_the_new_type(database,users):
     user=users[0]['id'];_,_,first=fact(database,user)
     _,_,second=fact(database,user,'I prefer quiet airport lounges','preference.lounges')
+    complete_fixture_extraction(database,user)
     ids=['fact:'+str(first),'fact:'+str(second)]
     change={'entity_types':{'Lounge':'An airport lounge facility.'},'relationships':{'prefers_lounge':{'subjects':['Person'],'objects':['Lounge']}},'note_ids':ids}
     assertion={'subject':{'entity_type':'Person','label':'User'},'relationship':'prefers_lounge',
@@ -350,6 +366,7 @@ def pattern_notes(db,user,one_chat=False):
     ids=[store.save_note(user,'pattern-extraction',{'text':text,'source_message':mid,'evidence':text,'kind':'plan',
         'memory_key':'plan.travel','durable':False,'confidence':0.98,'subject':'user','sensitivity':'ordinary'})
         for mid,text in zip(messages,['Plan a trip to Tokyo','Plan a trip to Rome','Plan a trip to Paris'])]
+    complete_fixture_extraction(db,user)
     return store,ids,messages
 
 
@@ -490,6 +507,7 @@ async def test_profile_sensitivity_is_enforced_even_when_claim_is_supported(data
 
 async def test_d2_compact_graph_aliases_prevent_batch_reread_loop(database,users):
     user=users[0]['id'];_,_,fid=fact(database,user)
+    complete_fixture_extraction(database,user)
     from pydantic import Field
     class MenuModel(DreamModel):
         menus:list=Field(default_factory=list)

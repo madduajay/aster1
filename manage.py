@@ -87,6 +87,8 @@ def stop(allow_old=False):
 
 def start():
     setup()
+    from personal_agent.harness_memory import ensure_local_redis
+    ensure_local_redis()
     current = owner()
     if current and current[1] == config.ROOT.resolve():
         print('Personal agent already owns port 55468.'); return

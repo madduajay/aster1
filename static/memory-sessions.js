@@ -41,6 +41,8 @@ function resolvedContextCard(resolution,cache,container){
     head.append(make('strong','',resolution.context_label+' · '+resolution.label),pill(cache?.lookup_result==='hit'?'Cache hit':cache?.lookup_result==='partial_hit'?'Partial cache hit':cache?.lookup_result==='miss'?'Cache miss':cache?.lookup_result==='not_requested'?'No LTM lookup':'Lookup pending'));
     card.append(head,sessionNote((names[resolution.transition]||resolution.transition)+' · Revision '+resolution.revision+' · '+resolution.method));
     if(resolution.topic)card.append(sessionNote('Topic: '+resolution.topic+' · '+(resolution.scope==='topic'?'General user-level memory':'Specific task or entity memory')));
+    if(resolution.durable_context_id)card.append(sessionNote('Durable user context: '+resolution.durable_context_label+' · '+resolution.durable_context_id));
+    if(cache?.head_version)card.append(details({head_version:cache.head_version,backend:cache.backend,contexts:cache.contexts,next_check_at:cache.expires_at,overlay_events:cache.overlay_events,overlay_omitted:cache.overlay_omitted},'Publication versions & conversation watermarks'));
     if(resolution.supporting_contexts?.length)card.append(sessionNote('Also selected: '+resolution.supporting_contexts.map(r=>r.context_label+' · '+r.label).join(' + ')));
     if(cache?.contexts?.length)card.append(details(cache.contexts.map(r=>({context:r.context_label,label:r.label,role:r.role,lookup:r.cache_hit?'hit':'miss',content:r.content_status||'not captured',entity_identity:r.entity_identity||'not captured',expires_at:r.expires_at,trace:r.id})),'Per-context cache lookups'));
     if(cache?.content_status==='empty')card.append(sessionNote('No eligible long-term memory was returned for this context. The empty result can be cached.'));
@@ -82,7 +84,16 @@ function memoryBlocks(payload,container){
 
 function renderCurrentCache(data,container){
     container.replaceChildren(make('div','snapshot-section-title','Long-term memory cache'),sessionNote('Stored entries for this conversation at '+when(data.captured_at)+'. Reloading this snapshot does not fetch memory.'));
-    if(!data.cache_entries.length)container.append(empty('No stored cache entries','Entries may have expired, been invalidated, or not yet been created. Inspect a prompt to see its original memory handoff.'));
+    if(data.harness_cache){
+        const view=data.harness_cache.long_term_context;
+        container.append(sessionNote('Harness cache backend: '+data.harness_cache.backend));
+        if(view){
+            container.append(details({head_version:view.head_version,created_at:view.created_at,next_check_at:view.next_check_at,manifest:view.manifest},'User publication manifest'));
+            view.contexts.forEach(row=>{const card=make('article','cache-card');card.append(make('strong','',row.context_label+' · '+row.state.label+' · V'+row.version),details(row.watermarks,'Coverage by conversation (turn + event)'),details(row.memory,'Cached L1 / L2 / L3 JSON'));container.append(card);});
+        }else container.append(sessionNote('No current harness publication cache is stored.'));
+        container.append(details((data.harness_cache.chat_context||[]).filter(e=>e.conversation_id===data.session.id),'Stored short-term events for this conversation'));
+    }
+    if(!data.cache_entries.length&&!data.harness_cache)container.append(empty('No stored cache entries','Entries may have expired, been invalidated, or not yet been created. Inspect a prompt to see its original memory handoff.'));
     data.cache_entries.forEach(entry=>{
         const card=make('article','cache-card'),head=make('div','cache-card-heading');
         head.append(make('strong','',entry.kind==='context'?'Context Builder result':entry.kind.replaceAll('_',' ')),pill(entry.state));
@@ -126,6 +137,8 @@ async function loadPromptMemory(data,message,container,request){
             else memoryBlocks(snapshot.legacy_facts,legacy);
             if(snapshot.legacy_profile)legacy.append(details(snapshot.legacy_profile,'Legacy profile'));
             if(snapshot.session_recall)legacy.append(details(snapshot.session_recall,'Session recall evidence'));
+            if(snapshot.memory_publication)legacy.append(details(snapshot.memory_publication,'Published context versions used'));
+            if(snapshot.uncovered_memory_events?.length)legacy.append(details(snapshot.uncovered_memory_events,'Uncovered short-term events supplied to harness'));
             card.append(legacy,details({run_id:snapshot.run_id,cache:snapshot.cache,task_context:snapshot.task_context},'Handoff metadata'));container.append(card);
         });
         if(result.additional_memory_calls.length){container.append(make('h4','','Additional memory tools · run-level evidence'),sessionNote('A run can include several prompt turns. These calls are associated with the run, not attributed to one turn without evidence.'));result.additional_memory_calls.forEach(call=>container.append(details(call,call.tool+' · '+call.status)));}

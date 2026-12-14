@@ -33,6 +33,12 @@ async def test_full_answer_finishes_through_remote_memory_json_api(database,user
         source=database.message(uid,sid,'user',text)
         fid,_=database.put_fact(uid,text,source,'preference.color',evidence=text)
     backend=KnowledgeService(database,model=SummaryModel())
+    if with_memory:
+        from test_active_context import Router
+        backend.active_context.model=Router(lambda r:{'context_ref':None,'topic':'Preferences','scope':'topic','scope_kind':'topic',
+            'label':'Preferences','intent':'Recall saved preferences','attributes':[],
+            'memory_needs':['clothing color preferences'],'source_message_ids':[r['current_message']['id']],
+            'standalone':True,'confidence':1.0,'reason':'Recall the saved preferences.'})
     requests=[]
     with TestClient(create_app(backend),base_url='https://memory.test') as server:
         async with AsyncSqliteSaver.from_conn_string(str(tmp_path/'reply.sqlite')) as saver:
@@ -60,8 +66,10 @@ async def test_full_answer_finishes_through_remote_memory_json_api(database,user
             mid=database.one("SELECT json_extract(payload,'$.message_id') mid FROM events WHERE run_id=? AND kind='request_message'",(run,))['mid']
             evidence=prompt_memory(database,uid,sid,mid)['snapshots'][0]
             assert evidence['complete'] and evidence['supplied_to_harness']
-            assert evidence['resolved_context']['context_label']=='F'+str(mid)
-            assert evidence['resolved_context']['failure']=='model_unavailable'
+            if with_memory:assert evidence['resolved_context']['durable_context_id']
+            else:
+                assert evidence['resolved_context']['context_label']=='F'+str(mid)
+                assert evidence['resolved_context']['failure']=='model_unavailable'
             assert evidence['cache']['cache_hit'] is False and evidence['cache']['cache_key']
             assert evidence['cache']['expires_at']-evidence['cache']['created_at']==360
             assert bool(evidence['shared_memory']['notes'])==with_memory

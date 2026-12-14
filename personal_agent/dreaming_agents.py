@@ -118,21 +118,24 @@ class DreamingAgent:
                     (note['id'],user,config.MEMORY_EMBEDDING_MODEL,len(v),digest(note['text']),struct.pack('<'+str(len(v))+'f',*v)))
         return len(pending)
 
-    async def run(self,user,stage,job_id,episode_ids=None,note_ids=None):
+    async def run(self,user,stage,job_id,episode_ids=None,note_ids=None,through_sequence=None):
         from .knowledge.storage import worker_lease
         context=worker_lease.set(None)
         from .eval_capture import dream_snapshot
         dream_snapshot(self.db,user,stage,job_id,'before')
         try:
             from .knowledge.publication import run_snapshot
-            return await run_snapshot(self,user,stage,job_id,episode_ids,note_ids)
+            return await run_snapshot(self,user,stage,job_id,episode_ids,note_ids,through_sequence)
         finally:
             dream_snapshot(self.db,user,stage,job_id,'after')
             worker_lease.reset(context)
 
     async def _run(self,user,stage,job_id,episode_ids=None,note_ids=None):
         if stage not in {'D1','D2'}:raise ValueError('Unknown dreaming stage')
+        if self.model is None:raise RuntimeError('Dreaming requires a configured model')
         batch=self.store.snapshot(user,stage,job_id,episode_ids,note_ids)
+        from .knowledge.activity import transaction_context
+        activity_context=transaction_context(self.db,user)
         from .eval_capture import capture_event
         capture_event(user,job_id,'dream_input',{'stage':stage,'episode_ids':[e['id'] for e in batch['episodes']],'note_ids':[n['id'] for n in batch['notes']]})
         if batch['run']['state']=='completed':return {'status':'already_completed'}
@@ -196,6 +199,9 @@ class DreamingAgent:
             loaded=True
             if stage=='D2':profile_evidence=self.store.profile_evidence(user)
             for e in missing_episodes():
+                if e['kind']=='external':
+                    self.store.review_episode(user,job_id,e['id'],category='external_activity_context',
+                        reason='Structured external activity retained as context; transaction projections use the authoritative ledger, not inferred preferences.')
                 if e['kind']=='message' and json.loads(e['payload']).get('role')!='user':
                     self.store.review_episode(user,job_id,e['id'],category='assistant_context',reason='Assistant output is context, not original user evidence.')
             # Existing supported links can satisfy graph coverage without recreating them.
@@ -213,7 +219,7 @@ class DreamingAgent:
                     'profile_review_required':not profile_reviewed,
                     'profile_evidence_counts':{k:profile_evidence[k] for k in ('eligible_notes','selected_notes')},
                     'next_step':'review_graph_notes using n IDs, then synthesize_profile; do not reread the batch',
-                    'ontology':self.store.ontology()},ensure_ascii=False)
+                    'transaction_context':activity_context,'ontology':self.store.ontology()},ensure_ascii=False)
             return json.dumps({'stage':stage,'episodes':batch['episodes'],'notes':self.store.review_notes(user),
                 'candidate_notes':[json.loads(r['payload']) for r in self.db.rows("SELECT payload FROM memory_note_inbox WHERE user_id=? AND state='pending' ORDER BY created LIMIT 30",(user,))],
                 'unreviewed_episode_ids':[e['id'] for e in missing_episodes()],
@@ -222,7 +228,7 @@ class DreamingAgent:
                 'profile_evidence':profile_view() if stage=='D2' else None,
                 'profile_review_required':not profile_reviewed if stage=='D2' else False,
                 'existing_profile':self.db.one('SELECT summary,note_ids FROM memory_l3 WHERE user_id=?',(user,)),
-                'graph':self.store.retrieve(user,limit=100)['graph'],'ontology':self.store.ontology()},ensure_ascii=False)
+                'graph':self.store.retrieve(user,limit=100)['graph'],'transaction_context':activity_context,'ontology':self.store.ontology()},ensure_ascii=False)
 
         @tool
         async def propose_note(note:NoteProposal)->str:

@@ -47,7 +47,7 @@ class MemoryTemporal:
             from types import SimpleNamespace
             from .knowledge.cadence import graph_pending
             note_ids=[n['id'] for n in graph_pending(SimpleNamespace(db=db,store=store),request['user_id'],target)]
-        result=await self.service.layered_memory.agents.run(request['user_id'],request['stage'],request['job_id'],episode_ids=episode_ids,note_ids=note_ids)
+        result=await self.service.layered_memory.agents.run(request['user_id'],request['stage'],request['job_id'],episode_ids=episode_ids,note_ids=note_ids,through_sequence=target)
         if result['status'] in {'completed','already_completed'}:
             self.service.layered_memory.db.execute("UPDATE background_jobs SET state='completed' WHERE id=? AND kind='memory_manual_d2'",(request['job_id'],))
         return result

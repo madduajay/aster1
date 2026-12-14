@@ -128,12 +128,14 @@ async def test_daily_d2_finishes_all_graph_batches_before_marking_day_complete(d
     database.execute("UPDATE memory_dream_runs SET state='completed',completed=? WHERE id='extract'",(time.time(),))
     database.execute("INSERT INTO memory_user_settings VALUES(?,1,'UTC',300,0)",(uid,))
     service=MemoryService(database,None)
+    job=service.due()[0];assert job['stage']=='D2'
+    responses=[]
     for count in [12,3]:
-        job=service.due()[0];assert job['stage']=='D2'
         reviews=[{'note_id':'n'+str(i+1),'reason':'This is a scoped request without a supported graph assertion.','relationships':[]} for i in range(count)]
-        service.agents.model=DreamModel(responses=[call('read_memory_batch',{},'read'),call('review_graph_notes',{'reviews':reviews},'review'),
-            call('explain_profile_skip',{'reason':'Only current-session tasks exist; no durable facts or cross-chat patterns qualify.'},'skip'),call('finish_dream',{},'finish'),AIMessage(content='Done')])
-        await service.agents.run(uid,'D2',job['job_id'])
-        row=database.one('SELECT deep_day FROM memory_learning_cycles WHERE user_id=?',(uid,))
-        assert bool(row['deep_day'])==(count==3)
+        responses += [call('read_memory_batch',{},'read'),call('review_graph_notes',{'reviews':reviews},'review'),
+            call('explain_profile_skip',{'reason':'Only current-session tasks exist; no durable facts or cross-chat patterns qualify.'},'skip'),call('finish_dream',{},'finish'),AIMessage(content='Done')]
+    service.agents.model=DreamModel(responses=responses)
+    await service.agents.run(uid,'D2',job['job_id'])
+    row=database.one('SELECT deep_day FROM memory_learning_cycles WHERE user_id=?',(uid,))
+    assert row['deep_day']
     assert service.due()==[]

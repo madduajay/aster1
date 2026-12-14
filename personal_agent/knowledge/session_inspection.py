@@ -56,7 +56,7 @@ def _cache(c,user,session,now):
             ORDER BY message_id DESC LIMIT 1""",(user,session,item['cache_key'],item['cache_key'])).fetchone()
         resolved=json.loads(turn['resolution_json']) if turn else None
         if resolved and turn['cache_json']:
-            lookup=next((r for r in json.loads(turn['cache_json']).get('contexts',[]) if r['cache_key']==item['cache_key']),None)
+            lookup=next((r for r in json.loads(turn['cache_json']).get('contexts',[]) if r.get('cache_key')==item['cache_key']),None)
             if lookup and lookup['context_id']!=resolved['context_id']:
                 resolved=next((r for r in resolved.get('supporting_contexts',[]) if r['context_id']==lookup['context_id']),None)
         item['resolved_context']=redact(resolved)
@@ -166,6 +166,8 @@ def prompt_memory(db,user,session,message):
                     'legacy_facts':payload.get('legacy_facts'),'legacy_profile':payload.get('legacy_profile'),
                     'session_recall':payload.get('session_recall'),'cache':payload.get('_eval_trace'),
                     'resolved_context':payload.get('resolved_context'),
+                    'memory_publication':payload.get('memory_publication'),
+                    'uncovered_memory_events':payload.get('uncovered_memory_events',[]),
                     'task_context':payload.get('task_context',{})})
             for run in {s['run_id'] for s in result['snapshots']}:
                 starts={}

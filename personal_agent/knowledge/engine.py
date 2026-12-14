@@ -34,6 +34,7 @@ class KnowledgeService:
         self.cache=ContextCache(db)
         self.trace_reference=ContextVar('aster_memory_trace_reference',default=None)
         self._context_flights={}
+        self._version_lock={}
         from .session_history import SessionRecall
         self.session_recall=SessionRecall(db,selector_model)
         from .active_context import ActiveContextResolver
@@ -53,6 +54,8 @@ class KnowledgeService:
         self.agents.writer=self.writer
         self.agents.graph_engine=self.graph
         self.agents.ontology_manager=self.ontology
+        self.agents.identity_model=identity_model
+        self.agents.selector_model=selector_model
 
     def due(self,now=None):
         if self.default_idle_seconds is not None:
@@ -62,9 +65,11 @@ class KnowledgeService:
                 WHERE NOT EXISTS(SELECT 1 FROM memory_user_settings s WHERE s.user_id=d.user_id)''',
                 (config.TIMEZONE,self.default_idle_seconds))
         from .transactions import Transactions
-        jobs=self.layered.due(now)
-        transactions=[j for j in Transactions(self.db).due(now) if self.db.one('SELECT 1 FROM memory_learning_cycles l JOIN memory_active_registry r ON r.user_id=l.user_id WHERE l.user_id=? AND l.deep_day=? AND r.lease_expires_at<=?',(j['user_id'],j['day'],time.time() if now is None else now))]
-        return jobs+transactions
+        ledger=Transactions(self.db)
+        # Daily ledger generation is ingestion, before freezing D1/D2 cutoffs.
+        # Its existing deterministic projection is published inside D2 below.
+        for request in ledger.due(now):ledger.generate_day(request['user_id'],request['day'],now)
+        return self.layered.due(now)
 
     def cached_value(self,kind,user,session,agent,identity,build):
         key=self.cache.key(user,session,agent,kind,identity)
@@ -226,6 +231,8 @@ class KnowledgeService:
     async def resolve_retrieve(self,user,session,message,*,budget=None):
         self.repository.owner(user,session)
         resolution=await self.active_context.resolve(user,session,message)
+        from .versions import bind_resolution
+        resolution=bind_resolution(self.db,user,resolution)
         source=self.db.one("SELECT content FROM messages WHERE id=? AND session_id=? AND role='user'",(message,session))
         scopes=[resolution,*resolution.get('supporting_contexts',[])]
         for attempt in range(2):
@@ -274,6 +281,22 @@ class KnowledgeService:
         return {'memory':memory,'resolved_context':resolution,'cache':cache}
 
     def operation(self, operation, user, args, kwargs, role='harness'):
+        if role=='scheduler':
+            if operation=='learning_due':return self.due
+            if operation in {'learning_execute','learning_submit'}:
+                from .scheduler import execute
+                async def scheduled(request):
+                    if request.get('user_id')!=user:raise PermissionError('Worker scope mismatch')
+                    if request not in self.due():return {'status':'deferred'}
+                    if operation=='learning_submit':
+                        scheduler=getattr(self,'learning_scheduler',None)
+                        if scheduler is None:
+                            from .scheduler import LearningScheduler
+                            scheduler=LearningScheduler(self)
+                        return scheduler.submit(request)
+                    return await execute(self,request)
+                return scheduled
+            raise PermissionError('Worker operation denied')
         if role not in {'harness','travel','dining'}:raise PermissionError('Unknown memory client')
         if role!='harness' and operation not in self.subagent_operations:raise PermissionError('Memory operation is not allowed for this role')
         if operation not in self.global_operations:self.repository.owner(user)
@@ -283,14 +306,28 @@ class KnowledgeService:
                 'entity_identity':{'policy':'qualified_entity_v1','model_configured':self.identity_matcher.model is not None,'ambiguous_matches':'exclude'}},
             'active_context':{'enabled':config.MEMORY_LAYERED_RETRIEVAL,'model_configured':self.active_context.model is not None,'policy':ACTIVE_CONTEXT_POLICY,'broad_topics':True,'max_supporting_contexts':3,
                 'request_timeout_seconds':self.active_context.timeout,'queue_timeout_seconds':self.active_context.queue_timeout,'max_attempts':config.MEMORY_CONTEXT_ROUTING_ATTEMPTS},
-            'storage_schema_version':self.db.one('SELECT MAX(version) v FROM memory_migrations')['v'],'context_cache':{'table':'memory_context_cache','ttl_seconds':TTL_SECONDS,'enabled':True},'learning':{'light_interval_seconds':300,'active_window_seconds':1800,'deep_schedule':'daily_after_snapshot_catchup','cache_polling':False},'storage_scope':['A','B','C','G'],
+            'storage_schema_version':self.db.one('SELECT MAX(version) v FROM memory_migrations')['v'],'context_cache':{'table':'memory_context_cache','ttl_seconds':TTL_SECONDS,'enabled':True,'harness_cache':'redis_when_configured_else_sqlite_local','publications':'memory_publications','watermarks':'user_context_version_conversation_event'},'learning':{'light_interval_seconds':300,'eligible_users':'any_pending_events','deep_schedule':'daily_after_snapshot_catchup','per_user_serialization':True,'driver':'local_scheduler_or_gke_dag','cache_polling':False},'storage_scope':['A','B','C','G'],
             'session_recall':{'skill':'session-recall','semantic_resolution':self.session_recall.model is not None,'max_offset':10,'dated_topic_search':True,'history_result_limit':50},
             'evidence_selection':{'enabled':self.selector is not None and config.MEMORY_EVIDENCE_SELECTION_ENABLED,'strategy':'extractive'}}
         if operation=='retrieve':return lambda *a,**kw:self.retrieve(user,*a,agent=role,**kw)
+        if operation in {'memory_view','memory_peek'}:
+            from .versions import view
+            async def memory_view(known_version=None):
+                if operation=='memory_peek':return await view(self,user,known_version,materialize=False)
+                async with self._version_lock.setdefault(user,asyncio.Lock()):
+                    return await view(self,user,known_version)
+            return memory_view
         if operation=='propose':return lambda session,note:self.repository.store.enqueue(user,session,role if role!='harness' else 'aster',note)
+        if operation=='capture_message':return lambda session,message:self.repository.store.ingest_message(user,session,message)
+        if operation=='session_context':
+            return lambda session:self.writer.legacy.context(user,session,'',
+                facts_reader=lambda *_:[],profile_reader=lambda *_:None)
         if operation=='drain':return self.repository.store.drain
         if operation=='transactions':
             return lambda limit=100:self.db.rows('SELECT id,occurred_on,merchant,amount_minor,currency,category FROM transactions WHERE user_id=? ORDER BY occurred_on DESC,id LIMIT ?',(user,min(max(int(limit),1),500)))
+        if operation=='ingest_activity':
+            from .activity import ingest
+            return lambda **value:ingest(self.db,user,**value)
         if operation=='aggregate_transactions':
             from .spending import SpendingRequest,aggregate_transactions
             return lambda **options:aggregate_transactions(self.db,user,SpendingRequest.model_validate(options))
@@ -365,6 +402,8 @@ class KnowledgeService:
             self.repository.owner(user)
             session,message=args
             resolution=await self.active_context.resolve(user,session,message)
+            from .versions import bind_resolution
+            resolution=bind_resolution(self.db,user,resolution)
             cache={'lookup_result':'not_requested','cache_hit':None,'reason':'Application response uses direct conversation evidence',
                 'context_id':resolution['context_id'],'context_label':resolution['context_label']}
             self.active_context.record_cache(user,session,message,resolution,cache)

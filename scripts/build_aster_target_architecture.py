@@ -1,11 +1,13 @@
-"""Author an editable vector architecture and render an exact 4800 x 2700 PNG."""
+"""Author an editable architecture with memory contracts at 8800 x 3800."""
 from pathlib import Path
 from html import escape
 import asyncio,json,struct
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'docs'/'diagrams'
-STEM='aster-enterprise-gcp-architecture-4800x2700'
+STEM='aster-enterprise-memory-architecture-8800x3800-v5'
+WIDTH=4400
+HEIGHT=1900
 S=[]
 NAVY='#10244e';BLUE='#0867dc';PURPLE='#7839d2';GREEN='#15965d';RED='#c32632';MUTED='#4b617d'
 
@@ -63,19 +65,191 @@ def component(x,y,title,body,number,kind,accent=BLUE,tint='white'):
  lines(x+14,y+58,body,13.2,step=20,bounds=(x+12,x+247))
 
 
-def build():
- S.append('<svg xmlns="http://www.w3.org/2000/svg" width="4800" height="2700" viewBox="0 0 2400 1350" font-family="Arial, Helvetica, sans-serif" text-rendering="geometricPrecision">')
- S.append('<title>Aster enterprise target architecture</title><desc>On-premises DeepAgent harness, specialists, MCP tools and Redis. Temporal is restricted to long-running main-harness and subagent tasks. Apache Airflow DAGs on GKE trigger transaction-aware D1 and D2 worker pods. Bigtable stores L0 to L3. Independent asynchronous evaluation.</desc>')
+def detail_table(x,y,width,headers,rows,widths,row_height=36,size=15):
+ """Native SVG tables with explicit cell bounds for render-time checks."""
+ rect(x,y,width,row_height,'#dfeafb','none',6,0)
+ for index,row in enumerate([headers,*rows]):
+  yy=y+index*row_height
+  if index:rect(x,yy,width,row_height,'white' if index%2 else '#f3f7fd','#d6e1f1',0,.7)
+  xx=x
+  for j,value in enumerate(row):
+   text(xx+12,yy+row_height*.66,str(value),size,NAVY,700 if not index else 400,bounds=(xx+9,xx+widths[j]-9))
+   xx+=widths[j]
+
+
+def codebox(x,y,w,h,title,body,accent=BLUE,size=15,step=22):
+ rect(x,y,w,h,'#f4f8fe','#c1d2e8',9,1)
+ text(x+17,y+28,title,16,accent,700,bounds=(x+14,x+w-14))
+ S.append('<g font-family="Menlo, Consolas, monospace">')
+ lines(x+17,y+55,body,size,step=step,bounds=(x+14,x+w-14))
+ S.append('</g>')
+
+
+def memory_details(contracts_only=False):
+ # The original end-to-end architecture stays intact at left. This adjacent
+ # data-contract plane is part of the SAME SVG and high-resolution PNG.
+ if not contracts_only:
+  text(2430,58,'Memory structures, versions & refresh contract',36,NAVY,700,bounds=(2420,4370))
+  text(2430,96,'Logical examples only  •  U01 = user_id  •  S-A / S-B = conversation_id  •  C1 / C2 / C3 = stable per-user context labels',17,MUTED,bounds=(2420,4370))
+ panel(2420,140,940,625,'01  SHORT-TERM MEMORY  •  DIRECT HARNESS REDIS')
+ text(2442,217,'Owner-scoped keys; conversations and contexts stay identifiable',18,NAVY,700,bounds=(2438,3340))
+ codebox(2442,235,896,153,'Chat turn  •  key: aster:harness:U01:chat_turn:<message_id>',[
+  '{ user_id: "U01", conversation_id: "S-A",',
+  '  message: { id: 901, role: "user", content: "…", created: <timestamp> },',
+  '  resolved_context: { durable_context_id: "<C2-id>",',
+  '    durable_context_label: "C2", supporting_contexts: [<C1>] } }'],size=15,step=23)
+ codebox(2442,402,896,175,'Context event index  •  key: aster:harness:U01:chat_context',[
+  '[ { user_id: "U01", context_id: "<C2-id>", conversation_id: "S-A",',
+  '    turn: 38, event_sequence: 150, message_id: 901,',
+  '    episode_id: "<L0-event-id>", kind: "message | tool", payload: {…} },',
+  '  { user_id: "U01", context_id: "<C1-id>", conversation_id: "S-B",',
+  '    turn: 9, event_sequence: 186, message_id: 952, … } ]'],size=15,step=23)
+ card(2442,591,440,149,'Ongoing work  •  per conversation',[
+  'Key: ongoing_work:S-A (under U01)',
+  'Active context + current user message',
+  'Travel / spending task; availability state',
+  'Fresh task state is used on every turn'],accent=BLUE,title_size=17,body_size=14.5,step=22)
+ card(2898,591,440,149,'Agent state  •  persistent checkpoints',[
+  'thread_id: user_id:session_id:run_id',
+  'checkpoint_id + namespace + parent',
+  'Channel values / versions; pending writes',
+  'No TTL; persistence + noeviction required'],accent=PURPLE,title_size=17,body_size=14.5,step=22)
+ text(2444,757,'Turns / context / work: 24 h Redis retention; owned durable log supports recovery.',14.4,MUTED,bounds=(2440,3338))
+
+ panel(3380,140,990,625,'02  LONG-TERM CONTEXT CACHE  •  DIRECT HARNESS REDIS')
+ text(3402,217,'One atomically replaced user view; context versions may differ',18,NAVY,700,bounds=(3398,4350))
+ codebox(3402,235,946,309,'Key: aster:harness:U01:long_term_context',[
+  '{ user_id: "U01", head_version: 3,                 // display: V3',
+  '  created_at: "10:05:00Z", checked_at: "10:06:00Z",',
+  '  next_check_at: "10:12:00Z",                     // USER-level',
+  '  manifest: { "<C1-id>": 1, "<C2-id>": 3, "<C3-id>": 2 },',
+  '  updated_contexts: ["<C2-id>"],                  // since known V2',
+  '  contexts: [ { user_id: "U01", context_id: "<C2-id>",',
+  '    context_label: "C2", version: 3, state: {…}, memory: {…},',
+  '    watermarks: { "S-A": { through_turn: 38,',
+  '      through_event_sequence: 150, through_message_id: 901 } },',
+  '    valid_until: <evidence-validity timestamp> } ],',
+  '  guard: { consent: […], source_epoch: 4, floors: […], excluded: […] },',
+  '  catalog_ids: […], complete: true, deferred_contexts: {} }'],size=14.6,step=21)
+ text(3404,573,'memory JSON = Context Builder output, with citations',19,BLUE,700,bounds=(3400,4345))
+ lines(3404,605,[
+  'profile → L3 curated text; notes[] → ranked L1 evidence records',
+  'graph[] → L2 edges supported by selected note_ids',
+  'dependency_note_ids, ontology_version, token_count; selection metadata',
+  'Optional qualified-entity metadata and de-identified agent_memory',
+  'Logical refresh: 6 min or earlier validity boundary. Redis retention: 24 h.',
+  'Times shown as UTC for readability; wire values are epoch seconds.'
+ ],15.6,step=25,bounds=(3400,4348))
+
+ panel(2420,795,1950,420,'03  LONG-TERM AUTHORITY  •  SPARSE CONTEXT VERSIONS + PER-CONVERSATION COVERAGE')
+ text(2442,869,'Each changed context writes a complete immutable payload; the user manifest is the atomic commit point.',18,NAVY,700,bounds=(2438,4350))
+ detail_table(2442,890,715,['Publication','Changed rows','Effective manifest'],[
+  ['U01 / V1','C1, C2','C1@V1 · C2@V1'],
+  ['U01 / V2','C3','C1@V1 · C2@V1 · C3@V2'],
+  ['U01 / V3','C2','C1@V1 · C2@V3 · C3@V2'],
+ ],[153,155,407],row_height=39,size=16)
+ text(2444,1082,'Stable context catalog (illustrative labels)',18,BLUE,700,bounds=(2440,3150))
+ lines(2444,1111,[
+  'C1 = broad user dining  •  C2 = one qualified dining venue',
+  'C3 = broad user travel  •  further entities get their own IDs',
+  'Scope = user + stable context ID; labels are not global domain codes.'
+ ],15.5,step=26,bounds=(2440,3155))
+ text(3186,915,'Watermark key = user + CONTEXT PAYLOAD version + context + conversation',17,PURPLE,700,bounds=(3182,4348))
+ detail_table(3186,935,1162,['User','Payload','Context','Conversation','Through turn','Event seq.','Message ID'],[
+  ['U01','V1','C1','S-A','33','121','820'],
+  ['U01','V1','C1','S-B','8','94','760'],
+  ['U01','V3','C2','S-A','38','150','901'],
+  ['U01','V2','C3','S-A','46','183','940'],
+ ],[92,115,123,222,202,194,214],row_height=36,size=15.5)
+ lines(3186,1149,[
+  'C1@V1 and C3@V2 keep their OWN coverage even when the user head is V3.',
+  'Stored rows: user_id, context_id, version, payload_json, coverage_json, hash, valid_until.'
+ ],15.2,step=26,bounds=(3182,4348))
+
+ panel(2420,1245,1950,595,'04  FETCH PROTOCOL  •  SAME VERSION IS A VALID RESPONSE; CHAT NEVER WAITS FOR THE NEXT D1')
+ text(2442,1319,'New chat → async published-view preload. Each prompt → select contexts; read Redis; call service only when required.',18,NAVY,700,bounds=(2438,4348))
+ codebox(2442,1341,600,137,'Refresh request  •  Memory Service operation',[
+  'memory_view(user_id="U01", known_version=3)',
+  'Init uses memory_peek (no model materialization).',
+  'Known version identifies the last user publication.'
+ ],size=14.5,step=24)
+ path([(3042,1404),(3110,1404)],BLUE)
+ codebox(3110,1341,1238,137,'D1 / D2 has NOT published V4 yet  •  normal JSON response',[
+  '{ user_id: "U01", head_version: 3, not_modified: true, updated_contexts: [],',
+  '  manifest: { C1: 1, C2: 3, C3: 2 }, contexts: [<same full safe payloads>],',
+  '  checked_at: "10:12:00Z", next_check_at: "10:18:00Z", … }'
+ ],size=15.5,step=24)
+ card(2442,1496,600,168,'Before next_check_at',[
+  'Reuse the valid user view and selected C1 / C2 / C3.',
+  'Fresh session/task state is always added on every prompt.',
+  'No background minute polling; no wait for a new version.',
+  'A late init result cannot replace a newer cached head.'
+ ],accent=BLUE,title_size=19,body_size=15.5,step=27)
+ card(3060,1496,634,168,'When a new version IS available',[
+  'Return the new head, full effective manifest and payloads.',
+  'updated_contexts lists context IDs with a newer payload.',
+  'Harness atomically replaces its fetched user view.',
+  'Unchanged contexts retain older versions + watermarks.'
+ ],accent=GREEN,title_size=19,body_size=15.5,step=27)
+ card(3712,1496,636,168,'No initial memory / unavailable context',[
+  'No usable publication: head_version=null, contexts=[].',
+  'Use current task/session and relevant uncovered events.',
+  'Provider failure: deferred_contexts flags unavailability;',
+  'keep safe prior coverage; never infer verified absence.'
+ ],accent=PURPLE,title_size=19,body_size=15.5,step=27)
+ text(2444,1702,'Refresh triggers',20,BLUE,700,bounds=(2440,4348))
+ lines(2444,1733,[
+  'USER-level next_check_at reached; cache absent/incomplete; newly resolved context missing from catalog; requested context deferred.',
+  'Consent, source edits, exclusions or evidence expiry can bypass the cache early. No stale revoked payload is reused.',
+  'next_check_at = min(checked_at + 360 seconds, returned view’s earliest evidence-validity boundary); a check time does not promise a new version.',
+  'not_modified does not mean “no activity”: L0 and short-term turns can grow while the latest committed long-term version stays V3.'
+ ],16.2,step=29,bounds=(2440,4348))
+ if contracts_only:return
+
+ # Lower left: event-level overlay and independent learning source frontiers.
+ panel(30,1390,2340,450,'05  HOW EVERY ANSWER COMBINES MEMORY  •  EVENT WATERMARKS + INDEPENDENT D1 / D2 INPUTS')
+ codebox(52,1458,1120,171,'Per-context / per-conversation delta selection',[
+  'selected = primary context C2 + relevant supporting context C1',
+  'For each selected context and each authorized conversation:',
+  '  include event IF event_sequence > that context/conversation watermark',
+  'Example: C1 / S-A covered turn 33, event 121 → late tool event 185',
+  'still belongs to turn 33, but IS uncovered and must be included.'
+ ],accent=BLUE,size=16,step=24)
+ lines(54,1662,[
+  'Event sequence is per USER ingestion order; turns are stable conversation ordinals.',
+  'Missing watermark = zero coverage. Never compare turns across conversations.',
+  'Past conversations retain provenance; their text is evidence, not current instructions.',
+  'Delivery is bounded; omitted-event count is traced. Exhaustive recall uses history tools.',
+  'Answer input = selected L1/L2/L3 JSON + relevant uncovered events + current request/state.'
+ ],16,step=29,bounds=(50,1167))
+ detail_table(1202,1458,1146,['Learning stage','Starting state','Raw delta / publication rule'],[
+  ['D1 / every 5 min','Latest working L1 / L2 / L3','Own processed frontier → captured target'],
+  ['D2 / daily','Retained prior-D2-only baseline','Own D2 frontier → fixed daily cutoff'],
+  ['Both stages','Transaction context included','Validate → publish context payloads + head'],
+ ],[225,377,544],row_height=47,size=15)
+ lines(1204,1692,[
+  'D2 starts only after that user’s D1 catch-up; D1 waits while that user’s D2 runs.',
+  'Chat and raw L0 writes continue. Later events remain pending for the next D1.',
+  'Failure does not publish partial memory or advance completed coverage.',
+  'Daily D2 becomes latest working state and the next retained D2 baseline.'
+ ],16,step=29,bounds=(1200,2345))
+ text(54,1813,'Raw L0: user_id, episode_id, session_id (nullable for external activity), kind, source_id, agent, payload, eligible, created + ingest_sequence.',15.7,MUTED,bounds=(50,2345))
+ text(36,1875,'IMPLEMENTATION NOTE  •  Redis + versioned SQLite authority are active locally. GKE / Bigtable / Airflow / Couchbase boxes show target deployment. Example values are not live user data.',16,MUTED,bounds=(30,4370))
+
+
+def build(include_details=True):
+ S.append(f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH*2}" height="{HEIGHT*2}" viewBox="0 0 {WIDTH} {HEIGHT}" font-family="Arial, Helvetica, sans-serif" text-rendering="geometricPrecision">')
+ S.append('<title>Aster versioned memory target architecture</title><desc>The harness directly accesses TWO on-premises Redis caches: short-term turns and checkpoints, and versioned long-term context JSON. GKE Memory Service publishes sparse immutable L1/L2/L3 context versions and per-conversation event watermarks on Bigtable. Per user D2 waits for D1 catch-up; D1 waits while D2 runs. Chat and L0 ingestion continue. GKE Airflow DAGs schedule learning. Temporal is only for long-running main-agent/subagent work.</desc>')
  S.append('<defs><linearGradient id="navyFill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#194c82"/><stop offset="1" stop-color="#0b2147"/></linearGradient>')
  for name,color in [('navy',NAVY),('blue',BLUE),('purple',PURPLE),('amber','#b56a11')]:
   S.append(f'<marker id="{name}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="{color}"/></marker>')
   S.append(f'<marker id="{name}Start" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M10 0 0 5 10 10Z" fill="{color}"/></marker>')
  S.append('</defs>')
- rect(0,0,2400,1350,'white','none',0,0)
+ rect(0,0,WIDTH,HEIGHT,'white','none',0,0)
  text(34,58,'Aster — End-to-End Agent, Memory & Learning Architecture',39,NAVY,700,bounds=(30,2090))
- text(36,96,'On-premises execution + Redis  •  GKE memory service  •  Bigtable L0–L3  •  Transaction-aware dreaming  •  Async evaluation',18,MUTED,bounds=(30,2330))
+ text(36,96,'On-premises harness + TWO direct Redis caches  •  GKE Memory Service  •  Bigtable L0–L3 + versioned publications  •  Transaction-aware D1 / D2',18,MUTED,bounds=(30,2330))
  rect(2110,26,258,43,'#edf4ff','#bfd1e8',22)
- text(2239,53,'TARGET  •  4800 × 2700',15,BLUE,700,'middle')
+ text(2239,53,'ARCHITECTURE + DATA',15,BLUE,700,'middle')
  panel(30,140,1000,790,'ON-PREMISES  •  ASTER EXECUTION')
  panel(1190,140,1180,1060,'GOOGLE CLOUD  •  MEMORY, KNOWLEDGE & LEARNING')
  panel(30,965,1000,225,'ASTER EVAL  •  INDEPENDENT ASYNCHRONOUS OBSERVER')
@@ -88,11 +262,12 @@ def build():
  text(735,461,'MCP',11,NAVY,700,'middle');text(735,476,'HTTPS',11,NAVY,700,'middle')
  path([(884,430),(884,460)],both=True);text(911,450,'MCP',11,NAVY,700)
  path([(515,505),(515,565)],BLUE,True)
- text(532,540,'Fresh short-term context each turn',12,BLUE,bounds=(530,745))
+ text(532,557,'Fresh turns + checkpoints',12,BLUE,bounds=(530,715))
  path([(322,445),(282,445)])
  text(302,432,'tools',10.5,NAVY,700,'middle')
  path([(322,480),(299,480),(299,746),(282,746)])
- path([(322,500),(310,500),(310,815),(322,815)],PURPLE,True)
+ path([(322,500),(310,500),(310,875),(322,875)],PURPLE,True)
+ path([(650,505),(650,540),(724,540),(724,766),(707,766)],BLUE,True)
  path([(884,600),(884,663)],both=True);text(902,637,'MCP',12,NAVY,700)
  path([(1007,570),(1019,570),(1019,845),(1007,845)],both=True)
  # One common memory HTTPS connection; no direct enterprise-to-Bigtable path.
@@ -112,26 +287,39 @@ def build():
  card(762,460,245,140,'MCP Gateway',['Discovery • routing • access','MCP over HTTPS','Main + specialist tool traffic','Tools retain source provenance'],'layers',title_size=19,body_size=13,step=20)
  card(52,415,230,240,'Native tools',['Sourced web research','Browser actuation & takeover','Files • images • attachments','Citation / source handling','Approval & outcome checks','Bounded repair; no blind loops'],'shield',title_size=16.8,body_size=13.2,step=27)
  card(52,695,230,197,'Model access client',['LLM inference & embeddings','Research model connections','Evaluation judge providers','Scoped provider credentials','Models external to Redis'],'cloud',title_size=16.8,body_size=12.9,step=26)
- # Redis is a four-group scoped working store, not a durable memory layer.
- rect(322,565,385,170,'#fff6f7','#d85261',12,1.4)
+ # Both caches are harness-owned on premises; separate checkpoint retention.
+ rect(322,565,385,130,'#fff6f7','#d85261',12,1.4)
  icon('database',339,580,RED,.73)
  text(373,594,'Redis • short-term memory',19,RED,700,bounds=(370,693))
  text(340,615,'Isolated by user, session and agent',12.5,MUTED,bounds=(335,695))
- for xx,yy,title,body in [(338,627,'Chat context','Recent prompt turns'),(523,627,'Ongoing work','Plans + tool outcomes'),(338,681,'Agent state','Checkpoints / resumption'),(523,681,'Memory context cache','User + context • TTL 6 min')]:
-  rect(xx,yy,168,43,'white','#edc0c5',6,.8);text(xx+9,yy+17,title,12.6,NAVY,700,bounds=(xx+7,xx+162));text(xx+9,yy+34,body,11.4,MUTED,bounds=(xx+7,xx+162))
- card(322,790,385,102,'Temporal • long-running tasks',['Only long-running main ↔ subagent tasks','Durable waits • retries • restart recovery','Standard calls: direct REST over HTTPS'],'clock',title_size=18.5,body_size=13.5,step=18)
+ for yy,title,body in [(623,'Chat context','Turns + durable context IDs'),(646,'Ongoing work','Plans + tool outcomes'),(669,'Agent state','Checkpoints • no cache TTL')]:
+  rect(338,yy,353,21,'white','#edc0c5',6,.8)
+  text(349,yy+15,title,12.4,NAVY,700,bounds=(345,460))
+  text(470,yy+15,body,12.0,MUTED,bounds=(467,682))
+ rect(322,706,385,126,'#fff6f7','#d85261',12,1.4)
+ icon('database',338,719,RED,.68)
+ text(373,735,'Redis • long-term context cache',18,RED,700,bounds=(370,695))
+ lines(339,757,['User + stable context + payload version → JSON','L1 + L2 + L3 • sparse versions + user manifest','Per-conversation turn AND event watermarks','User-level next-check time • refresh on demand'],12.3,step=21,bounds=(335,695))
+ rect(322,845,385,58,'#f6f0ff','#ad8ed4',10,1)
+ text(339,867,'Temporal • long-running main ↔ subagent tasks',15,PURPLE,700,bounds=(335,696))
+ text(339,888,'Durable waits / retries • normal calls use REST / HTTPS',12.4,NAVY,bounds=(335,696))
  card(762,663,245,92,'Amex MCP Server',['Offers  •  Travel  •  Benefits'],'layers',title_size=18.5,body_size=14)
  card(762,799,245,93,'Resy MCP Server',['Dining tools'],'layers',title_size=18.5,body_size=14)
- text(52,914,'Long-term access: Memory & Knowledge Service only.',13,MUTED,bounds=(48,730))
+ text(52,925,'Every answer = selected cached memory + relevant uncovered turns + current request.',12.4,MUTED,bounds=(48,1010))
  # GKE service and its seven core components, plus the transaction tool.
  rect(1212,215,1136,465,'#edf5ff',BLUE,15,1.8)
  icon('cloud',1231,232,BLUE,.9)
  text(1273,253,'Memory & Knowledge Service — GKE',26,NAVY,700,bounds=(1270,2325))
  text(1232,276,'FastAPI / HTTPS  •  shared persistent memory  •  scoped context  •  exact transaction totals',15,MUTED,bounds=(1228,2330))
- rect(1232,294,1096,64,'#f1e9ff','#ae83e5',9,1)
+ rect(1232,294,720,64,'#f1e9ff','#ae83e5',9,1)
  icon('shield',1246,307,PURPLE,.75)
- text(1282,320,'Active context resolver → qualified entity gate → context-cache policy',18,PURPLE,700,bounds=(1278,2315))
- text(1282,343,'Topic memory stays separate from entity memory; ambiguous identity matches return empty.',13.5,NAVY,bounds=(1278,2315))
+ text(1282,320,'Resolve durable context → qualify entity → build JSON',18,PURPLE,700,bounds=(1278,1938))
+ text(1282,343,'User topics + qualified entities • strict ownership and cited identity.',13.5,NAVY,bounds=(1278,1938))
+ path([(1952,326),(1994,326)],BLUE,True)
+ rect(1994,294,334,72,'#eaf4ff','#5592d2',9,1.2)
+ text(2008,317,'Versioned memory read / write APIs',16,BLUE,700,bounds=(2005,2315))
+ text(2008,339,'Head V3 → C1@V1 + C2@V3 + C3@V2',12.6,NAVY,bounds=(2005,2315))
+ text(2008,357,'Manifest • coverage • next_check_at',12.6,MUTED,bounds=(2005,2315))
  component(1232,380,'Memory retrieval',['L3-first • relevant L1 / L2 / L0','Hybrid RRF ranking + selection','Owned sources and evidence'], '01','search')
  component(1508,380,'Semantic search',['FAISS + NumPy • L1 vectors','Lexical + semantic retrieval','Cosine similarity / KNN'], '02','layers',PURPLE,'#f7f0ff')
  component(1784,380,'Graph engine',['NetworkX • L2 traversal','Direct identity-bound evidence','Citations retained on all links'], '03','graph')
@@ -155,20 +343,20 @@ def build():
   rect(x,785,258,70,fill,color,9,1)
   rect(x+10,796,38,24,color,color,5,0);text(x+29,814,tag,15,'white',700,'middle')
   text(x+59,813,title,17,NAVY,700,bounds=(x+56,x+246));text(x+12,842,body,12.3,NAVY,bounds=(x+10,x+248))
- text(1232,879,'Ontology • entity identities • active registry • enterprise/world knowledge • transaction ledger + category aggregates',12.6,MUTED,bounds=(1229,2330))
+ text(1232,879,'Ontology • registry • ledger • immutable context versions / manifests • independent D1 cursor + retained D2 baseline',12.6,MUTED,bounds=(1229,2330))
  # GCP learning plane: both workers explicitly receive the same transaction context.
  rect(1212,940,1136,246,'#f8f3ff','#9e75d5',14,1.5)
  icon('clock',1231,951,PURPLE,.78)
  text(1274,973,'Dreaming & continuous learning — GKE',24,NAVY,700,bounds=(1270,2110))
- card(1232,999,250,160,'Airflow DAGs • GKE',['Scheduled DAG orchestration','D1: every 5 min • active users','D2: daily • all users','D1 catch-up → D2 → publish','Retries • idempotent tasks'],'graph',accent=PURPLE,title_size=17,body_size=12.9,step=21)
+ card(1232,999,250,160,'Airflow DAGs • GKE',['D1: every 5 min • pending users','D2: daily • all users','Per user: D1 catch-up → D2','D1 waits during D2 execution','Chat + L0 writes continue'],'graph',accent=PURPLE,title_size=17,body_size=12.4,step=21)
  path([(1482,1034),(1536,1034)],PURPLE);text(1509,1023,'run',11,PURPLE,600,'middle')
  path([(1482,1124),(1536,1124)],PURPLE);text(1509,1113,'run',11,PURPLE,600,'middle')
  rect(1536,999,475,70,'#eefbe5','#79bd4d',9,1.2)
- text(1551,1024,'D1 worker • GKE pod • active chat users',17,GREEN,700,bounds=(1548,1998))
- text(1551,1050,'Pending L0 + transaction context → L1 / L2 / L3',13,NAVY,bounds=(1548,1998))
+ text(1551,1024,'D1 worker • any user with eligible pending events',16,GREEN,700,bounds=(1548,1998))
+ text(1551,1050,'Latest L1–L3 + D1 L0 delta + transactions → publish',12.7,NAVY,bounds=(1548,1998))
  rect(1536,1089,475,70,'#f0e6ff','#ae77df',9,1.2)
  text(1551,1114,'D2 worker • GKE pod • daily • all users',17,PURPLE,700,bounds=(1548,1998))
- text(1551,1140,'Consolidate transactions & memory → L1 / L2 / L3',13,NAVY,bounds=(1548,1998))
+ text(1551,1140,'Prior D2 baseline + D2 L0 delta + transactions → publish',12.4,NAVY,bounds=(1548,1998))
  text(1538,1178,'Then publish de-identified agent-level L1 / L2 / L3',12.5,PURPLE,600,bounds=(1535,2022))
  card(2055,999,273,160,'Transaction context',['Ledger + category aggregates','User • date range • merchant','Dining • travel • other spend','Input to BOTH D1 and D2'],'database',accent=GREEN,tint='#effbf4',title_size=17,body_size=13,step=25)
  path([(2190,890),(2190,999)],BLUE)
@@ -193,27 +381,28 @@ def build():
  rect(30,1253,167,72,'url(#navyFill)',NAVY,12,0)
  text(113,1281,'EVERY PROMPT',16,'white',700,'middle')
  text(113,1305,'Foreground flow',12.5,'#d4e7ff',400,'middle')
- steps=[('Capture raw L0','Persist promptly via service'),('Fresh chat + context','Resolve topic / actual entity'),('Redis hit or service fetch','Cache by user + context • 6 min'),('Use bounded memory','Cached / built L3 + L1 + L2'),('Plan, tools, response','Stream results to the user'),('Async evaluation','Technical + DeepEval + AgentEvals')]
+ steps=[('Capture raw L0','Persist promptly via service'),('Resolve stable contexts','Broad topic + qualified entity'),('Read local Redis view','Check user head when due'),('Overlay uncovered events','All authorized chats • cited origin'),('Plan, tools, response','Stream results to the user'),('Async evaluation','Technical + DeepEval + AgentEvals')]
  for i,(title,body) in enumerate(steps):
   x=215+i*357
   S.append(f'<circle cx="{x+12}" cy="1288" r="13" fill="{BLUE if i<5 else PURPLE}"/>');text(x+12,1293,str(i+1),13,'white',700,'middle')
   text(x+33,1282,title,14.3,NAVY,700,bounds=(x+30,x+324));text(x+33,1305,body,12.1,MUTED,bounds=(x+30,x+328))
   if i<5:path([(x+332,1288),(x+347,1288)],BLUE,width=1.6)
- text(36,1343,'TARGET DEPLOYMENT  •  No direct agent → Bigtable access  •  User / session / agent isolation  •  Cited identity before entity memory',12,MUTED,bounds=(30,2370))
+ text(36,1343,'TARGET DEPLOYMENT  •  Both Redis caches on premises, directly accessed by harness  •  Authoritative Bigtable memory through GKE service  •  Temporal is not used for dreaming',12,MUTED,bounds=(30,2370))
+ if include_details:memory_details()
  S.append('</svg>');OUT.mkdir(parents=True,exist_ok=True);target=OUT/(STEM+'.svg');target.write_text(''.join(S));return target
 
 async def render(svg):
  from playwright.async_api import async_playwright
  async with async_playwright() as p:
   browser=await p.chromium.launch(headless=True)
-  page=await browser.new_page(viewport={'width':2400,'height':1350},device_scale_factor=2)
+  page=await browser.new_page(viewport={'width':WIDTH,'height':HEIGHT},device_scale_factor=2)
   await page.goto(svg.as_uri())
-  await page.evaluate('''() => {const svg=document.documentElement;svg.style.width='2400px';svg.style.height='1350px';svg.style.display='block';}''')
+  await page.evaluate('''({width,height}) => {const svg=document.documentElement;svg.style.width=width+'px';svg.style.height=height+'px';svg.style.display='block';}''',{'width':WIDTH,'height':HEIGHT})
   await page.evaluate('document.fonts.ready')
   overflow=await page.evaluate('''() => [...document.querySelectorAll('text[data-xmin]')].flatMap(e=>{const b=e.getBBox();return b.x<Number(e.dataset.xmin)-1||b.x+b.width>Number(e.dataset.xmax)+1?[{text:e.textContent,x:b.x,right:b.x+b.width,min:e.dataset.xmin,max:e.dataset.xmax}]:[]})''')
   if overflow:print(json.dumps({'text_overflow':overflow},indent=2));raise RuntimeError('Text overflow requires layout correction')
   png=OUT/(STEM+'.png');await page.screenshot(path=str(png),full_page=False)
-  dims=struct.unpack('>II',png.read_bytes()[16:24]);assert dims==(4800,2700),dims
+  dims=struct.unpack('>II',png.read_bytes()[16:24]);assert dims==(WIDTH*2,HEIGHT*2),dims
   report={'png':str(png),'svg':str(svg),'dimensions':list(dims),'text_overflows':len(overflow),'external_raster_assets':0}
   (OUT/(STEM+'-render.json')).write_text(json.dumps(report,indent=2));print(json.dumps(report))
   await browser.close()
