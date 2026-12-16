@@ -33,6 +33,9 @@ class Gateway:
     def __init__(self,service):
         self.service=service;self.db=service.db;self.security=Security(config.RUNTIME)
         self.store=Store(config.RUNTIME/'availability.sqlite');self.client=None;self.worker=None;self.runner=None
+        from personal_agent.harness_memory import HarnessMemory
+        from personal_agent.memory_client import gateway_for
+        self.harness_memory=getattr(service,'harness_memory',None) or HarnessMemory(self.db,gateway_for(service))
 
     def preferred_cabin(self,user):
         from personal_agent.memory_client import gateway_for
@@ -109,15 +112,37 @@ class Gateway:
             response=await client.request('POST' if body is not None else 'GET',f'http://127.0.0.1:{AGENT_PORTS[role]}'+path,json=body)
             response.raise_for_status();return response.json()
 
-    def envelope(self,user,run,raw,role,watch_policy='normal'):
+    def envelope(self,user,run,raw,role,watch_policy='normal',task_brief=None):
         if watch_policy not in {'normal','observe_only'}:raise ValueError('Invalid watch policy')
         owned=self.db.one("SELECT * FROM runs WHERE id=? AND user_id=? AND status IN ('running','resuming')",(run,user))
         if not owned:raise LookupError('Active request not found')
-        source=self.db.one("SELECT id,content FROM messages WHERE session_id=? AND role='user' ORDER BY id DESC LIMIT 1",(owned['session_id'],))
+        source=self.db.one("SELECT id,role,content,created FROM messages WHERE session_id=? AND role='user' ORDER BY id DESC LIMIT 1",(owned['session_id'],))
+        if task_brief and task_brief.get('current_message_id')!=source['id']:
+            from personal_agent.steering import FollowupPending
+            raise FollowupPending()
         from personal_agent.steering import request_messages
         merged_messages=request_messages(self.db,user,run) if self.db.one('SELECT message_id FROM run_followups WHERE run_id=?',(run,)) else []
+        if task_brief:
+            raw=task_brief['queries']
+            cited=set(task_brief['source_message_ids'])
+            visible={m['id']:m for m in self.db.visible_messages(user,owned['session_id'])}
+            for p in task_brief['parameters']+task_brief.get('requirements',[]):
+                if any(s['message_id'] not in visible or s['quote'].casefold() not in visible[s['message_id']]['content'].casefold() for s in p['sources']):
+                    raise ValueError('Conversation evidence changed while preparing the task brief.')
+            related=task_brief.get('hotel_dining')
+            if related:
+                citation=related['source'];witness=visible.get(citation['message_id'])
+                if not witness or witness['role']!='user' or citation['quote'].casefold() not in witness['content'].casefold():
+                    raise ValueError('Related dining request changed while preparing the task brief.')
+            # Conversation carry-over is independent of long-term routing.
+            merged_messages=[m for m in self.db.visible_messages(user,owned['session_id'])
+                if m['role']=='user' and m['id'] in cited and m['id']!=source['id']]
+        from .task_brief import proven,wire
+        semantic_brief=bool(task_brief and task_brief['method']=='conversation_model')
+        brief_dates=bool(task_brief and all(any(e['query_index']==i and e['field']==field for e in task_brief['parameters'])
+            for i,q in enumerate(raw) for field in {'dining':['date'],'hotels':['check_in','check_out'],'flights':['departure_date']}[q['domain']]))
         date_review=None
-        if role=='travel':
+        if role=='travel' and any(not q.get('research_only') for q in raw) and not (brief_dates or semantic_brief):
             from personal_agent.travel_dates import review_request
             from personal_agent.clock import clock_context
             from datetime import date
@@ -134,7 +159,7 @@ class Gateway:
         targets=literal_hotels(source['content'],marker.get('names',[]) if marker.get('source_message_id')==source['id'] else [],hotel_domain=any(q.get('domain')=='hotels' for q in raw)) if role=='travel' else []
         from .trips import scope,dining_queries,dining_followup
         avoid_venues=[];trip={}
-        if role=='dining':
+        if role=='dining' and any(not q.get('research_only') for q in raw):
             trip=scope(self.db,user,run)
             if trip:
                 from .routes import location
@@ -194,7 +219,7 @@ class Gateway:
                         'check_in':flight.get('departure_date'),'check_out':flight.get('return_date'),
                         'guests':flight.get('passengers')}.items() if v is not None}})
                 self.db.event(run,'accepted_travel_offer',{'domains':sorted(accepted)})
-        queries=[Query.model_validate({'domain':q.get('domain'),'criteria':q.get('criteria',{}),'research':q.get('research',False)}) for q in raw]
+        queries=[Query.model_validate({k:q[k] for k in ('domain','criteria','research','research_only','research_goal') if k in q}) for q in raw]
         if any(role_for(q.domain)!=role for q in queries):raise ValueError('Unsupported delegation domain')
         from .followup import room_counts,party_counts,cabins,cabin_value,explicit_reply,star_ratings,flight_origin
         from .contracts import canonical
@@ -204,7 +229,7 @@ class Gateway:
         same_request=self.store.one("SELECT id FROM tasks WHERE user_id=? AND session_id=? AND json_extract(envelope,'$.source_message_id')=? LIMIT 1",(user,owned['session_id'],source['id']))
         text=source['content'].casefold().strip()
         correction=len(text)<180 and (text.startswith(('from ','to ','in ','actually ','make that ','change ','instead ')) or bool(room_counts(text)) or bool(cabins(text)))
-        for query in queries:
+        for query_index,query in enumerate(queries):
             if date_review and date_review['status']=='resolved':
                 span=date_review['span']
                 fields=('departure_date','return_date') if query.domain=='flights' else ('check_in','check_out')
@@ -223,7 +248,9 @@ class Gateway:
                 if origin:query.criteria['origin']=origin
             fields={'hotels':{'rooms':room_counts,'guests':party_counts,'stars':star_ratings},'flights':{'passengers':party_counts,'cabin':cabins},'dining':{'party_size':party_counts}}[query.domain]
             for field,parse in fields.items():
+                if semantic_brief and len(queries)>1 and proven(task_brief,query,field,query_index):continue
                 known=parse(source['content'])
+                if not known and proven(task_brief,query,field,query_index):continue
                 if not known:
                     for message in reversed(merged_messages):
                         known=parse(message['content'])
@@ -253,7 +280,7 @@ class Gateway:
                 active=self.db.one("SELECT payload FROM events WHERE run_id=? AND kind='travel_intent' ORDER BY id DESC LIMIT 1",(run,))
                 draft=TravelPlans(self.db).load(user,owned['session_id']) if active and json.loads(active['payload'])['intent']!='none' else None
                 for field,key in ({'cabin':'cabin','passengers':'travelers'} if query.domain=='flights' else {'guests':'travelers','rooms':'rooms'}).items():
-                    if field not in query.criteria and draft and key in draft['confirmed']:
+                    if field not in query.criteria and draft and key in draft['confirmed'] and not semantic_brief:
                         query.criteria[field]=draft['confirmed'][key]['value']
                 if query.domain=='flights' and not query.criteria.get('cabin'):
                     query.criteria['cabin']=self.preferred_cabin(user)
@@ -335,6 +362,20 @@ class Gateway:
                 for field,key,trip_key in [('check_in','departure_date','start'),('check_out','return_date','end')]:
                     value=flight.get(key) or (trip.get(trip_key) if same_city(destination,trip.get('location','')) else None)
                     if not query.criteria.get(field) and value:query.criteria[field]=value
+        if semantic_brief:
+            from .task_brief import Parameter,Citation,checked_parameter,FIELDS
+            for index,query in enumerate(queries):
+                for field,value in list(query.criteria.items()):
+                    if field not in FIELDS[query.domain]:query.criteria.pop(field,None);continue
+                    if proven(task_brief,query,field,index):continue
+                    # Expanded itinerary days are derived from the main-owned,
+                    # confirmed trip scope; individual unknown stays are not.
+                    if trip and query.domain=='dining' and field in {'date','party_size','meal','location'}:continue
+                    if len(queries)>1:query.criteria.pop(field,None);continue
+                    p=Parameter(query_index=index,field=field,value=str(value),sources=[Citation(message_id=source['id'],quote=source['content'][:3000])])
+                    verified=checked_parameter(p,{'domain':query.domain,'criteria':query.criteria},{source['id']:source},source)
+                    if verified is None:query.criteria.pop(field,None)
+                    else:task_brief['parameters'].append({'query_index':index,'domain':query.domain,'field':field,'value':verified,'sources':[s.model_dump() for s in p.sources]})
         for query in queries:
             # Connections are derived from researched routes by Travel, never
             # supplied by the main model (including on a named-airline query).
@@ -343,7 +384,7 @@ class Gateway:
                 c,missing=criteria(query.domain,query.criteria)
                 query.criteria=c
             except (ValueError,TypeError):continue
-            if missing:continue
+            if missing or query.research_only:continue
             candidates=self.store.rows('''SELECT q.*,s.state AS watch_state FROM queries q LEFT JOIN subscriptions s ON s.id=q.id
                 WHERE q.user_id=? AND q.session_id=? AND q.domain=? ORDER BY q.updated DESC''',(user,owned['session_id'],query.domain))
             old=next((q for q in candidates if q['watch_state']!='cancelled' and identity(query.domain,json.loads(q['criteria']))==identity(query.domain,c)),None)
@@ -396,16 +437,17 @@ class Gateway:
         from personal_agent.travel_planning import TravelPlans
         confirmed=(TravelPlans(self.db).load(user,owned['session_id']) or {}).get('confirmed',{})
         evidence.extend(item['evidence'] for item in confirmed.values() if item.get('evidence'))
-        for query in queries:bind(query,evidence,preferences,validated=True,dates_known=bool(trip or date_review and date_review['status']=='resolved'))
+        for index,query in enumerate(queries):bind(query,[] if semantic_brief else evidence,preferences,validated=True,dates_known=bool(trip or date_review and date_review['status']=='resolved'),
+            proven_dates={field for field in ('date','check_in','check_out','departure_date','return_date') if proven(task_brief,query,field,index)})
+        if semantic_brief:
+            from .task_brief import ensure_preserved
+            ensure_preserved(task_brief,queries)
         if role=='travel':self.db.event(run,'trip_context',{'queries':[q.model_dump() for q in queries]})
-        prefs={p['memory_key']:p['text'] for p in preferences}
-        if config.MEMORY_LAYERED_RETRIEVAL:
-            memory=memory.store
-            prefs['shared_memory']=memory.retrieve(user,role+' '+source['content'],owned['session_id'])
-            memory.track_retrieval(user,owned['session_id'],prefs['shared_memory'],run)
-        from personal_agent.recommendations import preference_brief
-        brief=preference_brief({'current_user_message':source,'shared_memory':prefs.get('shared_memory',{})},'dining' if role=='dining' else 'travel')
-        if brief:prefs['recommendation_brief']=brief
+        # The main harness already resolved the context and hydrated its versioned
+        # cache. Do not run a second legacy retrieval or send preference copies.
+        bundle=(self.harness_memory.delegation_bundle(user,owned['session_id'],source['id'],role)
+            if config.MEMORY_LAYERED_RETRIEVAL else {})
+        prefs={}
         if role=='travel':
             from .option_counts import policy
             prefs['option_counts']=policy(self.db,run,source['content'],{q.domain for q in queries})
@@ -419,25 +461,56 @@ class Gateway:
             arrivals=[o['arrival'] for g in current for r in leaves(g.get('results',[])) if r['domain']=='flights' for o in r.get('options',[]) if o.get('arrival')]
             if arrivals:prefs['flight_arrival']=arrivals[0]
         if avoid_venues:prefs['avoid_venues']=avoid_venues
-        return Task(request_id=digest([run,role,raw,prefs,targets,watch_policy])[:40],user_id=user,session_id=owned['session_id'],source_message_id=source['id'],queries=queries,preferences=prefs,requested_hotels=targets,watch_policy=watch_policy)
+        brief=wire(task_brief,queries,preferences)
+        from personal_agent.thread_ids import main_thread_id
+        return Task(request_id=digest([run,role,raw,prefs,bundle,brief,targets,watch_policy])[:40],user_id=user,session_id=owned['session_id'],source_message_id=source['id'],
+            parent_run_id=run,parent_thread_id=main_thread_id(user,owned['session_id'],run),
+            queries=queries,prompt=source['content'],task_brief=brief,memory=bundle,options=prefs,requested_hotels=targets,watch_policy=watch_policy)
 
     async def delegate(self,user,run,raw,role,monitor=False,deadline='',watch_policy='normal'):
+        owned=self.db.one("SELECT session_id FROM runs WHERE id=? AND user_id=? AND status IN ('running','resuming')",(run,user))
+        if not owned:raise LookupError('Active request not found')
+        if role=='dining':
+            sections=[s for row in self.db.rows("SELECT payload FROM events WHERE run_id=? AND kind='availability_result' ORDER BY id",(run,))
+                for s in json.loads(row['payload']).get('response_sections',[]) if s.get('kind')=='hotel_dining']
+            if sections and all(s.get('reservation_check_requested') is False for s in sections):
+                return {'status':'recommendations_handled','response_sections':sections,
+                    'next':'Use the hotel-anchored dining recommendations or their reported gap. The user did not request restaurant availability; do not invent dining dates, meals or times.'}
+        current=self.db.one("SELECT id,role,content,created FROM messages WHERE session_id=? AND role='user' ORDER BY id DESC LIMIT 1",(owned['session_id'],))
+        if role=='travel':
+            from .followup import accepted_travel_offer
+            extra=accepted_travel_offer(self.db,user,owned['session_id'],current)-{q['domain'] for q in raw}
+            if extra:
+                raw=[*raw,*[{'domain':domain,'criteria':{},'research':True} for domain in sorted(extra)]]
+                self.db.event(run,'accepted_travel_offer',{'domains':sorted({q['domain'] for q in raw})})
+        from .task_brief import build
+        brief=await build(self.db,user,owned['session_id'],current,raw,role,
+            model=getattr(getattr(self.service,'engine',None),'model',None))
         marker=self.db.one("SELECT payload FROM events WHERE run_id=? AND kind='travel_intent' ORDER BY id DESC LIMIT 1",(run,))
         if marker:
             intent=json.loads(marker['payload'])['intent']
             if intent in {'explore','compare'}:watch_policy='observe_only'
             elif intent=='check_availability':watch_policy='normal'
-        task=self.envelope(user,run,raw,role,watch_policy)
+        task=self.envelope(user,run,raw,role,watch_policy,task_brief=brief)
+        self.db.event(run,'delegation_task_brief',{'role':role,'brief':task.task_brief,
+            'queries':[q.model_dump() for q in task.queries],'failure':brief['failure'],
+            'rejected_parameters':brief.get('rejected_parameters',[])})
+        if task.memory.get('contexts') and task.memory.get('status') in {'miss','partial_hit','refresh_required','invalidated'}:
+            # A long-running main task can outlive the cache refresh hint. Only
+            # main refreshes the user manifest, then selects the same context IDs.
+            await self.harness_memory.refresh(user,[r['context_id'] for r in task.memory['contexts']])
+            task=self.envelope(user,run,raw,role,watch_policy,task_brief=brief)
         if monitor and task.watch_policy=='observe_only':raise ValueError('Exploratory checks cannot create monitors')
         if monitor:
             response=await self.create_monitor(task,deadline)
-            sources=[s for research in response.get('research',[]) for s in research.get('sources',[])]
+            sources=[s for research in response.get('research',[])+response.get('response_sections',[]) for s in research.get('sources',[])]
             if sources:self.db.event(run,'sources',sources)
             if 'results' in response:self.db.event(run,'availability_result',response)
             return response
         response=await self.check(task)
+        if response.get('memory_requests'):self.db.event(run,'subagent_memory_request',response['memory_requests'])
         response['watch_policy']=task.watch_policy
-        sources=[s for research in response.get('research',[]) for s in research.get('sources',[])]
+        sources=[s for research in response.get('research',[])+response.get('response_sections',[]) for s in research.get('sources',[])]
         if sources:self.db.event(run,'sources',sources)
         for result in response['results']:
             if result['domain']!='dining' or result['status']!='completed':continue
@@ -460,11 +533,53 @@ class Gateway:
     async def check(self,task):
         roles={role_for(q.domain) for q in task.queries}
         async def one(role):
-            queries=[q for q in task.queries if role_for(q.domain)==role]
-            scoped=task.model_copy(update={'request_id':task.request_id+'-'+role,'queries':queries})
+            indices=[i for i,q in enumerate(task.queries) if role_for(q.domain)==role]
+            queries=[task.queries[i] for i in indices]
+            brief=deepcopy(task.task_brief)
+            related=brief.get('hotel_dining')
+            if related:
+                brief['hotel_dining']={**related,'query_index':indices.index(related['query_index'])} if related['query_index'] in indices else None
+            for field in ('field_evidence','unknown_fields','validation_errors'):
+                brief[field]=[{**item,'query_index':indices.index(item['query_index'])} for item in brief.get(field,[])
+                    if item.get('query_index') in indices]
+            orchestration=task.model_copy(update={'queries':queries,'task_brief':brief})
+            from .delegation import focus
+            scoped=focus(orchestration,role).model_copy(update={'request_id':task.request_id+'-'+role})
+            if config.MEMORY_LAYERED_RETRIEVAL:
+                try:
+                    scoped.memory=await self.harness_memory.prepare_delegation(task.user_id,task.session_id,task.source_message_id,role,queries)
+                except (ConnectionError,OSError) as exc:
+                    # Do not present an unpersonalized result as though saved
+                    # preferences were applied, or discard the other role's work.
+                    return {'results':[{'domain':q.domain,'criteria':q.criteria,'status':'error','error':type(exc).__name__,
+                        **({'research_only':True} if q.research_only else {})} for q in queries],
+                        'research':[],'response_sections':[{'kind':'domain_research','title':role.title()+' memory unavailable',
+                            'status':'error','message':'The relevant '+role.title()+' memory could not be loaded, so this specialist task was not run.'}]}
+            from personal_agent.eval_capture import redact
+            call_id=secrets.token_hex(16)
+            run=self.db.one("""SELECT r.id,r.status FROM runs r WHERE r.user_id=? AND r.session_id=? AND
+                (EXISTS(SELECT 1 FROM events e WHERE e.run_id=r.id AND e.kind='request_message' AND json_extract(e.payload,'$.message_id')=?)
+                OR EXISTS(SELECT 1 FROM run_followups f WHERE f.run_id=r.id AND f.message_id=?)) ORDER BY r.created DESC LIMIT 1""",
+                (task.user_id,task.session_id,task.source_message_id,task.source_message_id))
+            if task.parent_run_id:
+                run=self.db.one('SELECT id,status FROM runs WHERE id=? AND user_id=? AND session_id=?',
+                    (task.parent_run_id,task.user_id,task.session_id))
+                if not run:raise ValueError('Parent run does not belong to this user and conversation')
+            elif run:
+                # Upgrade persisted monitors from before lineage was explicit.
+                # The initiating chat remains the parent of background rechecks.
+                from personal_agent.thread_ids import main_thread_id
+                scoped=scoped.model_copy(update={'parent_run_id':run['id'],
+                    'parent_thread_id':main_thread_id(task.user_id,task.session_id,run['id'])})
+            origin='background_monitor' if task.scope_id and (not run or run['status'] not in {'running','resuming'}) else 'chat'
+            self.store.execute('INSERT INTO subagent_calls(id,user_id,session_id,source_message_id,run_id,request_id,role,scope_id,origin,started,status,payload) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+                (call_id,task.user_id,task.session_id,task.source_message_id,run['id'] if run else None,scoped.request_id,role,task.scope_id,origin,time.time(),'running',json.dumps(redact(scoped.model_dump()),ensure_ascii=False)))
             try:
                 result=await self.api(role,'/v1/availability/query',task.user_id,scoped.model_dump())
                 if result.get('request_id')!=scoped.request_id or len(result.get('results',[]))!=len(queries):raise ValueError('Subagent correlation mismatch')
+                trace=result.get('memory_trace') or {}
+                if any(key in trace and trace[key]!=getattr(scoped,key) for key in ('parent_thread_id','parent_run_id')):
+                    raise ValueError('Subagent reported a different parent execution')
                 arrivals=[o['arrival'] for r in leaves(result['results']) if r['domain']=='flights' and r.get('status')=='completed' for o in r.get('options',[]) if o.get('arrival')]
                 arrival=arrivals[0] if arrivals else task.preferences.get('flight_arrival','')
                 for expected,response in zip(queries,result['results']):
@@ -474,7 +589,10 @@ class Gateway:
                     if expected.domain=='hotels' and task.preferences.get('arrival_aligned_stay') and arrival and c.get('check_in','')<arrival[:10]<c.get('check_out',''):
                         c={**c,'check_in':arrival[:10]}
                         qid=candidate_id(qid,'hotels',c)
-                    if response.get('status') not in {'completed','needs_input','error'}:raise ValueError('Invalid result status')
+                    if response.get('status') not in {'completed','researched','needs_input','error'}:raise ValueError('Invalid result status')
+                    if expected.research_only and (response.get('status')=='completed' or response.get('available') is not None or response.get('candidate_results')):
+                        raise ValueError('Research-only query returned inventory')
+                    if response.get('status')=='researched' and not expected.research_only:raise ValueError('Inventory query returned research only')
                     if response.get('domain')!=expected.domain or response.get('criteria')!=c:raise ValueError('Subagent query mismatch')
                     if (response.get('status')=='completed' or response.get('query_id')) and response.get('query_id')!=qid:raise ValueError('Subagent query mismatch')
                     for child in response.get('candidate_results',[]):
@@ -482,12 +600,52 @@ class Gateway:
                         if child.get('domain')!=expected.domain or not cc.get(resource) or child.get('query_id')!=candidate_id(qid,expected.domain,cc):raise ValueError('Candidate correlation mismatch')
                         if any(cc.get(k)!=v for k,v in c.items() if k not in {resource,'connections'}):raise ValueError('Candidate changed user criteria')
                         if child['status']=='completed' and (child.get('provenance')!='Company '+expected.domain or type(child.get('available')) is not bool or bool(child.get('options'))!=child['available']):raise ValueError('Candidate availability is invalid')
-                return {'results':result['results'],'research':result.get('research',[])}
+                execution={'memory_trace':result.get('memory_trace'),'memory_requests':result.get('memory_requests',[]),
+                    'execution_trace':result.get('execution_trace'),'response':result,
+                    'execution_error':result.get('execution_error'),'results':[{'domain':r['domain'],'status':r['status'],'missing_fields':r.get('missing_fields',[])} for r in result['results']]}
+                self.store.execute('UPDATE subagent_calls SET completed=?,status=?,execution=? WHERE id=?',
+                    (time.time(),'returned',json.dumps(redact(execution),ensure_ascii=False),call_id))
+                from .hotel_dining import handoff
+                related=handoff(orchestration,result) if role=='travel' else None
+                return {'results':result['results'],'research':result.get('research',[]),'memory_requests':result.get('memory_requests',[]),
+                    'response_sections':result.get('response_sections',[]),'dining_handoff':related if related and related['anchor'] else None}
+            except asyncio.CancelledError:
+                self.store.execute('UPDATE subagent_calls SET completed=?,status=?,error=? WHERE id=?',(time.time(),'cancelled','CancelledError',call_id))
+                raise
             except Exception as exc:
-                return {'results':[{'domain':q.domain,'criteria':q.criteria,'status':'error','error':type(exc).__name__} for q in queries],'research':[]}
+                self.store.execute('UPDATE subagent_calls SET completed=?,status=?,error=? WHERE id=?',(time.time(),'error',type(exc).__name__,call_id))
+                return {'results':[{'domain':q.domain,'criteria':q.criteria,'status':'error','error':type(exc).__name__,
+                    **({'research_only':True} if q.research_only else {})} for q in queries],'research':[]}
         groups=await asyncio.gather(*(one(role) for role in sorted(roles)))
-        return {'request_id':task.request_id,'results':[r for group in groups for r in group['results']],
+        response={'request_id':task.request_id,'results':[r for group in groups for r in group['results']],
             'research':[r for group in groups for r in group['research']]}
+        sections=[s for group in groups for s in group.get('response_sections',[])]
+        if sections:response['response_sections']=sections
+        requests=[r for group in groups for r in group.get('memory_requests',[])]
+        if requests:response['memory_requests']=requests
+        # Main owns the dependency: Travel establishes the exact first hotel,
+        # then Dining researches that hotel's surroundings in its own call.
+        for group in groups:
+            related=group.get('dining_handoff')
+            if not related:continue
+            dining_prompt='Research and recommend restaurants '+('inside' if related['request']['placement']=='onsite' else 'around, outside' if related['request']['placement']=='nearby' else 'inside and around')+' the selected hotel. Use the supplied hotel only as the location anchor and apply relevant Dining preferences. Verify cited venue proximity. This requests recommendations, not table availability.'
+            dining_requirements=[r for r in task.task_brief.get('requirements',[]) if 'dining' in r.get('domains',[])]
+            child=Task(request_id=task.request_id+'-nearby',user_id=task.user_id,session_id=task.session_id,
+                source_message_id=task.source_message_id,parent_run_id=task.parent_run_id,parent_thread_id=task.parent_thread_id,
+                prompt=dining_prompt,
+                queries=[Query(domain='dining',research_only=True,research_goal=related['request']['source']['quote'],
+                    criteria={'location':related['anchor']['destination'] or related['anchor']['name']})],
+                task_brief={'role_prompt':dining_prompt,'method':'hotel_dependency','requirements':dining_requirements,
+                    'hotel_dining':None},related_hotel=related,watch_policy='observe_only')
+            dining=await self.check(child)
+            if not dining.get('response_sections'):
+                dining['response_sections']=[{'kind':'hotel_dining','status':'error','anchor':related['anchor'],
+                    'title':'Dining around '+related['anchor']['name'],
+                    'reservation_check_requested':False,'items':[],'sources':[],
+                    'message':'Dining research for this hotel could not be completed. The hotel results are retained.'}]
+            for field in ('results','research','response_sections','memory_requests'):
+                if dining.get(field):response.setdefault(field,[]).extend(dining[field])
+        return response
 
     async def parent(self,task,expiry,query_ids=None):
         if task.watch_policy=='observe_only':raise ValueError('Exploratory checks cannot start workflows')
@@ -725,7 +883,7 @@ class Gateway:
         for row in rows:
             envelope=json.loads(row.pop('envelope'));row['queries']=envelope['queries']
             from .intervals import seconds
-            row['interval_seconds']=seconds(envelope.get('preferences',{}))
+            row['interval_seconds']=seconds(envelope.get('options',envelope.get('preferences',{})))
             for query in row['queries']:query['state']='expired' if expires_at([query])<=time.time() else row['state']
             if row['state']!='active':row['next_check']=None
             elif row['next_check'] and row['next_check']>row['expires']:row['next_check']=None

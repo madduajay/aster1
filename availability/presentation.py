@@ -40,10 +40,109 @@ def availability_text(groups,trip=False):
     return grouped_options(results)
 
 
+def incomplete_research(groups,answer):
+    """Keep sourced recommendations when inventory is incomplete, without slots."""
+    snippets=[];seen=set()
+    for group in groups:
+        if not any(r.get('status') in {'error','needs_input'} for r in group.get('results',[])):continue
+        for research in group.get('research',[]):
+            if research.get('status')!='completed' or not research.get('sources') or not research.get('candidates'):continue
+            names=[c.get('name','') for c in research['candidates']]
+            if any(name and name.casefold() in answer.casefold() for name in names):continue
+            text=research.get('answer','').strip()
+            if text and text not in seen:snippets.append(text);seen.add(text)
+    return '\n\n'.join(snippets)
+
+
+def requested_sections(groups,answer):
+    """Render requested secondary outputs even when inventory succeeds.
+
+    Deduplicate individual items, not the entire section when one hotel or venue
+    happens to appear in the narrative. Inventory tables cannot represent these
+    sections and must not replace them.
+    """
+    sections=[];seen=set();covered=answer.casefold()
+    for group in groups:
+        for section in group.get('response_sections',[]):
+            key=json.dumps([section.get('kind'),section.get('anchor'),section.get('title')],sort_keys=True)
+            if key in seen:continue
+            seen.add(key)
+            lines=[];sources={s['url'] for s in section.get('sources',[])}
+            if section.get('body') and sources:lines.append(section['body'])
+            anchor=section.get('anchor',{}).get('name','')
+            same_anchor=not anchor or anchor.casefold() in answer.casefold()
+            for item in section.get('items',[]):
+                if not item.get('name') or same_anchor and item['name'].casefold() in covered:continue
+                links=[url for url in item.get('source_urls',[]) if url in sources]
+                if not links:continue
+                detail=item.get('description') or item.get('proximity_evidence','')
+                placement='Off-property' if item.get('placement')=='nearby' else 'On-site'
+                lines.append('- ['+item['name']+']('+links[0]+') — '+placement+('. '+detail if detail else ''))
+                covered+=' '+item['name'].casefold()
+            message=section.get('message','')
+            if message and message.casefold() not in covered:lines.append(message)
+            if lines:
+                if section.get('kind')=='hotel_dining' and section.get('items'):
+                    lines.append('Restaurant recommendations; table availability has not been checked.')
+                sections.append('**'+section.get('title','Additional requested information')+'**\n\n'+'\n'.join(lines))
+    return '\n\n'.join(sections)
+
+
+def compose_response(answer,checked_options,groups,*,incomplete=False,selected=False):
+    """Render each authoritative section once, followed by other requested prose."""
+    from personal_agent.response_parts import additional_prose
+    if checked_options.strip():answer=answer.replace(checked_options.strip(),'')
+    # Semantic selection is advisory. It must never bypass the structural
+    # boundary protecting application-owned inventory and dining sections.
+    answer=additional_prose(answer,groups,keep_analysis=selected)
+    answer=inventory_safe_narrative(answer,groups)
+    additions=requested_sections(groups,'')
+    parts=[checked_options.strip()] if checked_options.strip() else []
+    if additions:parts.append(additions)
+    if answer.strip():parts.append(answer.strip())
+    return '\n\n'.join(parts)
+
+
+def inventory_safe_narrative(answer,groups):
+    """Reject unsupported inventory promises without erasing other subjects.
+
+    Company checks supply inventory, not booking guarantees. Preserve research,
+    explanations and user requirements; remove an unsupported promise/price at
+    sentence granularity, then let the checked tables report the actual result.
+    """
+    records=checked([r for g in groups for r in g.get('results',[])])
+    if not records:return answer
+    options=[o for r in records for o in r.get('options',[])]
+    names=[canonical(o.get('name') or o.get('carrier')) for o in options]
+    prices={float(o[k]) for o in options for k in ('nightly_rate','total_price','fare','price')
+        if isinstance(o.get(k),(int,float))}
+    subject=re.compile(r'\b(?:hotels?|rooms?|suites?|flights?|airfares?|fares?|seats?|cabins?|tables?|reservations?)\b',re.I)
+    promises=re.compile(r'\b(?:guaranteed?|guarantees)\b',re.I)
+    money=re.compile(r'(?:[$€£¥]|\b(?:USD|EUR|GBP|JPY|CAD|AUD)\s*)(\d[\d,]*(?:\.\d+)?)',re.I)
+    def safe(sentence):
+        lower=canonical(sentence)
+        inventory=bool(subject.search(sentence) or any(n and n in lower for n in names))
+        if not inventory:return True
+        # Preserve a warning about the absence of a guarantee, or a user's
+        # stated requirement; neither asserts provider inventory.
+        caveat=bool(re.search(r'\b(?:not|no|never|cannot|can.t|isn.t|aren.t)\b.{0,30}\bguarantee',sentence,re.I))
+        requirement=bool(re.match(r'^\s*(?:[-*]\s*)?(?:you (?:asked|requested|prefer|want)|your (?:request|budget|preference)|requested|budget)\b',sentence,re.I))
+        if promises.search(sentence) and not caveat and not requirement:return False
+        quoted_prices=[float(p.replace(',','')) for p in money.findall(sentence)]
+        price_claim=bool(re.search(r'\b(?:nightly|per night|room rate|airfare|flight fare|total fare|costs?|priced? at)\b',sentence,re.I))
+        other_context=bool(re.search(r'\b(?:spent|transactions?|charged|statement|last month|last week|estimat(?:e|ed)|budget|maximum|up to)\b',sentence,re.I))
+        if quoted_prices and price_claim and not (requirement or other_context) and any(p not in prices for p in quoted_prices):return False
+        return True
+    # Keep line breaks and Markdown while separating independent sentences.
+    return '\n'.join(' '.join(s for s in re.split(r'(?<=[.!?])\s+(?=[A-Z*])',line) if safe(s))
+        for line in answer.splitlines()).strip()
+
+
 def grouped_options(results):
     """One table per category, with repeated venue/date checks consolidated."""
     unique={}
     for result in checked(results):
+        if result.get('research_only') or result.get('status')=='researched':continue
         key=json.dumps([result['domain'],identity(result['domain'],result['criteria'])],sort_keys=True)
         unique[key]=result
     records=list(unique.values());sections=[]
@@ -63,6 +162,7 @@ def grouped_options(results):
         group=[r for r in records if r['domain']==domain]
         if not group:continue
         completed=[r for r in group if r.get('status')=='completed'];rows={};notes=[]
+        show_price=domain=='hotels' and any(o.get('total_price') is not None for r in completed for o in r.get('options',[]))
         for result in group:
             c=result['criteria']
             if result.get('status')!='completed':
@@ -90,7 +190,9 @@ def grouped_options(results):
                     label=pictured(option,label)
                     stay=option['check_in']+' to '+option['check_out']
                     detail=(str(option['stars'])+'-star · ' if option.get('stars') else '')+option['room_type']
-                    rows[(canonical(name),canonical(c.get('destination')),stay,c.get('guests'),c.get('rooms'))]=[label,stay,detail]
+                    values=[label,stay,detail]
+                    if show_price:values.append((str(option['total_price'])+' '+option.get('currency','')+' total').strip() if option.get('total_price') is not None else 'Not provided')
+                    rows[(canonical(name),canonical(c.get('destination')),stay,c.get('guests'),c.get('rooms'))]=values
                 else:
                     from .routes import connections,airline
                     if not airline(name):continue
@@ -103,7 +205,8 @@ def grouped_options(results):
         body=[]
         if rows:
             columns={'hotels':['Hotel','Stay','Room'],'dining':['Venue','Dates','Available times'],'flights':['Flight','Route','Dates / cabin']}[domain]
-            body=['| '+' | '.join(columns)+' |','| --- | --- | --- |']
+            if show_price:columns=columns+['Checked price']
+            body=['| '+' | '.join(columns)+' |','| '+' | '.join('---' for _ in columns)+' |']
             for row in rows.values():
                 values=[', '.join(sorted(value)) if isinstance(value,list) else value for value in row]
                 body.append('| '+' | '.join(cell(v) for v in values)+' |')

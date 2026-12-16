@@ -221,3 +221,137 @@ class HarnessMemory:
         allowed={e['episode_id'] for e in event_contexts(self.db,user)}
         return {'backend':self.cache.backend,'long_term_context':view,
             'chat_context':[e for e in self.cache.get(user,'chat_context') or [] if e['episode_id'] in allowed]}
+
+    def delegation_contexts(self,user,session,message,role,queries):
+        """Main selects contexts for the delegated task, not just its primary topic.
+
+        Generic discovery needs the specialist's broad preferences. A factual
+        named-entity task stays entity-only; names without qualified identity
+        never select a same-name entity or fall back to a user profile.
+        """
+        if role not in {'travel','dining'}:raise PermissionError('Unknown specialist role')
+        self.db.owned_session(user,session)
+        source=self.db.one("SELECT id FROM messages WHERE id=? AND session_id=? AND role='user'",(message,session))
+        if not source:raise LookupError('Prompt not found')
+        from availability.contracts import ROLE_DOMAINS,identity
+        from .knowledge.entity_scope import normalize
+        from .knowledge.entity_identity import valid_qualifiers
+        rows=[]
+        for row in self.db.rows('SELECT id,state_json FROM memory_context_catalog WHERE user_id=? ORDER BY number',(user,)):
+            state=json.loads(row['state_json'])
+            if normalize(state.get('topic',''))==role:rows.append((row['id'],state))
+        turn=self.db.one('SELECT resolution_json FROM memory_session_context_turns WHERE user_id=? AND session_id=? AND message_id=?',(user,session,message))
+        resolution=json.loads(turn['resolution_json']) if turn else {}
+        scopes=[resolution,*resolution.get('supporting_contexts',[])]
+        resolved={cid for s in scopes for cid in (s.get('durable_context_ids') or [s.get('durable_context_id')]) if cid}
+        personalized_entity=resolution.get('scope_kind')=='entity' and any(
+            s.get('scope')=='topic' and normalize(s.get('topic',''))==role for s in resolution.get('supporting_contexts',[]))
+        selected=[];topic=False;ambiguous=[]
+        unresolved_entity=(normalize(resolution.get('topic',''))==role and resolution.get('scope')=='specific') or resolution.get('routing_status')=='isolated'
+        def city(value):return identity('dining',{'location':value}).get('location')
+        for query in queries:
+            domain=query.domain;c=query.criteria
+            if domain not in ROLE_DOMAINS[role]:raise PermissionError('Query is outside this specialist domain')
+            resource=c.get({'dining':'venue','hotels':'hotel','flights':'carrier'}[domain])
+            topic=topic or (not resource and not unresolved_entity) or not query.research_only or personalized_entity
+            if not resource and unresolved_entity and query.research_only:
+                ambiguous.extend(resolution.get('focus_entities') or ['unresolved task subject'])
+                continue
+            if not resource:continue
+            location=c.get('location') if domain=='dining' else c.get('destination') if domain=='hotels' else None
+            matches=[]
+            for cid,state in rows:
+                identities=state.get('entity_identities') or []
+                if state.get('scope_kind')!='entity' or len(identities)!=1:continue
+                entity=identities[0];qualifiers=entity.get('qualifiers',[])
+                if normalize(entity['name'])!=normalize(resource) or not valid_qualifiers(qualifiers):continue
+                cities=[q['value'] for q in qualifiers if q['kind']=='location' and q['key'] in {'city','locality'}]
+                if location and (not cities or any(city(value)!=city(location) for value in cities)):continue
+                # An existing validated resolution can supply qualifiers absent
+                # from query parameters. Otherwise require explicit location.
+                if cid in resolved or location and cities:matches.append(cid)
+            if len(matches)==1:selected.extend(matches)
+            else:ambiguous.append(resource)
+        if topic:selected.extend(cid for cid,s in rows if s.get('scope')=='topic')
+        return list(dict.fromkeys(selected)),{'policy':'specialist_task_v1','role':role,
+            'topic_memory_requested':topic,'unmatched_or_ambiguous_entities':ambiguous}
+
+    async def prepare_delegation(self,user,session,message,role,queries):
+        ids,selection=self.delegation_contexts(user,session,message,role,queries)
+        if ids:await self.refresh(user,ids)
+        bundle=self.delegation_bundle(user,session,message,role,context_ids=ids)
+        bundle['selection']={**selection,'context_ids':ids}
+        return bundle
+
+    def delegation_bundle(self,user,session,message,role,*,context_ids=None):
+        """Select the resolved task contexts from the harness cache, without retrieval."""
+        self.db.owned_session(user,session)
+        row=self.db.one('SELECT resolution_json FROM memory_session_context_turns WHERE user_id=? AND session_id=? AND message_id=?',
+            (user,session,message))
+        resolution=json.loads(row['resolution_json']) if row else {}
+        ids=[]
+        for scope in [resolution,*resolution.get('supporting_contexts',[])]:
+            for cid in scope.get('durable_context_ids') or [scope.get('durable_context_id')]:
+                if not cid or cid in ids:continue
+                catalog=self.db.one('SELECT state_json FROM memory_context_catalog WHERE id=? AND user_id=?',(cid,user))
+                if catalog and json.loads(catalog['state_json']).get('topic','').casefold()==role:ids.append(cid)
+        if context_ids is not None:ids=list(dict.fromkeys(context_ids))
+        selected=read_cached_contexts(self.db,user,ids,role,cache=self.cache,clock=self.clock)
+        rows=selected.pop('contexts')
+        payloads=[{k:v for k,v in r['memory'].items() if k!='_eval_trace_ref'} for r in rows]
+        payload=(payloads[0] if len(payloads)==1 else self.builder.combine(payloads) if payloads else {})
+        shared=next((m['agent_memory'] for m in payloads if m.get('agent_memory')),None)
+        if shared and 'agent_memory' not in payload and self.builder.tokens({**payload,'agent_memory':shared})<=self.builder.budget:
+            payload={**payload,'agent_memory':shared};payload['token_count']=self.builder.tokens(payload)
+        refs=[{k:r[k] for k in ('context_id','context_label','version','watermarks')} for r in rows]
+        # Keep references even when a context is not published yet. Optional
+        # specialist reads may check that exact ID later, never a text search.
+        for cid in ids:
+            if any(r['context_id']==cid for r in refs):continue
+            catalog=self.db.one('SELECT number FROM memory_context_catalog WHERE id=? AND user_id=?',(cid,user))
+            refs.append({'context_id':cid,'context_label':'C'+str(catalog['number']),'version':None,'watermarks':{}})
+        marks={r['context_id']:r['watermarks'] for r in rows}
+        allowed={e['episode_id'] for e in event_contexts(self.db,user)}
+        events=[];omitted=0
+        for event in reversed(self.cache.get(user,'chat_context') or []):
+            if event['user_id']!=user or event['episode_id'] not in allowed or event['context_id'] not in ids:continue
+            if event['message_id']==message:continue # The prompt is sent once.
+            mark=marks.get(event['context_id'],{}).get(event['conversation_id'],{})
+            if event['event_sequence']<=mark.get('through_event_sequence',0):continue
+            item={**event,'provenance':'current_conversation' if event['conversation_id']==session else 'historical_conversation',
+                'instruction_authority':'current_request_only' if event['conversation_id']==session else 'historical_evidence_only'}
+            if self.builder.tokens([*events,item])>8000:omitted+=1;continue
+            events.append(item)
+        return {**selected,'payload':payload,'contexts':refs,'uncovered_events':list(reversed(events)),
+            'overlay_omitted':omitted}
+
+
+def read_cached_contexts(db,user,context_ids,role,*,cache=None,clock=None):
+    """Read only scoped versioned cache rows; never refresh or broaden retrieval.
+
+    The specialist tool binds IDs to its task. This service boundary additionally
+    checks owner, specialist domain, privacy epoch and the cache's refresh time.
+    """
+    if role not in {'dining','travel'}:raise PermissionError('Unknown specialist role')
+    if not isinstance(context_ids,list) or len(context_ids)>32:raise ValueError('Invalid context selection')
+    ids=list(dict.fromkeys(context_ids))
+    for cid in ids:
+        row=db.one('SELECT state_json FROM memory_context_catalog WHERE id=? AND user_id=?',(cid,user))
+        if not row or json.loads(row['state_json']).get('topic','').casefold()!=role:
+            raise PermissionError('Context is outside this specialist task domain')
+    now=(clock or time.time)();cache=cache or HarnessCache(db)
+    with db.connect() as c:guard=privacy_guard(c,user)
+    view=cache.get(user,'long_term_context')
+    result={'status':'miss','contexts':[],'head_version':None,'next_check_at':None}
+    if not view:return result
+    if view.get('user_id')!=user or view.get('guard')!=guard or view.get('materialization_policy')!=MATERIALIZATION_POLICY:
+        return {**result,'status':'invalidated'}
+    result.update(head_version=view.get('head_version'),next_check_at=view.get('next_check_at'))
+    if view.get('next_check_at',0)<=now:return {**result,'status':'refresh_required'}
+    rows=[r for r in view.get('contexts',[]) if r['context_id'] in ids and r.get('valid_until',0)>now]
+    if any(r.get('user_id')!=user for r in rows):raise PermissionError('Foreign cache payload')
+    # A concurrent privacy change must not release a previously visible row.
+    with db.connect() as c:
+        if privacy_guard(c,user)!=guard:return {**result,'status':'invalidated'}
+    return {**result,'status':'hit' if len(rows)==len(ids) and ids else 'partial_hit' if rows else 'miss',
+        'contexts':rows}

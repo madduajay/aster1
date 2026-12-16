@@ -36,10 +36,14 @@ class Observer:
         self.path=self.runtime/'eval-observer.sqlite';self.output=self.runtime/'eval-observations'
         self.judge=judge;self.registry=default_registry(judge)
         self.registry.register(Definition('run_outcome',run_outcome,('observed_run',)))
+        from .subagents import register
+        register(self.registry)
         self.runtime.mkdir(parents=True,exist_ok=True)
         with self.connect() as c:
             c.execute('CREATE TABLE IF NOT EXISTS dreams(job_id TEXT PRIMARY KEY)')
             c.executescript('CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT); CREATE TABLE IF NOT EXISTS jobs(prompt_id INTEGER PRIMARY KEY,state TEXT NOT NULL);')
+            c.execute('CREATE TABLE IF NOT EXISTS subagents(call_id TEXT PRIMARY KEY,state TEXT NOT NULL)')
+            c.execute("INSERT OR IGNORE INTO settings VALUES('subagent_since',?)",(str(time.time()),))
             c.execute("INSERT OR IGNORE INTO settings VALUES('started_at',?)",(str(time.time()),))
             c.execute("UPDATE jobs SET state='queued' WHERE state='processing'")
             if not c.execute("SELECT 1 FROM settings WHERE key='cursor'").fetchone():
@@ -222,6 +226,39 @@ class Observer:
         for (mid,) in jobs:
             data=self.ready(mid)
             if data is not None:await self.process(mid,data)
+        await self.process_subagents()
+
+    async def process_subagents(self):
+        from .subagents import attempts
+        with self.connect() as c:
+            since=float(c.execute("SELECT value FROM settings WHERE key='subagent_since'").fetchone()[0])
+            seen={r[0] for r in c.execute("SELECT call_id FROM subagents WHERE state='completed'")}
+        for call in attempts(self.runtime,since=since):
+            if call['id'] not in seen:await self.process_subagent(call)
+
+    async def process_subagent(self,call,judge_enabled=None):
+        from .subagents import record
+        import hashlib
+        target=self.output/('subagent-'+hashlib.sha256(call['id'].encode()).hexdigest()[:24])
+        if not target.exists():
+            with self.connect() as c:c.execute("INSERT INTO subagents VALUES(?,'processing') ON CONFLICT(call_id) DO UPDATE SET state='processing'",(call['id'],))
+            if judge_enabled is None:
+                try:judge_enabled=json.loads((self.runtime/'eval-observer-config.json').read_text()).get('subagent_judge',False)
+                except (OSError,ValueError):judge_enabled=False
+            judge=self.judge if judge_enabled else None
+            from .subagents import register
+            registry=default_registry(judge);register(registry)
+            r,s=record(call,judge)
+            r.metadata['evaluator_versions']={eid:registry.entries[eid].version for eid in s.evaluators}
+            await registry.evaluate(s,r)
+            r=RunRecord.model_validate(sanitize(r.model_dump()))
+            self.output.mkdir(parents=True,exist_ok=True);self.output.chmod(0o700)
+            staging=self.output/('pending-'+target.name)
+            if staging.exists():
+                import shutil
+                shutil.rmtree(staging)
+            write_reports(staging,[r]);staging.rename(target)
+        with self.connect() as c:c.execute("INSERT INTO subagents VALUES(?,'completed') ON CONFLICT(call_id) DO UPDATE SET state='completed'",(call['id'],))
 
     async def serve(self):
         while True:

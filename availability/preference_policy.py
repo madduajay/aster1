@@ -2,10 +2,10 @@
 import re
 from .followup import party_counts,room_counts,cabins,cabin_value,star_ratings
 
-DATE_EVIDENCE=re.compile(r'\b\d{4}-\d{2}-\d{2}\b|\b(?:today|tonight|tomorrow|yesterday|next week|this weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d',re.I)
+DATE_EVIDENCE=re.compile(r'\b\d{4}-\d{2}-\d{2}\b|\b(?:today|tonight|tomorrow|tmrw|tmr|tomm?rw|2moro|yesterday|next week|this weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d',re.I)
 
 
-def bind(query,user_texts,preferences,*,validated=False,dates_known=False):
+def bind(query,user_texts,preferences,*,validated=False,dates_known=False,proven_dates=()):
     """Discard model-supplied guesses. A value's presence is not its provenance."""
     fields={'dining':{'party_size':party_counts},'hotels':{'guests':party_counts,'rooms':room_counts,'stars':star_ratings},
             'flights':{'passengers':party_counts,'cabin':cabins}}[query.domain]
@@ -33,5 +33,6 @@ def bind(query,user_texts,preferences,*,validated=False,dates_known=False):
             value=next(iter(found));query.criteria[field]=cabin_value(value) if field=='cabin' else value
         else:query.criteria.pop(field,None)
     if not dates_known and not any(DATE_EVIDENCE.search(text) for text in user_texts):
-        for field in ('date','check_in','check_out','departure_date','return_date'):query.criteria.pop(field,None)
+        for field in ('date','check_in','check_out','departure_date','return_date'):
+            if field not in proven_dates:query.criteria.pop(field,None)
     return query

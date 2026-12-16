@@ -8,6 +8,30 @@ INTERVAL=300
 ACTIVE_WINDOW=1800
 
 
+def retry_job(db,key,now):
+    """Keep failed attempts auditable without permanently stranding their sources.
+
+    Each generation retains the three-attempt limit. Exhausted generations get
+    a new snapshot/checkpoint after an increasing cooldown (at most one hour).
+    No episode review or processing frontier is changed by scheduling a retry.
+    """
+    root=key;generation=0
+    while old:=db.one('SELECT state,attempts,completed,error FROM memory_dream_runs WHERE id=?',(key,)):
+        # due() has independently found pending sources. D2 replay/corrections
+        # can make the same deterministic batch eligible again; a historical
+        # completed job ID must not consume that newly pending work.
+        if old['state']=='completed':
+            generation+=1;key=root+':retry:'+str(generation)
+            continue
+        # A graceful service shutdown is not a model/evidence failure. Resume
+        # its uncommitted sources immediately instead of imposing a cooldown.
+        cooldown=0 if old['error']=='CancelledError' else min(3600,300*2**min(generation,4))
+        if old['state']=='failed' and (old['completed'] or now)>now-cooldown:return None
+        if old['attempts']<3:return key
+        generation+=1;key=root+':retry:'+str(generation)
+    return key
+
+
 def migrate(db):
     with db.connect() as c:
         if c.execute('SELECT 1 FROM memory_migrations WHERE version=?',(VERSION,)).fetchone():return
@@ -90,8 +114,12 @@ def due(service,now=None):
             # Those belong to the next D1 and do not starve this D2.
             stage='D2';key=manual['id'] if manual else digest([user,stage,day,target,row['memory_version'],[n['id'] for n in graphs]])
         else:continue
-        old=service.db.one('SELECT state,attempts,completed FROM memory_dream_runs WHERE id=?',(key,))
-        if old and (old['state']=='completed' or old['attempts']>=3 or old['state']=='failed' and old['completed']>now-300):continue
+        if stage=='D1':
+            key=retry_job(service.db,key,now)
+            if key is None:continue
+        else:
+            old=service.db.one('SELECT state,attempts,completed FROM memory_dream_runs WHERE id=?',(key,))
+            if old and (old['state']=='completed' or old['attempts']>=3 or old['state']=='failed' and old['completed']>now-300):continue
         jobs.append({'user_id':user,'stage':stage,'job_id':key,'through_sequence':target,'daily_day':day if daily else None})
         if len(jobs)>=20:break
     return jobs

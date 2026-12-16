@@ -58,7 +58,7 @@ def test_cuisine_override_preserves_independent_dietary_facets_and_rejects_unquo
     assert len(brief['rejected_plan_references'])==2
 
 
-async def test_existing_harness_enriches_generic_search_and_keeps_dining_out_of_travel(database,users):
+async def test_harness_routes_preferences_to_dining_research_without_main_search(database,users,tmp_path,monkeypatch):
     uid=users[0]['id'];sid=database.new_session(uid)
     mid=database.message(uid,sid,'user','I prefer Indian and Thai cuisine and quiet restaurants')
     database.put_fact(uid,'I prefer Indian and Thai cuisine and quiet restaurants',mid,'preference.dining.cuisine',evidence='I prefer Indian and Thai cuisine and quiet restaurants')
@@ -67,23 +67,37 @@ async def test_existing_harness_enriches_generic_search_and_keeps_dining_out_of_
     create=AsyncMock(return_value=response)
     router=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(ainvoke=AsyncMock(return_value=ResearchDecision(
         requires_research=True,recommendation_domain='dining',research_surface='web',travel_intent='explore',browser_navigation=True,browser_research=True))))
-    model=ScriptedModel(responses=[AIMessage(content='',tool_calls=[{'name':'web_search','args':{'query':'great restaurants in New York','official_domains':['restaurant.example']},'id':'search','type':'tool_call'}]),AIMessage(content='[Semma](https://restaurant.example/semma) — Indian food matching your cuisine preference.')])
+    model=ScriptedModel(responses=[AIMessage(content='',tool_calls=[{'name':'delegate_dining','args':{'queries':[
+        {'domain':'dining','criteria':{'location':'New York','meal':'dinner'}}]},'id':'dining','type':'tool_call'}]),
+        AIMessage(content='[Semma](https://restaurant.example/semma) — Indian food matching your cuisine preference.')])
     engine=Engine(database,StubBrowsers(),InMemorySaver(),'sk-test',model=model,research_model=router,client=SimpleNamespace(responses=SimpleNamespace(create=create)))
     service=Service(database,engine)
     # This story tests preference delivery after successful broad routing.
     # Unresolved routing now intentionally abstains from long-term retrieval.
     from test_active_context import Router,topic_decision
     service.memory_gateway.kernel.active_context.model=Router(topic_decision)
+    research=AsyncMock(return_value={'status':'completed','answer':'[Semma]('+url+') offers Indian cuisine in New York.',
+        'sources':[{'url':url,'title':'Semma'}],'candidates':[{'name':'Semma'}]})
+    monkeypatch.setattr('availability.research.search',research)
+    from availability.subagent import Agent
+    from availability.contracts import Task
+    async def api(role,path,user,body):
+        assert role=='dining'
+        specialist=ScriptedModel(responses=[AIMessage(content='',tool_calls=[{'name':'web_search',
+            'args':{'query_index':0},'id':'research','type':'tool_call'}]),AIMessage(content='Done')])
+        return await Agent(role,tmp_path,specialist,InMemorySaver(),research_client=object()).query(Task.model_validate(body))
+    service.availability.api=api
     try:
         run=(await service.submit(uid,sid,'Show me great restaurants in New York for dinner'))['run_id'];await wait_service(service,run)
         assert database.one('SELECT status FROM runs WHERE id=?',(run,))['status']=='completed'
-        payload=create.call_args.kwargs
-        assert 'Indian and Thai cuisine' in payload['input'] and 'rank sourced candidates' in payload['instructions']
-        audit=json.loads(database.one("SELECT payload FROM events WHERE run_id=? AND kind='recommendation_research'",(run,))['payload'])
-        assert audit['preference_note_ids'] and audit['effective_query']!=audit['requested_query']
+        create.assert_not_called();research.assert_awaited_once()
+        brief=research.call_args.kwargs['preference_context']
+        assert 'Indian and Thai cuisine' in json.dumps(research_payload(brief))
+        audit=json.loads(service.availability.store.one('SELECT execution FROM subagent_calls')['execution'])
+        assert audit['memory_trace']['research_uses'][0]['note_ids']
         assert not database.rows('SELECT * FROM travel_plans')
         assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='browser_research_skill'",(run,))
-        assert any('Before finishing, check the shortlist' in str(messages) for messages in model.seen)
+        assert 'web_search' not in model.offered
         assert 'Semma' in database.rows("SELECT content FROM messages WHERE session_id=? AND role='assistant' ORDER BY id",(sid,))[-1]['content']
     finally:await service.close()
 

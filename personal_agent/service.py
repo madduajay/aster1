@@ -567,7 +567,8 @@ class Service:
                 harness_context=context,force=True,delivery='resume_prepared' if decision else 'initial')
             graph = self.graphs.get(run) or self.engine.graph(user, run, context, max_calls, max_searches)
             self.graphs[run] = graph
-            cfg = {"configurable": {"thread_id": f"{user}:{session}:{run}"}, "recursion_limit": 110}
+            from .thread_ids import main_thread_id
+            cfg = {"configurable": {"thread_id": main_thread_id(user,session,run)}, "recursion_limit": 110}
             # Context carries all uncovered messages, including the current one, exactly once.
             payload = Command(resume=decision) if decision else {"messages": [HumanMessage(content=(
                 "Continue this session and answer current_user_message in the supplied context.\n" +
@@ -649,14 +650,22 @@ class Service:
                 partial_plan=self.db.one("SELECT payload FROM events WHERE run_id=? AND kind='trip_plan_progress' AND id>? ORDER BY id DESC LIMIT 1",(run,reset))
                 plan=partial_plan
             if structured:
-                from availability.presentation import availability_text,render
+                from availability.presentation import availability_text,render,incomplete_research,compose_response
                 results=[json.loads(row['payload']) for row in structured]
                 checked_options=render(json.loads(plan['payload'])) if plan else availability_text(results,trip=bool(self.db.one("SELECT id FROM events WHERE run_id=? AND kind='trip_requested' LIMIT 1",(run,))))
                 if partial_plan:checked_options='**Partial itinerary:** Only the days below were completed. The remaining days could not be completed.\n\n'+checked_options
-                planning=self.db.one("SELECT payload FROM events WHERE run_id=? AND kind='travel_intent' ORDER BY id DESC LIMIT 1",(run,))
-                from .recovery import RecoveryLedger
-                preserve=bool(RecoveryLedger(self.db,run).state()) or planning and json.loads(planning['payload'])['intent'] in {'explore','compare','prepare'}
-                buffer=(buffer+'\n\nChecked options:\n'+checked_options) if preserve else checked_options
+                incomplete=any(r.get('status') in {'error','needs_input'} for group in results for r in group.get('results',[]))
+                if incomplete and not plan:
+                    research=incomplete_research(results,buffer)
+                    if research:buffer='**Researched options — availability not confirmed**\n\n'+vetted_text(research,sources)+'\n\n'+buffer
+                from .response_parts import select_additions
+                composer=self.engine.composition_model
+                if composer is not None and not self.engine.count(run,'model_calls',25):composer=None
+                buffer,composition=await select_additions(composer,buffer,
+                    context.get('combined_user_request') or context.get('current_user_message',{}).get('content',''),results)
+                self.db.event(run,'response_composition',composition)
+                buffer=compose_response(buffer,checked_options,results,incomplete=incomplete,
+                    selected=composition['method']=='selected_excerpts')
                 if not plan and self.db.one("SELECT id FROM events WHERE run_id=? AND kind='itinerary_requested' LIMIT 1",(run,)) and not any(r['status']=='needs_input' for g in results for r in g['results']):buffer+='\n\nThe day-by-day itinerary could not be completed; the checked options are listed above.'
                 from availability.intervals import label
                 intervals={r.get('interval_seconds',300) for r in results if r.get('status')=='monitoring'}

@@ -28,8 +28,14 @@ def text_content(content):
     return ''.join(b.get('text','') for b in content if isinstance(b,dict) and b.get('type') in {'text','output_text'})
 
 
+from .research_ownership import SpecialistResearch
+
+
 class ResearchDecision(BaseModel):
     requires_research: bool
+    specialist_research:list[SpecialistResearch]=Field(default_factory=list,description='Split all restaurant research to dining and hotel/flight/travel-option research to hotels or flights. Goals must be self-contained and include known location/context. Include research-only recommendations and reviews, not just availability. Do not assign sightseeing, entertainment, shopping or benefits here.')
+    main_research_topics:list[str]=Field(default_factory=list,description='Self-contained research goals for OTHER requested topics: sightseeing, entertainment, shopping, benefits, general facts. Empty for requests entirely handled by Dining/Travel. Never include hotel, flight or restaurant discovery already assigned to specialists.')
+    availability_domains:list[Literal['dining','hotels','flights']]|None=Field(default=None,description='Domains needing actual inventory checks. Use [] for recommendations/reviews only; dining only for requested tables/slots or itinerary meal checks. Hotel/flight options for explicit dates may include their domains. Never invent dates to enable checks.')
     recommendation_domain: Literal['none','dining','travel','shopping','other'] = Field(default='none',description='Domain of recommendations/reviews requested now; use dining for ordinary restaurant recommendations, even when a city is named. Not travel unless the request concerns a trip, hotel or flight.')
     research_surface: Literal['none','web','website'] = Field(default='none',description='web for general discovery across sources; website only when a specific website/account or existing browser page is the requested subject. A physical restaurant or city is not a website.')
     preference_use:list[PreferenceUse]=Field(default_factory=list,max_length=24,description='For recommendations, split relevant supplied preference notes into independently applicable verbatim quote facets. Mark each apply, overridden by an exact current-request quote, or not_relevant. A cuisine override does not override dietary/atmosphere facets of the same note. Never invent note IDs or quotes.')
@@ -38,6 +44,7 @@ class ResearchDecision(BaseModel):
     browser_navigation: bool = False
     browser_research: bool = False
     dining_availability: bool = False
+    hotel_nearby_dining: bool = Field(default=False,description='True when the task asks for hotel options and restaurant recommendations around/in the first recommended hotel, without requesting restaurant table availability or a day-by-day meal itinerary. Hotel stay dates alone are not dining reservation dates.')
     dining_booking: bool = False
     travel_availability: bool = False
     monitoring_requested: bool = False
@@ -54,6 +61,7 @@ class ResearchDecision(BaseModel):
 
 
 RESEARCH_ROUTING = (
+    'Research ownership: Dining owns restaurant research; Travel owns hotel/flight research, including research-only recommendations, comparisons and reviews. Main researches other topics only. Populate specialist_research for each requested domain and main_research_topics only for independent remaining topics; [] means no main web search. Each specialist goal contains ONLY its own work: do not put the Dining request or downstream dependency in a hotel/flight goal, or hotel/flight requirements in a Dining goal. For hotels with dining nearby, Travel finds the hotel first and main then asks Dining to research restaurants around that exact hotel. Main does not pre-research those candidates. Sightseeing/entertainment/shopping/benefits remain main-owned. Set availability_domains separately from research assignments; recommendations alone do not authorize inventory checks. '
     'Classify recommendation_domain and research_surface from the current request and resolved active_context. Ordinary restaurant discovery has recommendation_domain=dining, research_surface=web, travel_intent=none and browser flags false. A city name alone does not make it travel planning or a website action. Named website research can use research_surface=website. '
     'Personal spending totals and category breakdowns from Aster transaction records use the local aggregate_spending tool, with requires_research=false and no browser, dining or travel delegation unless a separate external task is requested. '
     'Set browser_research=true when the user asks to read, summarize, compare, or look up information on a specified website or signed-in account. This activates the website-research skill and browser-first evidence collection. It is false for navigation-only requests, general web research with no chosen site, and transaction execution. A request to open a site AND summarize its content is browser research, not navigation-only. '
@@ -67,7 +75,8 @@ RESEARCH_ROUTING = (
     'For an itinerary extract trip_start/trip_end as ISO dates, trip_destination and trip_party_size from user-supplied trip details, including recent context. Leave unknown dates/destination empty; leave trip_party_size=0 when unknown; never invent a count. '
     'Set trip_itinerary=true for a day-by-day trip/itinerary request, including a continuation supplying its missing details. '
     'For such trips set travel_availability=true, and dining_availability=true when dining/restaurant recommendations are requested. '
-    'A trip asking for specific dining venues needs Dining delegation even without the literal word availability. '
+    'For a day-by-day itinerary, specific dining venues need Dining delegation even without the literal word availability. '
+    'For hotel options plus restaurant recommendations around/in the first recommended hotel, set hotel_nearby_dining=true and dining_availability=false. Travel supplies these hotel-anchored recommendations; do not invent restaurant dates or run dining inventory. If restaurant table/slot availability or a day-by-day meal itinerary is explicitly requested, hotel_nearby_dining=false and use the relevant Dining checks. '
     'FIRST resolve the current message against pending_availability. A short answer such as "1 room", "two adults", '
     '"business class", "from Phoenix", dates, a destination, or "yes please" after a concrete offer is a continuation '
     'of that pending task, NOT an acknowledgement-only conversation. Set the matching availability flag true '
@@ -109,7 +118,7 @@ RESEARCH_ROUTING = (
 
 
 class Engine:
-    def __init__(self,db,browsers,saver,key,model=None,client=None,browser_tasks=None,verification_model=None,research_model=None):
+    def __init__(self,db,browsers,saver,key,model=None,client=None,browser_tasks=None,verification_model=None,research_model=None,composition_model=None):
         self.db,self.browsers,self.saver=db,browsers,saver
         self.model=model or ChatOpenAI(model=config.MODEL,api_key=key,base_url='https://api.openai.com/v1',
             max_tokens=4096,max_retries=config.MODEL_MAX_RETRIES,timeout=45,reasoning_effort='low',use_responses_api=True,store=False)
@@ -124,6 +133,9 @@ class Engine:
         from .illustrations import Illustrations
         self.illustrations=Illustrations(db,self.client,self.verification_model)
         self.research_model=research_model if research_model is not None else (self.model if model is None else None)
+        # Composition is a separate inference operation, never a continuation of
+        # an injected/stateful chat model's response sequence.
+        self.composition_model=composition_model if composition_model is not None else (self.model if model is None else None)
         with db.connect() as c:
             c.execute('CREATE TABLE IF NOT EXISTS run_usage (run_id TEXT PRIMARY KEY,model_calls INTEGER NOT NULL DEFAULT 0,searches INTEGER NOT NULL DEFAULT 0)')
             c.execute('CREATE TABLE IF NOT EXISTS source_scopes (run_id TEXT PRIMARY KEY,domains TEXT NOT NULL)')
@@ -149,6 +161,7 @@ class Engine:
         spending=context.get('spending_task') or spending_task(context)
         route_page_question=bool(open_requested and (not navigation_only_request(current_text) or re.match(r'^(?:(?:please|can you|could you)\s+)*show\b',current_text,re.I)))
         research_required=None
+        specialist_goals={};main_research_topics=[];inventory_domains=set();main_research_cache={}
         from .recommendations import context_domain,preference_brief
         recommendation_brief=preference_brief(context,context_domain(context))
         browser_read_required=False
@@ -262,6 +275,15 @@ class Engine:
             the domain arguments apply to other research tasks.
             """
             nonlocal invalid_search_arguments
+            if specialist_goals and not main_research_topics and not booking_required:
+                return json.dumps({'status':'delegated','message':'Dining/Travel own this research. Call the relevant specialist; main has no separate research assignment.'})
+            assigned_key=None
+            if specialist_goals and main_research_topics:
+                # Bind mixed-request searches to main's own goals, rather than
+                # re-sending a model-written hotel/restaurant query.
+                query='Research only these main-harness topics, excluding hotel, flight and restaurant discovery: '+json.dumps(main_research_topics)
+                assigned_key=query
+                if assigned_key in main_research_cache:return main_research_cache[assigned_key]
             if preview or shopping_browser_first:
                 checked=db.one("SELECT payload FROM events WHERE run_id=? AND kind='browser_context_checked' ORDER BY id DESC LIMIT 1",(run,))
                 outcome=json.loads(checked['payload']) if checked else {}
@@ -279,7 +301,9 @@ class Engine:
                     db.event(run,'research_failure',{'stage':'attractions','error':type(exc).__name__})
                     return json.dumps({'status':'needs_research','message':'No attraction records were obtained; retry destination sightseeing research.'})
                 db.event(run,'sources',evidence['sources']);db.event(run,'research_evidence',evidence)
-                return json.dumps(evidence,ensure_ascii=False)
+                rendered=json.dumps(evidence,ensure_ascii=False)
+                if assigned_key:main_research_cache[assigned_key]=rendered
+                return rendered
             try:
                 domains = normalize_domains(official_domains,max_domains=100)
             except ValueError as exc:
@@ -293,8 +317,9 @@ class Engine:
             if shopping_required:
                 for row in db.rows("SELECT payload FROM events WHERE run_id=? AND kind='unavailable_item_pages'",(run,)):excluded_items+=json.loads(row['payload'])
             from .recommendations import research_query,INSTRUCTIONS as RECOMMENDATION_INSTRUCTIONS
-            effective_query=research_query(query,recommendation_brief)
-            if recommendation_brief:
+            main_brief=None if specialist_goals else recommendation_brief
+            effective_query=research_query(query,main_brief)
+            if main_brief:
                 audit={'requested_query':query,'effective_query':effective_query,'domain':recommendation_brief['domain'],
                     'preference_note_ids':[n['id'] for n in recommendation_brief['preferences']]}
                 db.event(run,'recommendation_research',audit)
@@ -306,7 +331,7 @@ class Engine:
                 '. Resolve relative dates such as today/tomorrow using this timezone and date, not training data. '
                 'For this search the permitted official domains are ' + json.dumps(domains) +
                 '. Search, use, and cite only those domains and their subdomains. If none supply evidence, report the gap.'+
-                (' '+RECOMMENDATION_INSTRUCTIONS if recommendation_brief else ''),
+                (' '+RECOMMENDATION_INSTRUCTIONS if main_brief else ''),
                 tools=[{"type": "web_search", "search_context_size": "medium" if shopping_required else "low", "filters": {"allowed_domains": domains}}],
                 tool_choice="required", max_tool_calls=2 if shopping_required else 1, max_output_tokens=3000 if shopping_required else 2000, store=False,
                 include=["web_search_call.action.sources"],
@@ -344,9 +369,11 @@ class Engine:
                 if len(unique)>=shopping_count:db.event(run,'item_detail_sources',detail_sources)
             db.event(run, "sources", sources)
             db.event(run,'research_evidence',{'answer':response.output_text,'sources':sources})
-            return json.dumps({"answer": response.output_text, "sources": sources,'source_kind':source_kind,
+            rendered=json.dumps({"answer": response.output_text, "sources": sources,'source_kind':source_kind,
                 **({'verified_item_pages':detail_sources,'unavailable_item_pages':unavailable,'item_policy':'Recommend only the verified_item_pages as current items. Do not recommend unavailable_item_pages. Any unresolved candidate links must remain explicitly unverified and separate.'} if shopping_required else {}),
                 'dining_availability_policy':'Restaurant webpages and search results identify candidates, not confirmed table times. Check each venue with search_dining before claiming availability.'}, ensure_ascii=False)
+            if assigned_key:main_research_cache[assigned_key]=rendered
+            return rendered
 
         @tool
         def current_time(timezone: str = '') -> str:
@@ -455,7 +482,7 @@ class Engine:
 
         async def delegate(role,queries,monitor,deadline,watch_policy='normal'):
             if booking_required:return json.dumps({'status':'blocked','message':'Booking uses browser_task, without another Company check.'})
-            if db.one("SELECT id FROM events WHERE run_id=? AND kind='travel_dates_required' LIMIT 1",(run,)):
+            if db.one("SELECT id FROM events WHERE run_id=? AND kind='travel_dates_required' LIMIT 1",(run,)) and any(q.get('domain') in inventory_domains for q in queries):
                 from availability.trips import scope
                 if not scope(db,user,run):return json.dumps({'status':'planning_gap','message':'Choose and save a sourced best_overall_fit date window first. Do not ask the user for dates or run partial hotel/flight checks.'})
             exploratory=travel_intent in {'explore','compare'}
@@ -463,8 +490,11 @@ class Engine:
             watch_policy='observe_only' if exploratory else 'normal'
             if monitor and not monitoring_requested:return json.dumps({'status':'blocked','message':'Recurring monitoring requires an explicit user request.'})
             if exploratory and monitor:return json.dumps({'status':'blocked','message':'Exploratory comparisons cannot create monitors.'})
+            queries=[{**q,'research_only':q.get('domain') not in inventory_domains,
+                'research_goal':specialist_goals.get(q.get('domain'),'')} if specialist_goals else q for q in queries]
             if travel_intent=='compare':
                 for query in queries:
+                    if query.get('research_only'):continue
                     c=query.get('criteria',{})
                     required={'flights':{'origin','destination','departure_date'},'hotels':{'check_in','check_out'}}.get(query.get('domain'),set())
                     if any(not c.get(key) for key in required) or (query.get('domain')=='hotels' and not (c.get('destination') or c.get('hotel'))):
@@ -476,7 +506,9 @@ class Engine:
             gateway=getattr(self,'availability',None)
             if gateway is None:return json.dumps({'status':'error','message':'Availability subagent is unavailable.'})
             db.event(run,'availability_pending',{'role':role})
-            db.event(run,'progress','Dining agent is checking venues and availability…' if role=='dining' else 'Travel agent is checking your trip details and availability…')
+            inventory=any(not q.get('research_only') for q in queries)
+            db.event(run,'progress',('Dining agent is researching venues and checking availability…' if inventory else 'Dining agent is researching restaurant recommendations…')
+                if role=='dining' else ('Travel agent is researching options and checking availability…' if inventory else 'Travel agent is researching travel options…'))
             try:
                 if watch_policy=='observe_only':
                     result=await gateway.delegate(user,run,queries,role,False,deadline,watch_policy='observe_only')
@@ -488,6 +520,7 @@ class Engine:
                     return json.dumps({'status':result.get('status','completed'),'meals':[{'date':r['criteria'].get('date'),'meal':r['criteria'].get('meal'),
                         'status':r['status'],'available':r.get('available'),'venues':[o['name'] for o in r.get('options',[])],
                         'missing_fields':r.get('missing_fields',[])} for r in result.get('results',[])],
+                        **({'memory_requests':result['memory_requests']} if result.get('memory_requests') else {}),
                         'next':'Call compose_trip with dining=[]; it loads all checked meal details automatically.' if itinerary_required else 'All requested dates/meals were checked. Respond using the saved availability results; do not repeat single-day checks or compose an unrequested full itinerary.'})
                 if role=='travel' and itinerary_required:
                     from availability.contracts import leaves
@@ -495,10 +528,16 @@ class Engine:
                         'available':r.get('available'),'missing_fields':r.get('missing_fields',[]),
                         'options':[{k:o[k] for k in ('name','carrier','arrival','return_departure') if k in o} for o in r.get('options',[])]}
                         for r in leaves(result.get('results',[]))],
+                        **({'memory_requests':result['memory_requests']} if result.get('memory_requests') else {}),
                         'next':'Preserve these checked results. Check only missing categories; compose_trip loads full stored evidence.'})
                 return json.dumps(result,ensure_ascii=False)
+            except FollowupPending:raise
             except Exception as exc:
-                reason=str(exc)[:350] if isinstance(exc,(ValueError,TypeError)) else 'The service could not complete this check.'
+                import logging
+                logging.getLogger(__name__).exception('Delegation failed for role=%s run=%s',role,run)
+                db.event(run,'delegation_error',{'role':role,'error':type(exc).__name__,
+                    **({'missing_field':str(exc.args[0])[:100]} if isinstance(exc,KeyError) and exc.args else {})})
+                reason=str(exc)[:350] if isinstance(exc,(ValueError,TypeError)) else 'Aster encountered an internal error while handling this delegated task.'
                 result={'results':[{'domain':q.get('domain','dining' if role=='dining' else 'travel'),'criteria':q.get('criteria',{}),'status':'error','error':type(exc).__name__,'message':reason} for q in queries],
                     'next':'Correct invalid arguments once using confirmed user values. Do not repeat unchanged requests or ask the user for details already known.'}
                 db.event(run,'availability_result',result)
@@ -506,12 +545,12 @@ class Engine:
 
         @tool
         async def delegate_dining(queries:list[dict],monitor:bool=False,deadline:str='')->str:
-            """Ask Dining for venue discovery and availability. Each query is {domain:'dining',criteria:{venue or cuisine,location,date,party_size,meal(optional breakfast/lunch/dinner),preferred_time(optional)},research:true(optional)}. Trip itineraries automatically inherit trip dates/location/party and check breakfast, lunch and dinner across the stay: one delegation covers all meals. Do not ask the user for separate dining dates when trip dates are known. Never books. monitor=true only for explicit repeated monitoring."""
+            """Ask Dining for its own restaurant research and requested availability. Send every known venue/cuisine, location, date, party_size, meal and preferred_time in queries[{domain:'dining',criteria:{...}}]. Resolve these from the conversation before delegating; never ask again for known details. Missing reservation fields do not block recommendations. Inventory mode is application-controlled. Itinerary meal checks inherit scoped trip details. Never books. monitor=true only for explicit repeated monitoring."""
             return await delegate('dining',queries,monitor,deadline)
 
         @tool
         async def delegate_travel(queries:list[dict],monitor:bool=False,deadline:str='',watch_policy:Literal['normal','observe_only']='normal')->str:
-            """Ask Travel DeepAgent for hotel/flight availability. Queries: {domain:'hotels',criteria:{hotel(optional),destination,check_in,check_out,guests,rooms,stars(optional)},research:true(optional)} or {domain:'flights',criteria:{origin,destination,departure_date,passengers,cabin,carrier(optional),connections(optional),return_date(optional)},research:true(optional)}. Always retain requested star rating. Include research=true for recommendations/reviews/comparisons. Generic queries research named candidates/routes and check those exact options with Company. Send independent categories together. Omit unknown fields. Optional concrete comparisons use watch_policy='observe_only': no watches or schedules. monitor=true only for explicit recurring requests, optional ISO deadline. Never books."""
+            """Ask Travel for its own travel/hotel/flight research and requested availability. Queries: {domain:'hotels',criteria:{hotel(optional),destination,check_in,check_out,guests,rooms,stars(optional)}} or {domain:'flights',criteria:{origin,destination,departure_date,passengers,cabin,carrier(optional),return_date(optional)}}. Main resolves and sends ALL known conversation details; never ask again for them. Omit unknown fields, which do not block research-only inspiration/recommendations/reviews. Inventory mode is application-controlled. Travel researches its own candidates and checks Company only when inventory is requested. Preserve quality constraints. Send independent categories together. Optional concrete comparisons use watch_policy='observe_only'; monitor=true only for explicit recurring requests. Never books."""
             return await delegate('travel',queries,monitor,deadline,watch_policy)
 
         @tool
@@ -553,6 +592,7 @@ class Engine:
         @wrap_model_call
         async def restrict_model(request,handler):
             nonlocal open_requested,research_required,browser_read_required,dining_required,booking_required,travel_required,monitoring_requested,itinerary_required,shopping_required,shopping_browser_first,shopping_count,image_required,travel_intent,recommendation_brief
+            nonlocal specialist_goals,main_research_topics,inventory_domains
             if pending_followups(db,run):raise FollowupPending()
             if not self.count(run,'model_calls',max_calls):raise RuntimeError('Model-call limit reached')
             messages=list(request.messages)
@@ -656,7 +696,7 @@ class Engine:
                     or any(w and w['start']==decision.trip_start and w['end']==decision.trip_end for w in supplied_windows)
                     or draft.get('confirmed',{}).get('start_date',{}).get('value')==decision.trip_start
                     and draft.get('confirmed',{}).get('end_date',{}).get('value')==decision.trip_end and decision.trip_start)
-                choose_dates=bool(known_destination and (not decision.trip_start or not grounded_dates) and not decision.dining_booking
+                choose_dates=bool(decision.availability_domains!=[] and known_destination and (not decision.trip_start or not grounded_dates) and not decision.dining_booking
                     and decision.travel_intent not in {'compare','prepare','execute'}
                     and (decision.travel_availability or decision.trip_itinerary or specific and specific['assumptions'].get('departure_date')))
                 if choose_dates:
@@ -702,6 +742,7 @@ class Engine:
                 research_required=decision.requires_research
                 booking_required=decision.dining_booking
                 dining_required=decision.dining_availability and not booking_required
+                if decision.hotel_nearby_dining and not decision.trip_itinerary:dining_required=False
                 travel_required=decision.travel_availability and not booking_required
                 monitoring_requested=decision.monitoring_requested and not booking_required
                 shopping_required=decision.shopping_recommendations and not booking_required
@@ -755,6 +796,15 @@ class Engine:
                     travel_required=True
                     travel_intent='check_availability'
                     db.event(run,'travel_intent',{'intent':travel_intent})
+                from .research_ownership import ownership
+                specialist_goals,main_research_topics,inventory_domains=ownership(decision)
+                if specialist_goals and not booking_required and not open_requested:
+                    dining_required=dining_required or 'dining' in specialist_goals
+                    travel_required=travel_required or bool({'hotels','flights'} & specialist_goals.keys())
+                    if decision.hotel_nearby_dining and not itinerary_required:dining_required=False
+                    research_required=bool(main_research_topics)
+                    db.event(run,'research_ownership',{'specialists':specialist_goals,'main_topics':main_research_topics,
+                        'availability_domains':sorted(inventory_domains),'hotel_dining_dependency':decision.hotel_nearby_dining})
                 if choose_dates:
                     research_required=False;travel_required=False;dining_required=False
                     itinerary_required=False;monitoring_requested=False
@@ -773,7 +823,7 @@ class Engine:
                 if not db.one("SELECT id FROM events WHERE run_id=? AND kind='travel_discovery_skill'",(run,)):
                     db.event(run,'travel_discovery_skill',{'name':'travel-discovery','intent':travel_intent})
             if travel_intent in {'explore','compare','prepare'}:
-                excluded={'compose_trip','delegate_dining'} | ({'delegate_travel'} if travel_intent!='compare' else set())
+                excluded={'compose_trip'} | ({'delegate_dining'} if not dining_required else set()) | ({'delegate_travel'} if not travel_required and travel_intent!='compare' else set())
                 if travel_intent in {'explore','compare'} and not image_required:excluded.add('generate_illustration')
                 overrides['tools']=[t for t in overrides['tools'] if getattr(t,'name','') not in excluded]
             if itinerary_required:
@@ -798,6 +848,12 @@ class Engine:
                 overrides['tools']=[t for t in overrides['tools'] if not (
                     getattr(t,'name','')=='delegate_dining' and not dining_required or
                     getattr(t,'name','')=='delegate_travel' and not travel_required and travel_intent!='compare')]
+            if specialist_goals:
+                messages.append(SystemMessage(content='Research assignments (application controlled): '+json.dumps({
+                    'specialists':specialist_goals,'main_topics':main_research_topics,'inventory_domains':sorted(inventory_domains)})+
+                    '. Delegate domain research directly, without preliminary web searches. Resolve and send ALL known dates, guest/party counts, rooms and locations from the conversation in the queries and cited task brief. Missing reservation fields do not block research-only recommendations; availability checks still require them. For dining around the first hotel, delegate Travel first; the gateway sends that returned hotel to Dining. Main handles only its listed other topics.'))
+                if not main_research_topics and not booking_required:
+                    overrides['tools']=[t for t in overrides['tools'] if getattr(t,'name','')!='web_search']
             dining_attempted=any(call.get('name')=='delegate_dining' for m in phase_messages for call in getattr(m,'tool_calls',[]))
             travel_attempted=any(call.get('name')=='delegate_travel' for m in phase_messages for call in getattr(m,'tool_calls',[]))
             if itinerary_required:
@@ -822,7 +878,7 @@ class Engine:
                     overrides['tools']=[t for t in overrides['tools'] if getattr(t,'name','') in pending]
                 overrides['tool_choice']='required' if len(pending)>1 else {'type':'function','function':{'name':pending[0]}}
                 messages.append(SystemMessage(content='Call '+', '.join(pending)+' now; invoke independent services in parallel. '
-                    'Use venues supplied by the user or identified by the completed web research. '
+                    'Send all established conversation details and the assigned research goal. Specialists discover their own candidates; do not pre-search their domains. '
                     'Reuse only explicit trip details and relevant source-backed user preferences. '
                     'Ask for any missing necessary dates or other criteria. Never invent an occupancy, duration, cabin, budget or hotel level. Company MCP is the source for dining slots.'))
             elif research_required and not researched:
@@ -981,12 +1037,11 @@ class Engine:
             "there are no slots and that you will notify them when one opens. Do not expose workflow IDs or internal service details. "
             "If the tool fails, report that availability could not be checked; never claim unavailable or promise an active watch. "
             "Dining availability from Company does not require a web search. General restaurant recommendations, reviews, "
-            "and other research still require web search. Booking requests require the existing browser approval flow. "
+            "and hotel/flight research are owned by Dining and Travel, respectively. Delegate those directly with all known current dates, party size, location and other details; the specialist does its own web search. Missing booking fields must not block recommendations. Main researches other topics only. Booking requests require the existing browser approval flow. "
             "When the user says book now, reserve it or otherwise asks to book a table, use browser_task directly with the "
             "existing dining details. Company only checks availability and registers watches; it cannot book. Do not recheck "
             "Company or start another watch as a preliminary step to booking. The browser handles any live slot selection. "
-            "For requests to find restaurants with available tables, discover candidates with web_search first, then call "
-            "search_dining for EACH venue whose availability you report. Resy pages and web snippets never confirm table times. "
+            "For requests to find restaurants with available tables, delegate directly to Dining, which researches candidates and checks Company for each venue whose availability is reported. Resy pages and web snippets never confirm table times. "
             "Only Company MCP results support dining availability claims. Do not report a requested time as available unless "
             "it is present in that venue's returned slots. If the requested time is absent, show the returned alternatives. "
             "For an explicit request to stop dining availability watches, use cancel_dining_watch; do not cancel restaurant reservations. "
@@ -1077,6 +1132,7 @@ class Engine:
         from availability.harness import no_general_agent
         no_general_agent(self.model)
         prompt+=' For researched recommendations, subagents check those exact candidates with Company; show those checked choices once. For a day-by-day itinerary, delegate hotel/flight availability and dining for EACH relevant date, then call compose_trip with sourced sightseeing and checked dining. Do not end at accommodation/flight lists when the user requested an itinerary. Preserve four-star and budget constraints; never replace four-star requests with five-star hotels.'
+        prompt+=' Cover EVERY requested part in the final answer, including explanations, requested comparisons and related activities alongside availability. The application renders the authoritative inventory tables and response_sections ONCE; your final prose should contain only additional requested information, not another hotel/flight/restaurant list or price recap. Do not append unsolicited offers to rank or research later. Use only returned inventory for availability claims. Travel response_sections contain separately sourced requested dining recommendations anchored to the FIRST RETURNED hotel; do not reorder that hotel selection or replace it with a favorite from earlier chat/research. Nearby/around dining means off-property restaurants, not just venues inside the hotel. These recommendations do not establish table availability; do not invent a dining date/time or perform table checks unless the user requests them. If those canonical sections fully answer the request, acknowledge completion briefly without repeating their contents.'
         from .browser_policy import policy_instructions
         prompt+=' '+policy_instructions()
         prompt+=' For shopping, establish the delivery country from the explicit request or relevant user location before choosing a regional storefront. The America/Phoenix runtime timezone supports a United States default when the user has not requested another country. Include the target country in product searches and browser_task instructions. Do not take the first global search result or preserve its country merely because its URL was verified. Verify the store region and currency before selecting sizes or adding to cart; use the matching-country storefront. If a product cannot be found there, research regional alternatives instead of assuming that changing a country URL preserves the same inventory.'

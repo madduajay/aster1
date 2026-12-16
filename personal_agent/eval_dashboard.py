@@ -48,10 +48,24 @@ def status(row):
     return 'PASS'
 
 
+def listed_catalog(entries=None):
+    """One visible specialist run per attempt; keep report revisions for detail links."""
+    entries=catalog() if entries is None else entries;latest={}
+    def identity(row):
+        m=row.get('metadata',{})
+        return (row.get('user_id'),tuple(row.get('session_ids',[])),m.get('parent_aster_run_id'),m['subagent_call_id'])
+    for entry in entries:
+        row=entry[3];meta=row.get('metadata',{})
+        if not meta.get('subagent_call_id'):continue
+        key=identity(row);previous=latest.get(key)
+        if previous is None or meta.get('evaluated_at',0)>previous[3].get('metadata',{}).get('evaluated_at',0):latest[key]=entry
+    return [entry for entry in entries if not entry[3].get('metadata',{}).get('subagent_call_id') or latest[identity(entry[3])][0]==entry[0]]
+
+
 def user_options(database):
     actual={r['id']:r['username'] for r in database.rows('SELECT id,username FROM users ORDER BY username')}
     found={uid:{'id':uid,'username':name,'kind':'actual','count':0} for uid,name in actual.items()}
-    for _,_,_,row in catalog():
+    for _,_,_,row in listed_catalog():
         uid=row.get('user_id') or ''
         if not uid:continue
         if uid not in found:found[uid]={'id':uid,'username':row.get('metadata',{}).get('username') or uid,'kind':'synthetic','count':0}
@@ -59,10 +73,12 @@ def user_options(database):
     return {'users':sorted(found.values(),key=lambda r:(r['kind']!='actual',r['username']))}
 
 
-def list_runs(query='',origin='all',state='all',offset=0,limit=50,user_id='',actual_users=None):
+def list_runs(query='',origin='all',state='all',offset=0,limit=50,user_id='',actual_users=None,agent='all',database=None):
     actual_users=actual_users or {}
-    result=[]
-    for key,path,index,row in catalog():
+    result=[];entries=catalog();listed=listed_catalog(entries)
+    from .eval_subagents import parent_prompts,origin_key
+    parents=parent_prompts([row for _,_,_,row in listed if row.get('metadata',{}).get('subagent_call_id')],entries,database)
+    for key,path,index,row in listed:
         metadata=row.get('metadata',{});source=metadata.get('origin','offline_regression' if path.parent.parent==config.RUNTIME/'eval-offline' else 'engineering')
         item={'id':key,'run_id':row.get('run_id'),'scenario_id':row.get('scenario_id'),
             'user_id':row.get('user_id') or '',
@@ -72,6 +88,16 @@ def list_runs(query='',origin='all',state='all',offset=0,limit=50,user_id='',act
             'duration_seconds':row.get('duration_seconds',0),'prompt':(row.get('prompts') or ['No conversational prompt'])[0][:180],
             'created_at':metadata.get('created_at',path.stat().st_mtime),
             'judge_status':next((e['status'] for e in row.get('evaluations',[]) if e.get('group')=='reference_free'),'NOT_SELECTED')}
+        item['agent_role']=metadata.get('agent_role','main' if metadata.get('aster_run_id') else 'other')
+        item['parent_aster_run_id']=metadata.get('parent_aster_run_id')
+        item['prompt_message_id']=metadata.get('prompt_message_id') or row.get('input_data',{}).get('prompt_message_id')
+        if metadata.get('subagent_call_id'):
+            item['prompt']=row.get('input_data',{}).get('subagent_payload',{}).get('prompt',item['prompt'])[:180]
+            value=parents[origin_key(row)].copy()
+            if value['content'] is not None:
+                value['truncated']=len(value['content'])>240;value['content']=value['content'][:240]
+            item['parent_prompt']=value
+        if agent!='all' and item['agent_role']!=agent:continue
         if user_id=='__synthetic__' and (not item['user_id'] or item['user_id'] in actual_users):continue
         if user_id=='__unknown__' and item['user_id']:continue
         if user_id and user_id not in {'__synthetic__','__unknown__'} and item['user_id']!=user_id:continue
@@ -83,8 +109,8 @@ def list_runs(query='',origin='all',state='all',offset=0,limit=50,user_id='',act
     return {'items':result[offset:offset+limit],'total':len(result),'counts':counts,'offset':offset,'limit':limit}
 
 
-def detail(key):
-    match=next((e for e in catalog() if e[0]==key),None)
+def detail(key,database=None):
+    entries=catalog();match=next((e for e in entries if e[0]==key),None)
     if not match:raise LookupError('Evaluation run not found')
     _,path,index,row=match
     row=json.loads(json.dumps(row))
@@ -105,7 +131,8 @@ def detail(key):
         if not inputs:inputs={'provenance':'Original fixture snapshot unavailable; current data is not assumed to be the original input.','fixture_verified':False}
     row['input_data']=inputs
     row.update(id=key,batch=path.parent.name,status=status(row))
-    return row
+    from .eval_subagents import attach
+    return attach(row,entries,database)
 
 
 def observer_config():
@@ -136,9 +163,11 @@ def observer_status():
     return value
 
 
-def configure_observer(enabled,judge=True):
+def configure_observer(enabled,judge=True,subagent_judge=None):
     previous=observer_config();pid=_process()
-    requested={'enabled':enabled,'judge':judge,'judge_model':config.MODEL}
+    if subagent_judge is None:subagent_judge=previous.get('subagent_judge',False)
+    if subagent_judge and not judge:raise ValueError('Enable LLM judging before enabling subagent LLM judgments')
+    requested={'enabled':enabled,'judge':judge,'subagent_judge':subagent_judge,'judge_model':config.MODEL}
     if enabled:
         if previous.get('enabled') and 'start_after_id' in previous:requested['start_after_id']=previous['start_after_id']
         else:

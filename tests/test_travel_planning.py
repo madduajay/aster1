@@ -243,6 +243,15 @@ async def run_planning(database, users, intent, user_text, responses, **decision
     engine = Engine(database, StubBrowsers(), InMemorySaver(), 'sk-test', model=model, research_model=router,
         client=SimpleNamespace(responses=SimpleNamespace(create=AsyncMock(return_value=found))))
     service = Service(database, engine); service.memory = Memory(database, SummaryModel())
+    if intent in {'explore','compare'}:
+        async def delegate(user,run,queries,*args,**kwargs):
+            assert all(q['research_only'] for q in queries)
+            result={'results':[{**q,'status':'researched'} for q in queries],
+                'research':[{'status':'completed','answer':found.output_text,'sources':SOURCES,'candidates':[]}],
+                'response_sections':[{'kind':'domain_research','title':'Travel options','body':found.output_text,'sources':SOURCES}]}
+            database.event(run,'sources',SOURCES);database.event(run,'availability_result',result)
+            return result
+        service.availability.delegate=delegate
     uid = users[0]['id']; sid = database.new_session(uid)
     run = (await service.submit(uid, sid, user_text))['run_id']
     await wait_service(service, run)
@@ -284,21 +293,23 @@ def test_proposed_window_survives_restart_and_explicit_correction_clears_it(data
                                        ('explore', 'I need to travel to a place that is warm with blue skies'),
                                        ('compare', 'I can take two weeks off; show options for Japan without exact dates.')])
 async def test_loose_requests_research_before_questions_without_availability(database, users, intent, text):
-    replies = [call('web_search', {'query': text, 'official_domains': ['visitportugal.com']}, 'research'),
+    replies = [call('delegate_travel', {'queries':[{'domain':'hotels','criteria':{}}]}, 'research'),
                call('update_travel_plan', {'update': {'destinations': [destination()]}}, 'save'),
                AIMessage(content='My pick is [Portugal](https://visitportugal.com/plan) for its spring sunshine; evenings can be cool. Which month would you like to travel?')]
     service, model, router, uid, sid, run = await run_planning(database, users, intent, text, replies,
         trip_itinerary=True, travel_availability=True, dining_availability=True)
     try:
         assert database.one('SELECT status FROM runs WHERE id=?', (run,))['status'] == 'completed'
-        assert model.choices[0]['function']['name'] == 'web_search'
+        assert model.choices[0]['function']['name'] == 'delegate_travel'
+        engine_search=service.engine.client.responses.create
+        engine_search.assert_not_called()
         assert database.one("SELECT id FROM events WHERE run_id=? AND kind='travel_discovery_skill'",(run,))
         answer=database.rows("SELECT content FROM messages WHERE session_id=? AND role='assistant'",(sid,))[-1]['content']
         assert 'Planning defaults' not in answer and '7 days' not in answer
         assert not {'compose_trip', 'delegate_dining'} & set(model.offered)
         assert 'generate_illustration' not in model.offered
-        if intent == 'explore':assert 'delegate_travel' not in model.offered
-        assert not database.one("SELECT id FROM events WHERE run_id=? AND kind IN ('trip_requested','availability_required','availability_pending')", (run,))
+        assert 'delegate_travel' in model.offered and 'web_search' not in model.offered
+        assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='trip_requested'", (run,))
         draft = TravelPlans(database).load(uid, sid)
         assert draft['destinations'][0]['name'] == 'Portugal' and not draft['confirmed']
         assert 'travel_draft' in json.loads(router.call_args.args[0][-1].content)
@@ -348,15 +359,14 @@ async def test_prepare_reuses_research_and_saves_checklist_without_execution(dat
 
 
 async def test_compare_without_origin_does_not_turn_into_required_inventory_questions(database,users):
-    replies=[call('web_search',{'query':'Portugal seasons','official_domains':['visitportugal.com']},'search'),
-             call('delegate_travel',{'queries':[{'domain':'flights','criteria':{'destination':'Portugal'}}]},'incomplete'),
+    replies=[call('delegate_travel',{'queries':[{'domain':'flights','criteria':{'destination':'Portugal'}}]},'research'),
              call('update_travel_plan',{'update':{'destinations':[destination()]}},'draft'),
              AIMessage(content='[Portugal](https://visitportugal.com/plan) remains my pick. Spring and autumn are candidate seasons; flight prices need a departure airport. Where would you leave from?')]
     service,model,router,user,sid,run=await run_planning(database,users,'compare','Portugal sounds good, but I do not know when.',replies)
     try:
-        assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='availability_pending'",(run,))
         messages=[m.content for m in model.seen[-1] if m.type=='tool']
-        assert any('planning_gap' in content for content in messages)
+        assert any('researched' in content for content in messages)
+        assert not service.availability.store.rows('SELECT * FROM subscriptions')
         reply=database.rows("SELECT content FROM messages WHERE session_id=? AND role='assistant'",(sid,))[-1]['content']
         assert 'Portugal' in reply and 'Please provide' not in reply
     finally:await service.close()
@@ -463,7 +473,7 @@ async def test_trip_form_execution_keeps_browser_approval_without_dining_delegat
 
 
 async def test_empty_research_explains_gap_without_inventing_options(database, users):
-    replies = [call('web_search', {'query': 'Portugal travel', 'official_domains': ['visitportugal.com']}, 'search'),
+    replies = [call('delegate_travel', {'queries':[{'domain':'hotels','criteria':{'destination':'Portugal'}}]}, 'search'),
                call('update_travel_plan', {'update': {}}, 'save'), AIMessage(content='I could not verify travel windows or prices.')]
     model=ScriptedModel(responses=replies)
     router=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(ainvoke=AsyncMock(return_value=ResearchDecision(requires_research=True,travel_intent='compare'))))
@@ -471,10 +481,16 @@ async def test_empty_research_explains_gap_without_inventing_options(database, u
     engine=Engine(database,StubBrowsers(),InMemorySaver(),'sk-test',model=model,research_model=router,
                   client=SimpleNamespace(responses=SimpleNamespace(create=create)))
     service=Service(database,engine);service.memory=Memory(database,SummaryModel())
+    async def failure(user,run,queries,*args,**kwargs):
+        result={'results':[{**q,'status':'error','research_only':True} for q in queries],
+            'response_sections':[{'kind':'domain_research','title':'Travel research',
+                'message':"I couldn't verify travel windows or prices."}]}
+        database.event(run,'availability_result',result);return result
+    service.availability.delegate=AsyncMock(side_effect=failure)
     uid=users[0]['id'];sid=database.new_session(uid)
     try:
         run=(await service.submit(uid,sid,'Compare travel dates for Portugal.'))['run_id'];await wait_service(service,run)
-        create.assert_awaited_once()
+        create.assert_not_called();service.availability.delegate.assert_awaited_once()
         assert not TravelPlans(database).load(uid, sid)['windows']
         assert database.one('SELECT status FROM runs WHERE id=?', (run,))['status'] == 'completed'
         reply=database.rows("SELECT content FROM messages WHERE session_id=? AND role='assistant'",(sid,))[-1]['content']
@@ -483,7 +499,7 @@ async def test_empty_research_explains_gap_without_inventing_options(database, u
 
 
 async def test_followup_resumes_saved_draft_after_unrelated_turn(database,users):
-    first=[call('web_search',{'query':'Portugal trips','official_domains':['visitportugal.com']},'search'),
+    first=[call('delegate_travel',{'queries':[{'domain':'hotels','criteria':{}}]},'search'),
            call('update_travel_plan',{'update':{'destinations':[destination()]}},'draft'),
            AIMessage(content='My pick is [Portugal](https://visitportugal.com/plan). Assuming economy and midrange hotels. What airport would you leave from?')]
     service,model,router,user,sid,run=await run_planning(database,users,'explore','Choose somewhere warm for a trip.',first)
@@ -496,7 +512,7 @@ async def test_followup_resumes_saved_draft_after_unrelated_turn(database,users)
         assert 'update_travel_plan' not in model.offered
         next_mid=database.one('SELECT MAX(id) n FROM messages')['n']+1
         router.return_value=ResearchDecision(requires_research=True,travel_intent='compare')
-        model.responses=[call('web_search',{'query':'Portugal seasons','official_domains':['visitportugal.com']},'seasons'),
+        model.responses=[call('delegate_travel',{'queries':[{'domain':'hotels','criteria':{'destination':'Portugal'}}]},'seasons'),
                          call('update_travel_plan',{'update':{'selected':{'destination':'Portugal','source_message_id':next_mid,'evidence':'Portugal sounds good'}}},'select'),
                          AIMessage(content='Portugal is selected for planning; I will keep dates flexible. No booking has been made.')];model.i=0
         followup=(await service.submit(user,sid,'Portugal sounds good; dates are flexible.'))['run_id'];await wait_service(service,followup)

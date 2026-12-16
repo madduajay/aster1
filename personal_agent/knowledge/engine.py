@@ -26,7 +26,7 @@ class KnowledgeService:
     store_operations=frozenset({'inspect','reconcile','track_retrieval','record_response','enqueue','forget_note','prepare_backfill','episodes','consolidation_notes'})
     legacy_operations=frozenset({'context','queue_summary','clear_completed_summary','retry_pending','save_declared_name','summarize'})
     global_operations=frozenset({'ontology','ontology_inspect','seed_users','health','drain','running_dreams','agent_memory'})
-    subagent_operations=frozenset({'retrieve','propose'})
+    subagent_operations=frozenset({'retrieve','propose','cached_contexts'})
 
     def __init__(self, db, model=None, client=None, default_idle_seconds=None, selector_model=None, context_model=None, identity_model=None):
         self.db=db;self.default_idle_seconds=default_idle_seconds
@@ -310,6 +310,9 @@ class KnowledgeService:
             'session_recall':{'skill':'session-recall','semantic_resolution':self.session_recall.model is not None,'max_offset':10,'dated_topic_search':True,'history_result_limit':50},
             'evidence_selection':{'enabled':self.selector is not None and config.MEMORY_EVIDENCE_SELECTION_ENABLED,'strategy':'extractive'}}
         if operation=='retrieve':return lambda *a,**kw:self.retrieve(user,*a,agent=role,**kw)
+        if operation=='cached_contexts':
+            from ..harness_memory import read_cached_contexts
+            return lambda context_ids:read_cached_contexts(self.db,user,context_ids,role)
         if operation in {'memory_view','memory_peek'}:
             from .versions import view
             async def memory_view(known_version=None):

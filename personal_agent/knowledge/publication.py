@@ -42,7 +42,7 @@ def private_revision(c,user):
     return hashlib.sha256(json.dumps(state,sort_keys=True,default=lambda b:b.hex()).encode()).hexdigest()
 
 
-def _sync(c,shadow,table,where,args,transform=lambda r:r):
+def _sync(c,shadow,table,where,args,transform=lambda r:r,replace_owned=False):
     """Publish only changed rows; foreign-key checks are deferred until commit."""
     info=c.execute('PRAGMA table_info('+table+')').fetchall()
     columns=[r['name'] for r in info];pk=[r['name'] for r in sorted(info,key=lambda r:r['pk']) if r['pk']]
@@ -55,9 +55,11 @@ def _sync(c,shadow,table,where,args,transform=lambda r:r):
     for k,row in wanted.items():
         if existing.get(k)==row:continue
         values=[row[col] for col in columns]
-        if c.execute('SELECT 1 FROM '+table+' WHERE '+clause,k).fetchone():
+        current=c.execute('SELECT * FROM '+table+' WHERE '+clause,k).fetchone()
+        if current:
             # Rows selected by another owner must never be overwritten by ID.
-            if k not in existing and 'user_id' in columns:raise ValueError('Foreign publication ID collision')
+            if k not in existing and 'user_id' in columns:
+                if not replace_owned or current['user_id']!=row['user_id']:raise ValueError('Foreign publication ID collision')
             nonpk=[col for col in columns if col not in pk]
             c.execute('UPDATE '+table+' SET '+','.join(col+'=?' for col in nonpk)+' WHERE '+clause,[row[col] for col in nonpk]+list(k))
         else:c.execute('INSERT INTO '+table+'('+','.join(columns)+') VALUES('+','.join('?' for _ in columns)+')',values)
@@ -122,7 +124,10 @@ def publish(db,shadow,user,job,baseline,lease,payloads=None,deferred=None):
         _sync(c,shadow,'memory_l2_node_metadata','entity_id IN (SELECT id FROM memory_l2_entities WHERE user_id=?)',(user,),remap)
         _sync(c,shadow,'memory_l2_edges','user_id=?',(user,),remap)
         _sync(c,shadow,'memory_l2_evidence','edge_id IN (SELECT id FROM memory_l2_edges WHERE user_id=?)',(user,),remap)
-        _sync(c,shadow,'memory_episode_reviews','user_id=? AND run_id=?',(user,job),remap)
+        # A recovered source may still have a legacy review from a failed run.
+        # Replace that owned row with the newly validated, committed review;
+        # keep the generic foreign-owner collision protection everywhere else.
+        _sync(c,shadow,'memory_episode_reviews','user_id=? AND run_id=?',(user,job),remap,replace_owned=True)
         _sync(c,shadow,'memory_graph_reviews','user_id=?',(user,),remap)
         _sync(c,shadow,'memory_dream_proposals','run_id=?',(job,),remap)
         _sync(c,shadow,'ontology_proposals','user_id=? AND run_id=?',(user,job),remap)
@@ -204,8 +209,10 @@ async def run_snapshot(agent,user,stage,job,episode_ids=None,note_ids=None,throu
     from .ontology import OntologyManager
     db=agent.db;store=agent.store
     store.drain(limit=5000)
-    existing=db.one('SELECT state FROM memory_dream_runs WHERE id=? AND user_id=?',(job,user))
+    existing=db.one('SELECT state,attempts FROM memory_dream_runs WHERE id=? AND user_id=?',(job,user))
     if existing and existing['state']=='completed':return {'status':'already_completed'}
+    if existing and existing['attempts']>=3:
+        raise RuntimeError('Dreaming retry budget exhausted; schedule a recovery generation')
     from .cadence import pending_through
     cycle=db.one('SELECT daily_target,daily_day,deep_day FROM memory_learning_cycles WHERE user_id=?',(user,))
     latest=db.one('SELECT latest_committed_sequence FROM memory_active_registry WHERE user_id=?',(user,))['latest_committed_sequence']
@@ -315,7 +322,11 @@ async def run_snapshot(agent,user,stage,job,episode_ids=None,note_ids=None,throu
             'Ontology changed during learning':'ontology_conflict',
             'A newer user correction invalidated the learning snapshot':'consent_conflict',
             'Stale dreaming lease; writes rejected':'lease_expired',
-            'Stale dreaming fencing token; writes rejected':'stale_worker'}
+            'Stale dreaming fencing token; writes rejected':'stale_worker',
+            'Dreaming model-call budget exhausted':'model_call_budget',
+            'Graph review made no progress after four repair attempts':'graph_review_stalled',
+            'Extraction coverage incomplete; omitted sources remain pending':'extraction_coverage',
+            'Dreaming agent did not finish its review':'review_incomplete'}
         code=controlled.get(str(exc),type(exc).__name__)
         worker_lease.set((job,lease));storage.release_failed(user,job,lease,code)
         raise

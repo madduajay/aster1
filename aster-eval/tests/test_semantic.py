@@ -78,6 +78,31 @@ async def test_full_long_generated_prompt_survives_report_redaction_and_serializ
     assert ''.join(capture['calls'][-1]['prompt_chunks'])==judge.prompts[-1]
 
 
+async def test_specialist_structured_output_uses_its_explicit_intact_bound():
+    s,r=data();r.metadata['subagent_call_id']='captured-call'
+    r.responses=['A'*12305];judge=ContractJudge()
+    await default_registry(judge).evaluate(s,r)
+    capture=r.input_data['deepeval_judges']['relevance']
+    assert capture['actual_output_limit']==20000
+    assert capture['inputs']['actual_output']==r.responses[0]
+
+
+async def test_specialist_judges_keep_domain_scope_separate_from_legacy_parent_prompt():
+    from aster_eval.evaluators.task_input import task_input,specialist_scope
+    s,r=data();s.evaluators=['relevance','context_relevance']
+    r.metadata.update(subagent_call_id='call-1',agent_role='travel')
+    r.prompts=['Find a hotel and dining nearby']
+    r.contexts=[{'task_context':{'specialist_assignment':{}},'shared_memory':{'profile':'Prefers quiet hotels.'}}]
+    r.evidence.append('contexts');judge=ContractJudge()
+    await default_registry(judge).evaluate(s,r)
+    assert 'specialist_evaluation_scope' in task_input(r)
+    for eid in s.evaluators:
+        capture=r.input_data['deepeval_judges'][eid]
+        assert 'Do not deduct points for not performing another domain' in capture['criteria']
+    r.metadata={}
+    assert specialist_scope(r)==''
+
+
 async def test_prompt_capture_redacts_secrets_without_cutting_at_chunk_boundary():
     from aster_eval.evaluators.deepeval_capture import capturing_judge
     from deepeval.metrics.g_eval.schema import Steps

@@ -30,7 +30,9 @@ class LearningScheduler:
         def done(completed):
             self.work.pop(user,None)
             if not completed.cancelled() and completed.exception():
-                logging.getLogger(__name__).warning('Learning job deferred (%s)',type(completed.exception()).__name__)
+                state=self.kernel.db.one('SELECT error FROM memory_dream_runs WHERE id=?',(job['job_id'],))
+                logging.getLogger(__name__).warning('Learning job deferred stage=%s job=%s code=%s',
+                    job['stage'],job['job_id'],state['error'] if state and state['error'] else type(completed.exception()).__name__)
         task.add_done_callback(done)
         return {'status':'accepted','job_id':job['job_id']}
 

@@ -139,3 +139,136 @@ async def test_daily_d2_finishes_all_graph_batches_before_marking_day_complete(d
     row=database.one('SELECT deep_day FROM memory_learning_cycles WHERE user_id=?',(uid,))
     assert row['deep_day']
     assert service.due()==[]
+
+
+def test_exhausted_d1_recovery_is_per_user_bounded_and_preserves_pending_sources(database,users):
+    from personal_agent.knowledge.cadence import retry_job
+    from personal_agent.knowledge.storage import StorageDesign
+    now=time.time();service=MemoryService(database,None)
+    for index,owner in enumerate(users[:3]):
+        uid=owner['id'];sid=database.new_session(uid)
+        database.message(uid,sid,'user','I prefer quiet hotels')
+        database.execute("INSERT INTO memory_user_settings VALUES(?,1,'UTC',300,-1)",(uid,))
+        database.execute('UPDATE memory_learning_cycles SET next_light_at=? WHERE user_id=?',(now-1,uid))
+    original=service.due(now);assert len(original)==3
+    for job in original:
+        service.store.snapshot(job['user_id'],'D1',job['job_id'])
+        database.execute("UPDATE memory_dream_runs SET state='failed',attempts=3,completed=?,error='model_call_budget' WHERE id=?",(now-301,job['job_id']))
+    recovered=service.due(now);assert len(recovered)==3
+    for old,new in zip(original,recovered):
+        assert new['job_id']==old['job_id']+':retry:1'
+        assert pending_through(database,new['user_id'],new['through_sequence'])
+        assert database.one('SELECT attempts FROM memory_dream_runs WHERE id=?',(old['job_id'],))['attempts']==3
+    first=recovered[0];uid=first['user_id']
+    service.store.snapshot(uid,'D1',first['job_id'])
+    database.execute("UPDATE memory_dream_runs SET state='failed',attempts=3,completed=? WHERE id=?",(now-301,first['job_id']))
+    assert retry_job(database,original[0]['job_id'],now) is None  # 10-minute recovery cooldown
+    assert retry_job(database,original[0]['job_id'],now+300)==original[0]['job_id']+':retry:2'
+    # A D2/user lease still excludes that user while everyone else can proceed.
+    lease=StorageDesign(database).acquire(uid,first['job_id'],now)
+    assert lease
+    assert all(j['user_id']!=uid for j in service.due(now+1))
+
+
+def test_completed_job_identity_does_not_consume_newly_pending_replay(database,users):
+    from personal_agent.knowledge.cadence import retry_job
+    uid=users[0]['id'];sid=database.new_session(uid);database.message(uid,sid,'user','I prefer quiet hotels')
+    service=MemoryService(database,None);job=service.due()[0]
+    service.store.snapshot(uid,'D1',job['job_id'])
+    database.execute("UPDATE memory_dream_runs SET state='completed',completed=? WHERE id=?",(time.time(),job['job_id']))
+    assert pending_through(database,uid,job['through_sequence'])
+    assert retry_job(database,job['job_id'],time.time())==job['job_id']+':retry:1'
+
+
+def test_graceful_shutdown_resumes_without_model_failure_cooldown(database,users):
+    from personal_agent.knowledge.cadence import retry_job
+    uid=users[0]['id'];sid=database.new_session(uid);database.message(uid,sid,'user','I prefer quiet hotels')
+    service=MemoryService(database,None);job=service.due()[0]
+    service.store.snapshot(uid,'D1',job['job_id']);now=time.time()
+    database.execute("UPDATE memory_dream_runs SET state='failed',attempts=1,error='CancelledError',completed=? WHERE id=?",(now,job['job_id']))
+    assert retry_job(database,job['job_id'],now+1)==job['job_id']
+
+
+async def test_context_only_d1_completes_without_asking_model_to_review_assistant_output(database,users):
+    uid=users[0]['id'];sid=database.new_session(uid)
+    database.message(uid,sid,'assistant','An assistant suggestion is not a user preference')
+    model=DreamModel(responses=[]);agent=DreamingAgent(database,model)
+    result=await agent.run(uid,'D1','context-only')
+    assert result['published'] and result['model_calls']==0
+    assert not database.rows('SELECT * FROM memory_l1 WHERE user_id=?',(uid,))
+    assert not agent.store.episodes(uid)
+    assert database.one('SELECT light_processed_sequence n FROM memory_active_registry WHERE user_id=?',(uid,))['n']>0
+    assert database.one("SELECT state FROM memory_dream_runs WHERE id='context-only'")['state']=='completed'
+
+
+async def test_extraction_input_is_scoped_and_repeated_context_review_does_not_block_user_notes(database,users):
+    uid=users[0]['id'];sid=database.new_session(uid);mid=database.message(uid,sid,'user','I prefer Marriott hotels')
+    assistant=database.message(uid,sid,'assistant','Consider a different hotel brand')
+    store=MemoryStore(database);episodes=store.episodes(uid)
+    other_sid=database.new_session(uid);other_mid=database.message(uid,other_sid,'user','I prefer Marriott hotels')
+    store.enqueue(uid,other_sid,'travel',note(other_mid))
+    store.enqueue(uid,sid,'travel',note(mid))
+    user_episode=next(e for e in episodes if e['source_id']==mid);assistant_episode=next(e for e in episodes if e['source_id']==assistant)
+    responses=script(mid)
+    responses[1]=call('review_experiences',{'reviews':[
+        {'episode_id':assistant_episode['id'],'notes':[],'category':'assistant_context','reason':'Assistant suggestions are not user evidence.'},
+        {'episode_id':user_episode['id'],'notes':[note(mid)]}]},'notes')
+    class InspectBatch(DreamModel):
+        def _generate(self,messages,stop=None,run_manager=None,**kwargs):
+            if self.i==1:
+                payload=json.loads(next(m.content for m in reversed(messages) if getattr(m,'name',None)=='read_memory_batch'))
+                assert [e['id'] for e in payload['episodes']]==[user_episode['id']]
+                assert [n['source_message'] for n in payload['candidate_notes']]==[mid]
+            return super()._generate(messages,stop=stop,run_manager=run_manager,**kwargs)
+    agent=DreamingAgent(database,InspectBatch(responses=responses))
+    result=await agent.run(uid,'D1','idempotent-context',episode_ids=[e['id'] for e in episodes])
+    assert result['published'] and [e['source_id'] for e in store.episodes(uid)]==[other_mid]
+    assert database.one('SELECT * FROM memory_l1 WHERE user_id=? AND source_message=?',(uid,mid))
+    assert not database.one('SELECT * FROM memory_l1 WHERE user_id=? AND source_message=?',(uid,assistant))
+
+
+async def test_wrong_source_feedback_supplies_canonical_evidence_for_repair(database,users):
+    uid=users[0]['id'];sid=database.new_session(uid);mid=database.message(uid,sid,'user','I prefer Marriott hotels')
+    responses=script(mid)
+    responses.insert(1,call('review_experiences',{'reviews':[{'episode_id':1,'notes':[note(mid+1,source_episode=1)]}]},'wrong-source'))
+    class InspectRepair(DreamModel):
+        def _generate(self,messages,stop=None,run_manager=None,**kwargs):
+            if self.i==2:
+                result=json.loads(next(m.content for m in reversed(messages) if getattr(m,'name',None)=='review_experiences'))
+                assert result['results'][0]['status']=='rejected'
+                assert result['results'][0]['source']['source_id']==mid
+                assert json.loads(result['unreviewed_episodes'][0]['payload'])['text']=='I prefer Marriott hotels'
+            return super()._generate(messages,stop=stop,run_manager=run_manager,**kwargs)
+    result=await DreamingAgent(database,InspectRepair(responses=responses)).run(uid,'D1','repair-citation')
+    assert result['published']
+    assert database.one('SELECT source_message FROM memory_l1 WHERE user_id=?',(uid,))['source_message']==mid
+
+
+async def test_legacy_failed_reviews_cannot_hide_pending_l0_from_recovery(database,users):
+    uid=users[0]['id'];sid=database.new_session(uid);mid=database.message(uid,sid,'user','I prefer Marriott hotels')
+    store=MemoryStore(database);store.snapshot(uid,'D1','legacy-failure')
+    store.review_episode(uid,'legacy-failure',1,category='temporary',reason='Uncommitted legacy review')
+    database.execute("UPDATE memory_dream_runs SET state='failed',attempts=3,error='CancelledError',completed=? WHERE id='legacy-failure'",(time.time()-1000,))
+    assert pending_through(database,uid,1)
+    assert [e['id'] for e in store.episodes(uid)]==[1]
+    result=await DreamingAgent(database,DreamModel(responses=script(mid))).run(uid,'D1','recover-legacy-review')
+    assert result['published']
+    assert not pending_through(database,uid,1)
+    assert database.one('SELECT run_id FROM memory_episode_reviews WHERE episode_id=1')['run_id']=='recover-legacy-review'
+
+
+def test_review_replacement_still_rejects_foreign_owner_collisions():
+    import sqlite3
+    from personal_agent.knowledge.publication import _sync
+    with sqlite3.connect(':memory:') as live,sqlite3.connect(':memory:') as shadow:
+        for connection in (live,shadow):
+            connection.row_factory=sqlite3.Row
+            connection.execute('CREATE TABLE reviews(id INTEGER PRIMARY KEY,user_id TEXT,run_id TEXT,value TEXT)')
+        live.execute("INSERT INTO reviews VALUES(1,'other-user','old','unrelated private review')")
+        shadow.execute("INSERT INTO reviews VALUES(1,'owner','new','validated replacement')")
+        with pytest.raises(ValueError,match='Foreign publication ID collision'):
+            _sync(live,shadow,'reviews','user_id=? AND run_id=?',('owner','new'),replace_owned=True)
+        assert live.execute('SELECT value FROM reviews').fetchone()[0]=='unrelated private review'
+        live.execute("UPDATE reviews SET user_id='owner'")
+        _sync(live,shadow,'reviews','user_id=? AND run_id=?',('owner','new'),replace_owned=True)
+        assert live.execute('SELECT run_id,value FROM reviews').fetchone()[:]==('new','validated replacement')

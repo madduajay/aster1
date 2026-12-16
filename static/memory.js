@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
-let owner=false,selectedUser='',layer=['transactions','conversations'].includes(new URLSearchParams(location.search).get('view'))?new URLSearchParams(location.search).get('view'):'l0',offset=0,state=null,generation=0,searchTimer;
+let owner=false,selectedUser='',layer=['transactions','conversations'].includes(new URLSearchParams(location.search).get('view'))?new URLSearchParams(location.search).get('view'):'conversations',offset=0,state=null,generation=0,searchTimer;
 const LIMIT=25;
 let displayedUserId='';
 function identify(user){displayedUserId=user?.id||'';$('identity-title').textContent=user?'Viewing memory for '+user.username:'Global ontology';$('identity-label').textContent=user?'User ID':'Scope';$('identity-value').textContent=user?user.id:'All users · shared schema';$('copy-user-id').hidden=!user;$('copy-user-id').disabled=!user;$('copy-user-id').textContent='Copy user ID';}

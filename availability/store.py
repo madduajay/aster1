@@ -19,6 +19,11 @@ class Store:
             CREATE TABLE IF NOT EXISTS changes(id TEXT PRIMARY KEY,user_id TEXT,session_id TEXT,query_id TEXT,payload TEXT,created REAL);
             CREATE TABLE IF NOT EXISTS delivery(id TEXT PRIMARY KEY,state TEXT,payload TEXT,updated REAL);
             CREATE TABLE IF NOT EXISTS venue_metadata(id TEXT PRIMARY KEY,value TEXT,updated REAL);
+            CREATE TABLE IF NOT EXISTS subagent_calls(
+                id TEXT PRIMARY KEY,user_id TEXT NOT NULL,session_id TEXT NOT NULL,source_message_id INTEGER NOT NULL,
+                run_id TEXT,request_id TEXT NOT NULL,role TEXT NOT NULL,scope_id TEXT,origin TEXT,
+                started REAL NOT NULL,completed REAL,status TEXT NOT NULL,payload TEXT NOT NULL,execution TEXT,error TEXT);
+            CREATE INDEX IF NOT EXISTS subagent_calls_prompt ON subagent_calls(user_id,session_id,source_message_id,started);
             ''')
             db.execute('BEGIN IMMEDIATE')
             columns={row[1] for row in db.execute('PRAGMA table_info(monitors)')}

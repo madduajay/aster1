@@ -265,7 +265,8 @@ class MemoryStore:
         self.user(user);self.drain()
         return self.db.rows('''SELECT e.* FROM memory_l0 e LEFT JOIN sessions s ON s.id=e.session_id JOIN users u ON u.id=e.user_id
             WHERE e.user_id=? AND e.eligible=1 AND e.id>?
-            AND NOT EXISTS(SELECT 1 FROM memory_episode_reviews v WHERE v.episode_id=e.id AND v.user_id=e.user_id AND v.source_payload=e.payload) AND (
+            AND NOT EXISTS(SELECT 1 FROM memory_episode_reviews v JOIN memory_dream_runs d ON d.id=v.run_id
+                WHERE v.episode_id=e.id AND v.user_id=e.user_id AND v.source_payload=e.payload AND d.state!='failed') AND (
                 e.kind='external' AND EXISTS(SELECT 1 FROM memory_activity_sources a WHERE a.id=e.source_id AND a.user_id=e.user_id)
                 OR e.kind='message' AND e.source_id>s.context_floor AND e.source_id>u.memory_opt_in_after
                     AND e.source_id NOT IN (SELECT message_id FROM context_exclusions)

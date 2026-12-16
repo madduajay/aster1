@@ -3,6 +3,17 @@ import json
 from ..adapters.tracing import sanitize
 
 
+def specialist_scope(record):
+    role=record.metadata.get('agent_role')
+    if not record.metadata.get('subagent_call_id') or role not in {'dining','travel'}:return ''
+    domains='restaurant research and dining checks' if role=='dining' else 'hotel and flight research and travel checks'
+    return ('This is an independent '+role+' specialist evaluation. Its responsibility is '+domains+'. '
+        'Evaluate only its authorized queries and returned results. A legacy payload may repeat the entire parent request; '
+        'work assigned to the other specialist and assembly of the final user answer belong to the main harness. '
+        'Do not deduct points for not performing another domain. For memory metrics, judge the specified memory or task handoff only, '
+        'never whether memory itself answers the request. Structured JSON is a valid specialist output.')
+
+
 def task_input(record, budget=18000):
     request = sanitize('\n'.join(record.prompts))[-8000:]
     context = record.contexts[-1] if record.contexts else {}
@@ -13,6 +24,7 @@ def task_input(record, budget=18000):
     value = {'current_request': request, 'preceding_dialogue': [],
              'dialogue_truncated': bool(context.get('conversation_truncated')),
              'evidence_note': 'Interpret the current request in this preceding dialogue. Earlier assistant offers explain acceptances; they are not evidence that actions succeeded.'}
+    if specialist_scope(record):value['specialist_evaluation_scope']=specialist_scope(record)
     # The clock and disclosed assumptions are runtime evidence, not user choices.
     # Keep them distinct so judges do not demand confirmation of an established
     # current year or describe application defaults as invented user facts.

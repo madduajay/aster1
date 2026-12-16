@@ -25,6 +25,8 @@ class SemanticEvaluator:
         from .deepeval_capture import capturing_judge
         from .judge_grounding import GEVAL_ANCHORS,VERSION as GROUNDING_VERSION,execution_facts,review_score,supports_review
         criteria=RUBRIC+' Resolve terse follow-ups using supplied preceding dialogue and assistant offers. Do not require the latest message to repeat already supplied constraints. Missing evidence limits certainty; it does not prove facts or actions were fabricated. Distinguish rejected proposals from accepted state using execution_facts. Return a raw GEval score from 0 to 10, not a normalized decimal. Scoring anchors: '+GEVAL_ANCHORS['relevance']+' '+(scenario.expectations.rubric or '')
+        from .task_input import specialist_scope
+        criteria+=' '+specialist_scope(record)
         params=[SingleTurnParams.INPUT,SingleTurnParams.ACTUAL_OUTPUT]
         if self.reference:params.append(SingleTurnParams.EXPECTED_OUTPUT)
         eid='product_quality' if self.reference else 'relevance'
@@ -40,7 +42,9 @@ class SemanticEvaluator:
         if len(grounded_input)>18000:
             capture.update(status='evidence_limit',reason='Response judgment facts exceed intact input bound')
             return dict(status='SKIP',reason=capture['reason'])
-        test=LLMTestCase(input=grounded_input,actual_output=sanitize(record.responses[-1])[:10000],
+        output_limit=20000 if record.metadata.get('subagent_call_id') else 10000
+        capture['actual_output_limit']=output_limit
+        test=LLMTestCase(input=grounded_input,actual_output=sanitize(record.responses[-1])[:output_limit],
             expected_output=sanitize(scenario.expectations.reference_answer)[:8000] if self.reference else None)
         capture['inputs']={'input':test.input,'actual_output':test.actual_output,'expected_output':test.expected_output}
         metric=None

@@ -69,7 +69,8 @@ async def test_existing_cadence_changes_only_when_user_requests_a_new_one(databa
         response=await gateway.create_monitor(task,'')
         assert response['interval_seconds']==expected
         saved=json.loads(gateway.store.one('SELECT envelope FROM monitors WHERE id=?',(mid,))['envelope'])
-        assert saved['preferences']['monitor_interval_seconds']==expected
+        assert saved['options']['monitor_interval_seconds']==expected
+        assert 'preferences' not in saved
     finally:await service.close();await service.engine.client.close()
 
 

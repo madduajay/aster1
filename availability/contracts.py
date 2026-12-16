@@ -6,7 +6,7 @@ from datetime import date,datetime,time,timedelta
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel,Field
+from pydantic import BaseModel,Field,model_validator
 
 DOMAINS=('dining','hotels','flights')
 ROLE_DOMAINS={'dining':{'dining'},'travel':{'hotels','flights'}}
@@ -25,6 +25,8 @@ class Query(BaseModel):
     criteria:dict=Field(default_factory=dict)
     query_id:str=Field(default='',pattern=r'^(av-[a-zA-Z0-9_-]{8,100})?$')
     research:bool=False
+    research_only:bool=False
+    research_goal:str=Field(default='',max_length=800)
 
 
 class Task(BaseModel):
@@ -32,11 +34,50 @@ class Task(BaseModel):
     user_id:str=Field(min_length=1,max_length=100)
     session_id:str=Field(min_length=1,max_length=100)
     source_message_id:int
+    parent_thread_id:str=Field(default='',max_length=400)
+    parent_run_id:str=Field(default='',max_length=160)
     queries:list[Query]=Field(min_length=1,max_length=93)
-    preferences:dict=Field(default_factory=dict)
+    prompt:str=''
+    task_brief:dict=Field(default_factory=dict)
+    memory:dict=Field(default_factory=dict)
+    options:dict=Field(default_factory=dict)
     requested_hotels:list[str]=Field(default_factory=list,max_length=10)
     scope_id:str=''
     watch_policy:Literal['normal','observe_only']='normal'
+    related_hotel:dict=Field(default_factory=dict)
+
+    @model_validator(mode='after')
+    def parent_identity(self):
+        if bool(self.parent_thread_id)!=bool(self.parent_run_id):raise ValueError('Both parent identifiers are required together')
+        if self.parent_run_id:
+            from personal_agent.thread_ids import main_thread_id
+            if self.parent_thread_id!=main_thread_id(self.user_id,self.session_id,self.parent_run_id):
+                raise ValueError('Parent thread does not match task owner, conversation and run')
+        return self
+
+    @model_validator(mode='before')
+    @classmethod
+    def legacy_payload(cls,value):
+        # Persisted monitors may predate the compact handoff. Normalize on read;
+        # new requests serialize only prompt, one memory bundle and controls.
+        if not isinstance(value,dict) or 'preferences' not in value:return value
+        value=dict(value);old=value.pop('preferences') or {}
+        brief=old.get('recommendation_brief') or {}
+        value.setdefault('prompt',brief.get('current_request',''))
+        value.setdefault('memory',{'payload':old.get('shared_memory') or {}})
+        controls={'option_counts','monitor_interval_seconds','monitor_interval_explicit',
+            'arrival_aligned_stay','flight_arrival','avoid_venues'}
+        value.setdefault('options',{k:v for k,v in old.items() if k in controls})
+        return value
+
+    @property
+    def preferences(self):
+        """Compatibility for persisted monitoring code; no preference copies."""
+        return self.options
+
+    @preferences.setter
+    def preferences(self,value):
+        self.options=value
 
 
 class WatchRequest(BaseModel):
@@ -172,6 +213,8 @@ def describe(result):
     label=str(c.get('venue') or c.get('hotel') or c.get('carrier') or c.get('destination') or domain.title())
     if result.get('status')=='needs_input':
         return input_question(result,label)
+    if result.get('research_only') or result.get('status')=='researched':
+        return label+(': sourced recommendations returned; availability was not checked.' if result.get('status')=='researched' else ': sourced research could not be completed.')
     if result.get('status')=='error':return label+': availability could not be checked.'
     if not result['available']:
         if domain=='dining':details=f" for {c.get('party_size','')} in {c.get('location','')} on {c.get('date','')}"

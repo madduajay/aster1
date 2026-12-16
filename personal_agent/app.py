@@ -288,7 +288,19 @@ def create_app(database=None, service=None):
     async def inspector_prompt_memory(user_id:str,session_id:str,message_id:int,request:Request,response:Response,scope=Depends(inspector_scope)):
         if scope is not None and scope!=user_id:raise HTTPException(403,'This memory belongs to another user')
         response.headers['Cache-Control']='no-store'
-        return await gateway_for(request.app.state.service).acall('inspect_prompt_memory',user_id,session_id,message_id)
+        result=await gateway_for(request.app.state.service).acall('inspect_prompt_memory',user_id,session_id,message_id)
+        from .subagent_inspection import inspect_calls
+        result['subagent_calls']=await asyncio.to_thread(inspect_calls,request.app.state.service.db,user_id,session_id,message_id)
+        return result
+
+    @app.get('/api/memory/inspection/users/{user_id}/sessions/{session_id}/prompts/{message_id}/subagents')
+    async def inspector_subagent_calls(user_id:str,session_id:str,message_id:int,request:Request,response:Response,
+        limit:int=Query(25,ge=1,le=100),offset:int=Query(0,ge=0,le=1000000),scope=Depends(inspector_scope)):
+        if scope is not None and scope!=user_id:raise HTTPException(403,'This memory belongs to another user')
+        response.headers['Cache-Control']='no-store'
+        from .subagent_inspection import inspect_calls
+        try:return await asyncio.to_thread(inspect_calls,request.app.state.service.db,user_id,session_id,message_id,limit=limit,offset=offset)
+        except LookupError:raise HTTPException(404,'Prompt not found')
 
     # Eval reports can contain inputs from many users: owner access only.
     def eval_owner(request:Request):
@@ -321,10 +333,11 @@ def create_app(database=None, service=None):
     def eval_runs(request:Request,_=Depends(eval_owner),q:str=Query('',max_length=200),
                   origin:str=Query('all',pattern='^(all|engineering|production_observation|offline_regression)$'),
                   status:str=Query('all',pattern='^(all|PASS|FAIL|ERROR|SKIP)$'),
-                  offset:int=Query(0,ge=0,le=1000000),limit:int=Query(50,ge=1,le=100),user_id:str=Query('',max_length=128)):
+                  offset:int=Query(0,ge=0,le=1000000),limit:int=Query(50,ge=1,le=100),user_id:str=Query('',max_length=128),
+                  agent:str=Query('all',pattern='^(all|main|dining|travel|other)$')):
         from .eval_dashboard import list_runs
         actual={r['id']:r['username'] for r in db(request).rows('SELECT id,username FROM users')}
-        return list_runs(q,origin,status,offset,limit,user_id,actual)
+        return list_runs(q,origin,status,offset,limit,user_id,actual,agent,database=db(request))
 
     @app.get('/api/evals/users')
     def eval_users(request:Request,_=Depends(eval_owner)):
@@ -334,7 +347,7 @@ def create_app(database=None, service=None):
     @app.get('/api/evals/runs/{key}')
     def eval_detail(key:str,request:Request,_=Depends(eval_owner)):
         from .eval_dashboard import detail
-        try:return detail(key)
+        try:return detail(key,db(request))
         except LookupError:raise HTTPException(404,'Evaluation run not found') from None
 
     @app.get('/api/evals/offline')
@@ -356,11 +369,12 @@ def create_app(database=None, service=None):
     class EvalObserverSettings(BaseModel):
         enabled:bool
         judge:bool=True
+        subagent_judge:bool=False
 
     @app.put('/api/evals/observer')
     def set_eval_observer(body:EvalObserverSettings,request:Request,_=Depends(eval_owner)):
         from .eval_dashboard import configure_observer
-        try:return configure_observer(body.enabled,body.judge)
+        try:return configure_observer(body.enabled,body.judge,body.subagent_judge)
         except ValueError as exc:raise HTTPException(409,str(exc)) from None
 
     @app.get('/api/memory/settings')

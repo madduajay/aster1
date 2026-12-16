@@ -112,10 +112,8 @@ def dining_discovery_provider():
             SimpleNamespace(type='url_citation',url=url,title='Peacock Indian Bar & Grill')])])])
 
 
-async def test_restaurant_discovery_must_be_followed_by_company_lookup(database,users):
-    discover=AIMessage(content='',tool_calls=[{'name':'web_search','args':{
-        'query':'Find Indian restaurants near Phoenix','official_domains':['resy.com']},'id':'discover','type':'tool_call'}])
-    service=agent_service(database,[discover]+lookup_messages(venue='Peacock Indian Bar & Grill',location='Scottsdale',
+async def test_restaurant_availability_delegates_without_main_presearch(database,users):
+    service=agent_service(database,lookup_messages(venue='Peacock Indian Bar & Grill',location='Scottsdale',
         reply='Peacock: 18:30, 19:00, 19:30.'))
     calls=fake_company(service)
     decision=AsyncMock(return_value=ResearchDecision(requires_research=True,dining_availability=True))
@@ -124,9 +122,9 @@ async def test_restaurant_discovery_must_be_followed_by_company_lookup(database,
     try:
         uid=users[0]['id'];result=await submit_agent(service,uid,database.new_session(uid),
             'Find Indian restaurants around Phoenix with tables on 2099-12-01 for 2.')
-        assert service.engine.model.choices[:2]==[
-            {'type':'function','function':{'name':'web_search'}},
-            {'type':'function','function':{'name':'delegate_dining'}}]
+        assert service.engine.model.choices[0]=={'type':'function','function':{'name':'delegate_dining'}}
+        service.engine.client.responses.create.assert_not_called()
+        assert 'web_search' not in service.engine.model.offered
         assert calls[0][1]['venue']=='Peacock Indian Bar & Grill'
         assert '18:30' in result['reply'] and not service.dining.client.requests
     finally:await service.close();await service.engine.client.close()

@@ -1,7 +1,20 @@
 'use strict';
 // All requests inspect persisted state. Opening this view never invokes retrieval.
-var selectedSession='', sessionUser='', sessionActiveOnly=true, sessionGeneration=0;
+var selectedSession='', sessionUser='', sessionActiveOnly=false, sessionGeneration=0;
 var conversationActivityBusy=false, conversationLoadedThrough=0;
+
+function latestTurnMessages(messages){
+    // Reverse turn groups, not messages: the answer stays after its prompt.
+    // Stable turn numbers also join a prompt/response split across page loads.
+    const groups=[];
+    for(const message of [...messages].sort((a,b)=>a.id-b.id)){
+        const last=groups[groups.length-1];
+        if(!last||message.turn_number!=null&&message.turn_number!==last.number||message.turn_number==null&&message.role==='user'){
+            groups.push({number:message.turn_number,messages:[message]});
+        }else last.messages.push(message);
+    }
+    return groups.reverse().flatMap(group=>group.messages);
+}
 
 function showConversationActivity(activity){
     const box=document.getElementById('conversation-activity');if(!box||!activity.latest)return;
@@ -34,6 +47,8 @@ function startConversationUpdates(){
 
 function sessionBase(){return '/api/memory/inspection/users/'+encodeURIComponent(selectedUser)+'/sessions';}
 function sessionNote(text){return make('p','small muted snapshot-note',text);}
+function cacheAgentLabel(agent){const name=(agent||'').toLowerCase();return ['harness','main','aster','personal_agent'].includes(name)?'Main harness':['dining','travel'].includes(name)?name[0].toUpperCase()+name.slice(1)+' subagent':agent||'Agent not recorded';}
+function mainCacheLabel(result){return 'Main harness · '+(({hit:'Cache hit',partial_hit:'Partial cache hit',miss:'Cache miss',not_requested:'No LTM lookup'})[result]||'Lookup pending');}
 function sessionContextLabel(label){return /^[CF]\d+$/.test(label||'')?'S'+label:label;}
 function longTermLabels(resolution){return resolution.durable_context_labels?.length?resolution.durable_context_labels:resolution.durable_context_label?[resolution.durable_context_label]:[];}
 function cacheContextLabel(entry,resolution){const sessionIds=[resolution?.context_id,...(resolution?.supporting_contexts||[]).map(r=>r.context_id)];return entry.context_namespace==='session'||sessionIds.includes(entry.context_id)?'Session '+sessionContextLabel(entry.context_label):'Long-term '+entry.context_label;}
@@ -41,13 +56,13 @@ function resolvedContextCard(resolution,cache,container){
     if(!resolution)return;
     const card=make('section','resolved-context-card'),head=make('div','cache-card-heading');
     const names={new:'New context',continue:'Continued context',refine:'Refined context',return:'Returned to context'};
-    head.append(make('strong','',(resolution.turn_label?resolution.turn_label+' · ':'')+'Session '+sessionContextLabel(resolution.context_label)+' · '+resolution.label),pill(cache?.lookup_result==='hit'?'Cache hit':cache?.lookup_result==='partial_hit'?'Partial cache hit':cache?.lookup_result==='miss'?'Cache miss':cache?.lookup_result==='not_requested'?'No LTM lookup':'Lookup pending'));
+    head.append(make('strong','',(resolution.turn_label?resolution.turn_label+' · ':'')+'Main harness · Session '+sessionContextLabel(resolution.context_label)+' · '+resolution.label),pill(mainCacheLabel(cache?.lookup_result)));
     card.append(head,sessionNote((names[resolution.transition]||resolution.transition)+' · Revision '+resolution.revision+' · '+resolution.method));
     if(resolution.topic)card.append(sessionNote('Topic: '+resolution.topic+' · '+(resolution.scope==='topic'?'General user-level memory':'Specific task or entity memory')));
     if(resolution.durable_context_id)card.append(sessionNote('Long-term context: '+longTermLabels(resolution).join(' + ')+' · '+resolution.durable_context_id));
     if(cache?.head_version)card.append(details({head_version:cache.head_version,backend:cache.backend,contexts:cache.contexts,next_check_at:cache.expires_at,overlay_events:cache.overlay_events,overlay_omitted:cache.overlay_omitted},'Publication versions & conversation watermarks'));
     if(resolution.supporting_contexts?.length)card.append(sessionNote('Supporting session contexts: '+resolution.supporting_contexts.map(r=>sessionContextLabel(r.context_label)+' · '+r.label+(longTermLabels(r).length?' → Long-term '+longTermLabels(r).join(' + '):'')).join(' + ')));
-    if(cache?.contexts?.length)card.append(details(cache.contexts.map(r=>({context:cacheContextLabel(r,resolution),label:r.label,role:r.role,lookup:r.cache_hit?'hit':'miss',content:r.content_status||'not captured',entity_identity:r.entity_identity||'not captured',expires_at:r.expires_at,trace:r.id})),'Per-context cache lookups'));
+    if(cache?.contexts?.length)card.append(details(cache.contexts.map(r=>({context:cacheContextLabel(r,resolution),label:r.label,role:r.role,lookup:r.cache_hit?'hit':'miss',content:r.content_status||'not captured',entity_identity:r.entity_identity||'not captured',expires_at:r.expires_at,trace:r.id})),'Main harness — per-context cache lookups'));
     if(cache?.content_status==='empty')card.append(sessionNote('No eligible long-term memory was returned for this context. The empty result can be cached.'));
     card.append(make('p','resolved-intent',resolution.intent),sessionNote(resolution.reason));
     if(resolution.scope_kind==='entity')card.append(sessionNote('Entity focus: '+(resolution.attributes||[]).filter(a=>(resolution.focus_keys||[]).includes(a.key)).map(a=>a.value).join(' + ')));
@@ -85,11 +100,79 @@ function memoryBlocks(payload,container){
     if(payload.agent_memory)container.append(details(payload.agent_memory,'Shared agent context supplied'));
 }
 
+function renderSubagentCalls(data,container,onPage){
+    const section=make('section','subagent-calls');
+    section.append(make('h3','','Subagent calls · '+(data?.total||0)),sessionNote(data?.limitation||'Recorded specialist inputs and memory handoffs.'));
+    if(!data?.items?.length)section.append(sessionNote('No subagent execution was recorded for this prompt.'));
+    (data?.items||[]).forEach((call,index)=>{
+        const card=make('article','subagent-call-card'),head=make('div','cache-card-heading');
+        const role=call.role?call.role[0].toUpperCase()+call.role.slice(1):'Unknown';
+        head.append(make('strong','',role+' subagent · execution '+(data.total-data.offset-index)),pill(call.status));
+        card.append(head,sessionNote(when(call.started)+' · '+call.origin.replaceAll('_',' ')+(call.duration_seconds!==null?' · '+call.duration_seconds+' seconds':'')));
+        if(call.note)card.append(sessionNote(call.note));
+        if(call.error)card.append(sessionNote('Execution error: '+call.error));
+        if(call.execution?.results?.length)card.append(sessionNote('Results: '+call.execution.results.map(r=>r.domain+' · '+r.status+(r.missing_fields?.length?' · needs '+r.missing_fields.join(', '):'')).join(' | ')));
+        if(call.execution?.execution_error)card.append(details(call.execution.execution_error,'Specialist execution error'));
+        const lineage=call.lineage||{},chain=make('section','thread-lineage');
+        chain.append(make('h4','','Parent → subagent thread'));
+        const ids=make('dl');
+        [['Conversation session',lineage.session_id],['Parent run',lineage.parent_run_id],
+            ['Parent harness thread',lineage.parent_thread_id],[role+' checkpoint thread',lineage.subagent_thread_id]]
+            .forEach(([label,value])=>ids.append(make('dt','',label),make('dd','',value||'Not recorded')));
+        chain.append(ids,sessionNote(lineage.verified?'Parent identifiers echoed by the specialist match the sent payload.':
+            lineage.source==='sent_in_payload'?'Parent identifiers were sent; specialist confirmation has not been recorded.':
+            lineage.source==='derived_from_main_audit'?'Parent identity derived from the main audit; it was not explicitly sent in this older payload.':'Parent identifiers were not recorded for this older call.'));
+        card.append(chain);
+        card.append(details({call_id:call.id,request_id:call.request_id,run_id:call.run_id,checkpoint_thread_id:call.memory_trace?.checkpoint_thread_id},'Execution identity'));
+        card.append(details(call.payload,'Payload sent to '+role+' · credentials redacted'));
+        const bundle=call.payload?.memory||{payload:call.payload?.preferences?.shared_memory||{}},trace=call.memory_trace;
+        const memory=make('section','memory-block');memory.append(make('h4','',role+' subagent — memory received from main harness'));
+        memory.append(sessionNote('This is the bundle handed to '+role+'. Its cache status describes main’s bundle selection, not a separate lookup by '+role+'.'));
+        if(bundle.status)memory.append(pill('Main-provided bundle · '+bundle.status.replaceAll('_',' ')));
+        memory.append(sessionNote(trace?(trace.initial_bundle_supplied?'Initial bundle supplied during '+trace.model_calls_attempted+' model call attempts.':'The specialist did not report supplying the initial bundle to a model.'):'Saved payload only; execution memory usage was not recorded.'));
+        const refs=bundle.contexts||[];
+        if(refs.length)memory.append(sessionNote(refs.map(r=>(r.context_label||r.context_id)+' · '+(r.version===null?'unpublished':'V'+r.version)).join(' · ')));
+        memory.append(details({head_version:bundle.head_version,status:bundle.status,next_check_at:bundle.next_check_at,contexts:refs},'Context versions & conversation watermarks'));
+        memoryBlocks(bundle.payload||{},memory);
+        memory.append(details(call.payload?.task_brief||{},'Conversation task brief & cited turns'),details(bundle.uncovered_events||[],'Uncovered conversation memory sent'));
+        card.append(memory);
+        const lookups=trace?.additional_lookups||[];
+        card.append(make('h4','',role+' subagent — own cache lookups · '+lookups.length));
+        if(!lookups.length)card.append(sessionNote(trace?'No additional specialist cache lookup was recorded.':'Additional cache lookups were not captured for this older or incomplete execution.'));
+        lookups.forEach(read=>card.append(details(read,role+' subagent · '+(read.arguments?.context_id||'Context lookup')+' · '+(read.result?.status||read.status))));
+        const research=trace?.research_uses||[];
+        card.append(make('h4','',role+' subagent — memory passed to research · '+research.length));
+        research.forEach(use=>card.append(details(use,use.domain+' · '+use.stage.replaceAll('_',' ')+' · '+(use.note_ids?.length||0)+' preference notes')));
+        if(trace?.effective_research_memory&&lookups.length)card.append(details(trace.effective_research_memory,'Combined memory after cache lookups'));
+        section.append(card);
+    });
+    if(onPage&&data?.total>data.limit){
+        const pager=make('div','subagent-call-pager');
+        if(data.offset>0){const prev=make('button','secondary','Newer calls');prev.onclick=()=>onPage(Math.max(0,data.offset-data.limit));pager.append(prev);}
+        if(data.has_more){const next=make('button','secondary','Older calls');next.onclick=()=>onPage(data.offset+data.limit);pager.append(next);}
+        section.append(pager);
+    }
+    if(data?.redaction)section.append(sessionNote(data.redaction));
+    container.append(section);
+}
+
+async function loadSubagentCalls(data,message,container,request,offset=0){
+    const mine=++sessionGeneration;
+    container.replaceChildren(make('div','loading','Reading recorded subagent executions…'));
+    try{
+        const result=await api(sessionBase()+'/'+encodeURIComponent(data.session.id)+'/prompts/'+message.id+'/subagents?offset='+offset);
+        if(request!==generation||mine!==sessionGeneration)return;
+        container.replaceChildren(make('div','snapshot-section-title','Subagent handoffs for '+(message.turn_label||'prompt')+' · #'+message.id));
+        const reload=make('button','secondary','Reload call snapshot');reload.onclick=()=>loadSubagentCalls(data,message,container,request,offset);container.append(reload);
+        renderSubagentCalls(result,container,page=>loadSubagentCalls(data,message,container,request,page));
+    }catch(error){if(request===generation&&mine===sessionGeneration)container.replaceChildren(empty('Could not read subagent calls',error.message));}
+}
+
 function renderCurrentCache(data,container){
-    container.replaceChildren(make('div','snapshot-section-title','Long-term memory cache'),sessionNote('Stored entries for this conversation at '+when(data.captured_at)+'. Reloading this snapshot does not fetch memory.'));
+    container.replaceChildren(make('div','snapshot-section-title','Main harness — long-term memory cache'),sessionNote('Stored entries for this conversation at '+when(data.captured_at)+'. Reloading this snapshot does not fetch memory.'));
     if(data.harness_cache){
         const view=data.harness_cache.long_term_context;
-        container.append(sessionNote('Harness cache backend: '+data.harness_cache.backend));
+        container.append(sessionNote('Main harness cache backend: '+data.harness_cache.backend));
         if(view){
             container.append(details({head_version:view.head_version,created_at:view.created_at,next_check_at:view.next_check_at,manifest:view.manifest},'User publication manifest'));
             view.contexts.forEach(row=>{const card=make('article','cache-card');card.append(make('strong','',row.context_label+' · '+row.state.label+' · V'+row.version),details(row.watermarks,'Coverage by conversation (turn + event)'),details(row.memory,'Cached L1 / L2 / L3 JSON'));container.append(card);});
@@ -97,15 +180,16 @@ function renderCurrentCache(data,container){
         container.append(details((data.harness_cache.chat_context||[]).filter(e=>e.conversation_id===data.session.id),'Stored short-term events for this conversation'));
     }
     if(!data.cache_entries.length&&!data.harness_cache)container.append(empty('No stored cache entries','Entries may have expired, been invalidated, or not yet been created. Inspect a prompt to see its original memory handoff.'));
+    if(data.cache_entries.length)container.append(make('h4','','Memory Service cache entries — labeled by requesting agent'));
     data.cache_entries.forEach(entry=>{
         const card=make('article','cache-card'),head=make('div','cache-card-heading');
-        head.append(make('strong','',entry.kind==='context'?'Context Builder result':entry.kind.replaceAll('_',' ')),pill(entry.state));
+        head.append(make('strong','',cacheAgentLabel(entry.agent)+' · '+(entry.kind==='context'?'Context Builder result':entry.kind.replaceAll('_',' '))),pill(entry.state));
         card.append(head,sessionNote(entry.agent+' · Created '+when(entry.created_at)+' · Expires '+when(entry.expires_at)+' · '+entry.hit_count+' cache hits'));
         if(entry.resolved_context){const r=entry.resolved_context;card.append(make('p','resolved-intent','Session '+sessionContextLabel(r.context_label)+' · '+r.label),details(r.retrieval_query,'Context retrieval query'));}
         memoryBlocks(entry.contents,card);card.append(details({cache_key:entry.cache_key,memory_revision:entry.memory_revision,ontology_version:entry.ontology_version},'Cache identity'));container.append(card);
     });
-    const shared=make('details','record-details user-wide-cache');shared.append(make('summary','','User-wide cache · '+data.user_wide_cache_entries.length+' entries'),sessionNote('These entries belong to this user across conversations; they are not session-specific.'));
-    data.user_wide_cache_entries.forEach(entry=>{const card=make('article','cache-card');card.append(make('strong','',entry.kind),pill(entry.state),sessionNote('Expires '+when(entry.expires_at)));memoryBlocks(entry.contents,card);shared.append(card);});container.append(shared);
+    const shared=make('details','record-details user-wide-cache');shared.append(make('summary','','User-wide service cache · '+data.user_wide_cache_entries.length+' entries'),sessionNote('These entries belong to this user across conversations. Each entry identifies its requesting agent.'));
+    data.user_wide_cache_entries.forEach(entry=>{const card=make('article','cache-card');card.append(make('strong','',cacheAgentLabel(entry.agent)+' · '+entry.kind),pill(entry.state),sessionNote('Expires '+when(entry.expires_at)));memoryBlocks(entry.contents,card);shared.append(card);});container.append(shared);
 }
 
 async function loadPromptMemory(data,message,container,request){
@@ -113,20 +197,22 @@ async function loadPromptMemory(data,message,container,request){
     try{
         const result=await api(sessionBase()+'/'+encodeURIComponent(data.session.id)+'/prompts/'+message.id);
         if(request!==generation||mine!==sessionGeneration)return;
-        container.replaceChildren(make('div','snapshot-section-title','Memory supplied for '+(result.message.turn_label||message.turn_label||'prompt')+' · message #'+message.id),make('p','prompt-focus',message.content));
+        container.replaceChildren(make('div','snapshot-section-title','Main harness & subagent memory for '+(result.message.turn_label||message.turn_label||'prompt')+' · message #'+message.id),make('p','prompt-focus',message.content));
         resolvedContextCard(result.resolution,result.lookup,container);
+        if(result.subagent_calls)renderSubagentCalls(result.subagent_calls,container,page=>loadSubagentCalls(data,message,container,request,page));
         if(result.status!=='captured'){container.append(empty('Original handoff unavailable',result.reason),sessionNote('No historical context was reconstructed and no cache was refreshed.'));return;}
         container.append(sessionNote(result.limitation));
+        container.append(make('h3','','Main harness — original memory handoff'),sessionNote('The cache results and memory below belong to the main harness. Subagent handoffs and their own lookups are shown separately above.'));
         result.snapshots.forEach(snapshot=>{
             if(!result.resolution&&snapshot.resolved_context)resolvedContextCard(snapshot.resolved_context,snapshot.cache,container);
             const card=make('article','prompt-memory-card'),cache=snapshot.cache;
             const origin=snapshot.delivery==='application_response'?'Application response':snapshot.delivery==='followup_reusing_run_context'?'Reused within the same run':cache?.cache_hit===true?'Cache hit':cache?.cache_hit===false?'Fresh memory fetch':'Cache origin not captured';
-            const head=make('div','cache-card-heading');head.append(make('strong','',origin),pill(snapshot.delivery==='application_response'?'No agent invocation':snapshot.supplied_to_harness===true?'Supplied to harness':snapshot.supplied_to_harness===false?'Prepared only':'Recorded handoff'));
+            const head=make('div','cache-card-heading');head.append(make('strong','','Main harness · '+origin),pill(snapshot.delivery==='application_response'?'Main harness not invoked':snapshot.supplied_to_harness===true?'Supplied to main harness':snapshot.supplied_to_harness===false?'Prepared for main harness only':'Main harness handoff'));
             card.append(head,sessionNote('Recorded '+when(snapshot.captured_at)+' · '+snapshot.delivery.replaceAll('_',' ')));
             if(snapshot.delivery==='resume_prepared')card.append(sessionNote('This was prepared during a resume; it is not proof that new context was injected into the resumed graph.'));
             if(cache?.expires_at)card.append(sessionNote('Original cache expiry: '+when(cache.expires_at)+(cache.expires_at*1000<Date.now()?' · Expired now; original handoff retained.':'')));
             if(!snapshot.complete)card.append(sessionNote('Earlier capture: some short-term fields and legacy facts were not recorded.'));
-            const short=make('section','memory-block');short.append(make('h4','','Short-term context supplied'));
+            const short=make('section','memory-block');short.append(make('h4','','Main harness — short-term context supplied'));
             const s=snapshot.short_term||{};
             if(s.summary)short.append(make('blockquote','',s.summary));else short.append(sessionNote(s.summary===null?'Conversation summary was not captured.':'No older conversation summary supplied.'));
             const messages=new Map();for(const key of ['recent_messages','unsummarized_messages','active_request_messages'])for(const m of s[key]||[])if(m.id!==message.id)messages.set(m.id,m);
@@ -134,8 +220,8 @@ async function loadPromptMemory(data,message,container,request){
             [...messages.values()].sort((a,b)=>a.id-b.id).forEach(m=>{const turn=make('details','context-turn');turn.append(make('summary','',m.role+' #'+m.id+' · '+m.content.slice(0,100)),make('p','turn-text',m.content));short.append(turn);});
             if(s.current_user_message)short.append(sessionNote('Current prompt #'+s.current_user_message.id+' was supplied separately.'));
             if(s.capture_note)short.append(sessionNote(s.capture_note));card.append(short);
-            memoryBlocks(snapshot.shared_memory,card);
-            const legacy=make('details','record-details');legacy.append(make('summary','','Other memory supplied · legacy facts, profile & session recall'));
+            card.append(make('h4','','Main harness — long-term memory supplied'));memoryBlocks(snapshot.shared_memory,card);
+            const legacy=make('details','record-details');legacy.append(make('summary','','Main harness — legacy facts, profile & session recall'));
             if(snapshot.legacy_facts===null||snapshot.legacy_facts===undefined)legacy.append(sessionNote('Legacy facts were not captured for this older prompt.'));
             else memoryBlocks(snapshot.legacy_facts,legacy);
             if(snapshot.legacy_profile)legacy.append(details(snapshot.legacy_profile,'Legacy profile'));
@@ -144,7 +230,7 @@ async function loadPromptMemory(data,message,container,request){
             if(snapshot.uncovered_memory_events?.length)legacy.append(details(snapshot.uncovered_memory_events,'Uncovered short-term events supplied to harness'));
             card.append(legacy,details({run_id:snapshot.run_id,cache:snapshot.cache,task_context:snapshot.task_context},'Handoff metadata'));container.append(card);
         });
-        if(result.additional_memory_calls.length){container.append(make('h4','','Additional memory tools · run-level evidence'),sessionNote('A run can include several prompt turns. These calls are associated with the run, not attributed to one turn without evidence.'));result.additional_memory_calls.forEach(call=>container.append(details(call,call.tool+' · '+call.status)));}
+        if(result.additional_memory_calls.length){container.append(make('h4','','Main harness — additional memory tools'),sessionNote('A run can include several prompt turns. These are main-harness calls associated with the run, not attributed to one turn without evidence.'));result.additional_memory_calls.forEach(call=>container.append(details(call,'Main harness · '+call.tool+' · '+call.status)));}
         container.append(sessionNote('Original handoffs are redacted, size-bounded and retained for '+result.retention_days+' days.'));
     }catch(error){if(request===generation&&mine===sessionGeneration)container.replaceChildren(empty('Could not read handoff',error.message));}
 }
@@ -161,24 +247,32 @@ async function openSession(id,host,request,before=null,previous=null){
         host.replaceChildren();const head=make('div','conversation-heading');head.append(make('h3','',data.session.title),make('code','session-id',data.session.id),sessionNote('Snapshot '+when(data.captured_at)+' · '+data.message_count+' visible messages'));
         host.append(head);
         const split=make('div','session-memory-columns'),turns=make('section','turns-column'),memory=make('section','session-memory-column');
-        const turnHeading=make('div','snapshot-section-title','Short-term memory · prompt turns');turns.append(turnHeading,sessionNote('T = turn · SC = context within this conversation · C = stable long-term context across conversations.'));
-        if(data.has_older_messages){const older=make('button','secondary','Load earlier turns');older.onclick=()=>openSession(id,host,request,data.next_before_message,data);turns.append(older);}
+        const turnHeading=make('div','snapshot-section-title','Main harness — short-term prompt turns');turns.append(turnHeading,sessionNote('Latest turn first · Each prompt is followed by its response. T = turn · SC = conversation context · C = stable long-term context.'));
         if(!data.messages.length)turns.append(empty('No prompt turns yet','This conversation has been created but has no visible messages.'));
-        data.messages.forEach(message=>{
+        latestTurnMessages(data.messages).forEach(message=>{
             const card=make('article','prompt-turn '+message.role),meta=make('div','turn-meta');meta.append(make('strong','',(message.turn_label?message.turn_label+' · ':'')+(message.role==='user'?'Your prompt':'Aster response')),make('span','', '#'+message.id+' · '+when(message.created)));
             card.append(meta);const body=make('p','turn-text',message.content);card.append(body);
             if(message.role==='user'){
                 const lookup=message.memory_lookup,strip=make('div','turn-context-strip');
-                if(lookup){strip.append(pill('Session '+sessionContextLabel(lookup.context_label)),make('span','',lookup.label+' · '+lookup.transition));if(longTermLabels(lookup).length)strip.append(pill('Long-term '+longTermLabels(lookup).join(' + ')));strip.append(pill(lookup.lookup_result==='hit'?'Cache hit':lookup.lookup_result==='partial_hit'?'Partial cache hit':lookup.lookup_result==='miss'?'Cache miss':lookup.lookup_result==='not_requested'?'No LTM lookup':'Lookup pending'));}
+                if(lookup){strip.append(pill('Session '+sessionContextLabel(lookup.context_label)),make('span','',lookup.label+' · '+lookup.transition));if(longTermLabels(lookup).length)strip.append(pill('Long-term '+longTermLabels(lookup).join(' + ')));strip.append(pill(mainCacheLabel(lookup.lookup_result)));}
                 else strip.append(make('span','small muted','Resolved context has not been recorded for this prompt.'));
                 card.append(strip);
             }
             if(message.content.length>600){body.classList.add('collapsed');const expand=make('button','quiet','Show full text');expand.onclick=()=>{const collapsed=body.classList.toggle('collapsed');expand.textContent=collapsed?'Show full text':'Collapse text';};card.append(expand);}
-            if(message.role==='user'){const button=make('button','inspect-prompt','Inspect memory supplied ↗');button.onclick=()=>{host.querySelectorAll('.prompt-turn.selected').forEach(e=>e.classList.remove('selected'));card.classList.add('selected');loadPromptMemory(data,message,memory,request);};card.append(button);}turns.append(card);
+            if(message.role==='user'){
+                const actions=make('div','prompt-inspection-actions');
+                const select=()=>{host.querySelectorAll('.prompt-turn.selected').forEach(e=>e.classList.remove('selected'));card.classList.add('selected');};
+                const button=make('button','inspect-prompt','Inspect main & subagent memory ↗');button.onclick=()=>{select();loadPromptMemory(data,message,memory,request);};
+                const calls=make('button','inspect-prompt','Inspect subagent calls ↗');calls.onclick=()=>{select();loadSubagentCalls(data,message,memory,request);};
+                actions.append(button,calls);card.append(actions);
+            }turns.append(card);
         });
+        if(data.has_older_messages){const older=make('button','secondary','Load earlier turns');older.onclick=()=>openSession(id,host,request,data.next_before_message,data);turns.append(older);}
         const summary=details(data.short_term.summary||'No stored conversation summary.','Stored conversation summary');turns.append(summary,details(data.short_term.runs,'Agent run state'),details(data.short_term.travel_draft,'Ongoing travel work'));
         const reset=make('button','secondary','Show current conversation cache');reset.onclick=()=>openSession(id,host,request);head.append(reset);
-        renderCurrentCache(data,memory);split.append(turns,memory);host.append(split);checkConversationActivity();
+        renderCurrentCache(data,memory);split.append(turns,memory);host.append(split);
+        if(!before)host.scrollIntoView({block:'start'});
+        checkConversationActivity();
     }catch(error){if(request===generation&&mine===sessionGeneration)host.replaceChildren(empty('Conversation snapshot unavailable',error.message));}
 }
 

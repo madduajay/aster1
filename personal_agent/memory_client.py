@@ -140,5 +140,6 @@ class SharedMemoryClient:
         self.gateway=MemoryGateway(url=os.environ.get('ASTER_MEMORY_SERVICE_URL',MEMORY_ORIGIN),runtime=runtime,role=role)
     async def call(self,operation,user,body):
         if operation=='retrieve':return await self.gateway.retrieve(user,body.get('query',''),body.get('session_id'))
+        if operation=='cached_contexts':return await self.gateway.acall('cached_contexts',user,body['context_ids'])
         if operation=='propose':return await self.gateway.acall('propose',user,body['session_id'],body['note'])
         raise ValueError('Unknown shared memory operation')
