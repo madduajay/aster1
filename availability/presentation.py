@@ -49,7 +49,8 @@ def incomplete_research(groups,answer):
             if research.get('status')!='completed' or not research.get('sources') or not research.get('candidates'):continue
             names=[c.get('name','') for c in research['candidates']]
             if any(name and name.casefold() in answer.casefold() for name in names):continue
-            text=research.get('answer','').strip()
+            from .research_output import render
+            text=render(research)
             if text and text not in seen:snippets.append(text);seen.add(text)
     return '\n\n'.join(snippets)
 
@@ -68,10 +69,15 @@ def requested_sections(groups,answer):
             if key in seen:continue
             seen.add(key)
             lines=[];sources={s['url'] for s in section.get('sources',[])}
-            if section.get('body') and sources:lines.append(section['body'])
+            if section.get('kind')=='domain_research':
+                from .research_output import render
+                body=render(section)
+                if body:lines.append(body)
+            elif section.get('body') and sources:lines.append(section['body'])
             anchor=section.get('anchor',{}).get('name','')
             same_anchor=not anchor or anchor.casefold() in answer.casefold()
             for item in section.get('items',[]):
+                if section.get('kind')=='domain_research':continue
                 if not item.get('name') or same_anchor and item['name'].casefold() in covered:continue
                 links=[url for url in item.get('source_urls',[]) if url in sources]
                 if not links:continue

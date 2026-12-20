@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><script src="/static/nlu-ui.js?v=nlu-laya-1" defer></script>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aster</title><link rel="icon" href="/static/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/style.css?v=browser-cancel-15">
-  <script src="/static/browser-control.js?v=browser-cancel-15" defer></script><script src="/static/app.js?v=browser-cancel-15" defer></script>
+  <title>Aster</title><link rel="icon" href="/static/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/style.css?v=rerun-modes-1">
+  <script src="/static/browser-control.js?v=browser-cancel-15" defer></script><script src="/static/app.js?v=rerun-modes-1" defer></script>
   <script src="/static/background-ui.js?v=subagents-4" defer></script>
 </head>
 <body>
@@ -17,7 +17,7 @@
     </section>
     <section id="chat" hidden><details id="browser-view" class="browser-view" open hidden><summary>Browser <span id="browser-state">Live</span></summary><div id="browser-toolbar" class="browser-toolbar"><span class="browser-primary-actions"><button id="browser-take-control" type="button" hidden>Take control</button><button id="browser-cancel-task" type="button">Cancel task</button></span></div><a id="browser-url" target="_blank" rel="noopener noreferrer"></a><div id="browser-surface"><img id="browser-frame" alt="Live browser view"><textarea id="website-keyboard" aria-label="Website keyboard" tabindex="-1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></div><p id="browser-hint" class="hint">Live view · read-only</p></details><div id="messages" aria-live="polite"></div><div id="welcome"><h1>What’s on your mind?</h1><p>Ask a question, research an idea, or get something done.</p></div></section>
   </main>
-  <footer id="composer" hidden><div id="status" role="status"></div><div class="composer-field"><div id="draft-attachments" aria-label="Attachments to send" hidden></div><button id="attach" type="button" aria-label="Attach files" title="Attach files from your computer"><span aria-hidden="true">+</span></button><input id="file-picker" type="file" multiple hidden><textarea id="input" rows="1" placeholder="Message your agent…" aria-label="Message your agent" title="Message your agent, or drop a file here to upload it"></textarea></div><p class="hint">Enter to send · Shift+Enter for a new line · Files 50 MB · Images 20 MB</p></footer>
+  <footer id="composer" hidden><div id="status" role="status"></div><label class="analysis-mode-setting" for="analysis-mode">Routing <select id="analysis-mode" title="Auto GLiNER or Auto Laya classifies locally with LLM fallback. Auto Laya uses LLM entities. LLM only bypasses both local models; answers use the LLM."><option value="auto">Auto · GLiNER + LLM</option><option value="laya">Auto · Laya + LLM</option><option value="llm">LLM only</option></select></label><div class="composer-field"><div id="draft-attachments" aria-label="Attachments to send" hidden></div><button id="attach" type="button" aria-label="Attach files" title="Attach files from your computer"><span aria-hidden="true">+</span></button><input id="file-picker" type="file" multiple hidden><textarea id="input" rows="1" placeholder="Message your agent…" aria-label="Message your agent" title="Message your agent, or drop a file here to upload it"></textarea></div><p class="hint">Enter to send · Shift+Enter for a new line · Files 50 MB · Images 20 MB</p></footer>
   <p id="error" role="alert"></p>
   <div id="background-toast" role="alert" hidden></div>
 </body>

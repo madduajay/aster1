@@ -1,0 +1,10 @@
+{
+  "started_at": 1797544058.333594,
+  "prompt": "Show me 3 vegetarian-friendly Indian restaurants in Phoenix for dinner.",
+  "user": "user01",
+  "modes": [
+    "auto",
+    "laya",
+    "llm"
+  ]
+}

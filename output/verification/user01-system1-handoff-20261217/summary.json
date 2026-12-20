@@ -1,0 +1,91 @@
+{
+  "session_id": "ec1787def8b181ecb7509b157d2a3d53",
+  "mode": "Auto GLiNER",
+  "prompts": [
+    10237,
+    10239
+  ],
+  "journal_durable": true,
+  "graph_handoff": true,
+  "model_handoff": true,
+  "checkpoint_contains_both_journals": true,
+  "original_tool": "travel_search_rooms",
+  "original_record_count": 5,
+  "original_parameters": {
+    "check_in": "2026-12-21",
+    "check_out": "2026-12-30",
+    "destination": "new york",
+    "guests": 2,
+    "rooms": 1,
+    "stars": 5
+  },
+  "reuse_events": 0,
+  "additional_specialist_mcp_calls": [
+    {
+      "name": "travel_search_hotels",
+      "parameters": {
+        "destination": "new york",
+        "check_in": "2026-12-21",
+        "check_out": "2026-12-30",
+        "guests": 2,
+        "rooms": 1,
+        "stars": 5,
+        "limit": 3,
+        "preferences": []
+      },
+      "duration_seconds": 0.017
+    }
+  ],
+  "no_duplicate_l0_message_records": true,
+  "original_l0_ids_unchanged": true,
+  "message_l0_rows": [
+    {
+      "id": 11157,
+      "kind": "message",
+      "source_id": 10237,
+      "created": 1797532851.774314,
+      "ingest_sequence": 2817,
+      "ingested_at": 1797532851.0
+    },
+    {
+      "id": 11158,
+      "kind": "message",
+      "source_id": 10238,
+      "created": 1797532852.6338959,
+      "ingest_sequence": 2818,
+      "ingested_at": 1797532852.0
+    },
+    {
+      "id": 11159,
+      "kind": "message",
+      "source_id": 10239,
+      "created": 1797532907.412321,
+      "ingest_sequence": 2819,
+      "ingested_at": 1797532907.0
+    },
+    {
+      "id": 11162,
+      "kind": "message",
+      "source_id": 10240,
+      "created": 1797532935.890531,
+      "ingest_sequence": 2822,
+      "ingested_at": 1797532935.0
+    }
+  ],
+  "answer_ready_seconds": [
+    0.8595819473266602,
+    28.478209972381592
+  ],
+  "memory": {
+    "cache_contexts": [
+      {
+        "context_label": "C5",
+        "version": 46,
+        "cache_hit": true
+      }
+    ],
+    "l3_profile_characters": 1028,
+    "l1_notes": 0
+  },
+  "verdict": "Journal, handoff, checkpoint retention and L0 uniqueness passed; avoiding repeat discovery failed."
+}

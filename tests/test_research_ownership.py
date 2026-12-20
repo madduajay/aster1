@@ -30,7 +30,7 @@ def call(name,args):
 async def test_research_preserves_known_fields_but_never_demands_missing_reservation_fields(tmp_path,monkeypatch,domain,known):
     source='https://venue.example/details';search=AsyncMock(return_value={
         'status':'completed','answer':'A sourced recommendation.',
-        'sources':[{'url':source}], 'candidates':[{'name':'Recommended Place'}]})
+        'sources':[{'url':source}], 'candidates':[{'name':'Recommended Place','description':'A sourced recommendation.','source_urls':[source]}]})
     company=AsyncMock(side_effect=AssertionError('Research cannot check inventory'))
     monkeypatch.setattr('availability.research.search',search)
     monkeypatch.setattr('availability.subagent.call_company',company)
@@ -91,6 +91,7 @@ def test_specialist_research_is_not_repeated_by_main_final_list():
     groups=[{'results':[{'domain':'dining','criteria':{},'status':'researched','research_only':True}],
         'research':[{'candidates':[{'name':'Garden Table'}]}],
         'response_sections':[{'kind':'domain_research','domain':'dining','title':'Restaurants',
+            'items':[{'name':'Garden Table','description':'A sourced recommendation.','source_urls':['https://restaurant.example']}],
             'body':'Garden Table is a sourced recommendation.','sources':[{'url':'https://restaurant.example'}]}]}]
     result=compose_response('- Garden Table is a good choice.','',groups)
     assert result.count('Garden Table')==1

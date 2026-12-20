@@ -117,9 +117,11 @@ async def test_full_search_to_dining_section_preserves_repaired_evidence_for_any
     entries=[name+' is outside '+hotel+'. [Menu](https://venues.example/menu)' for name in ('Garden Table','Market Kitchen')]
     answer=intro+'\n\n'+'\n\n'.join(str(i+1)+'. '+entry for i,entry in enumerate(entries))
     rows=[candidate(name,name,intro) for name in ('Garden Table','Market Kitchen')]
-    web=SimpleNamespace(output_text=answer,output=[SimpleNamespace(type='message',content=[SimpleNamespace(annotations=[
+    direct=[{**{k:v for k,v in row.items() if k not in {'stars','connections','route_verified','evidence_quote','proximity_evidence'}},
+        'description':entry} for row,entry in zip(rows,entries)]
+    web=SimpleNamespace(output_text=json.dumps({'candidates':direct}),output=[SimpleNamespace(type='message',content=[SimpleNamespace(annotations=[
         SimpleNamespace(type='url_citation',url=url,title='Source') for url in ('https://hotel.example/location','https://venues.example/menu')])])])
-    client=SimpleNamespace(responses=SimpleNamespace(create=AsyncMock(side_effect=[web,SimpleNamespace(output_text=json.dumps({'candidates':rows}))])))
+    client=SimpleNamespace(responses=SimpleNamespace(create=AsyncMock(return_value=web)))
     task=Task(request_id='evidence-test',user_id=user,session_id='session',source_message_id=1,
         queries=[{'domain':'dining','criteria':{'location':'Harbor'},'research_only':True}],
         related_hotel={'request':{'placement':'nearby','source':{'message_id':1,'quote':'Dining near the hotel'}},'anchor':{'name':hotel,'destination':'Harbor'}})
@@ -130,4 +132,4 @@ async def test_full_search_to_dining_section_preserves_repaired_evidence_for_any
     assert [x['name'] for x in section['items']]==['Garden Table','Market Kitchen']
     assert section['candidate_validation']=={'policy':'hotel-venue-entry-v1','accepted':2,'rejected':[]}
     assert section['items'][0]['supporting_evidence']
-    assert client.responses.create.await_count==2
+    assert client.responses.create.await_count==1

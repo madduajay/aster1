@@ -27,6 +27,24 @@ class Security:
 
     def headers(self,user=''):return {'Authorization':'Bearer '+self.keys['service'],'X-Aster-User':user}
 
+    def action_proof(self,user,run,tool,parameters):
+        digest=hashlib.sha256(json.dumps(parameters,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        proof={'user':user,'tool':tool,'parameters_hash':digest,'action_id':hashlib.sha256((user+run+tool+digest).encode()).hexdigest(),
+            'expires_at':int(time.time())+60}
+        body=json.dumps(proof,sort_keys=True,separators=(',',':')).encode()
+        return {**proof,'signature':hmac.new(self.keys['service'].encode(),b'local-action:'+body,hashlib.sha256).hexdigest()}
+
+    def verify_action(self,proof,user,tool,parameters):
+        if not isinstance(proof,dict):return False
+        proof=dict(proof);signature=proof.pop('signature','')
+        if not isinstance(signature,str):return False
+        if (set(proof)!={'user','tool','parameters_hash','action_id','expires_at'} or proof['user']!=user or proof['tool']!=tool
+            or type(proof['expires_at']) is not int or not time.time()<=proof['expires_at']<=time.time()+65):return False
+        digest=hashlib.sha256(json.dumps(parameters,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        if digest!=proof['parameters_hash']:return False
+        body=json.dumps(proof,sort_keys=True,separators=(',',':')).encode()
+        return hmac.compare_digest(signature,hmac.new(self.keys['service'].encode(),b'local-action:'+body,hashlib.sha256).hexdigest())
+
     def authorize(self,headers,user=None):
         expected='Bearer '+self.keys['service']
         return hmac.compare_digest(headers.get('authorization',''),expected) and (user is None or headers.get('x-aster-user')==user)

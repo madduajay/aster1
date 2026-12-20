@@ -126,8 +126,8 @@ async def test_specialist_research_receives_preferences_without_changing_provide
     url='https://restaurant.example/indian';requests=[]
     async def create(**kwargs):
         requests.append(kwargs)
-        return SimpleNamespace(output_text='Semma serves Indian cuisine.',output=[SimpleNamespace(type='message',content=[SimpleNamespace(annotations=[SimpleNamespace(type='url_citation',url=url,title='Semma')])])])
-    async def extract(*args):return [{'name':'Semma','source_urls':[url],'evidence_quote':'Semma serves Indian cuisine.','stars':None,'connections':[],'route_verified':False}]
+        return SimpleNamespace(output_text=json.dumps({'candidates':[{'name':'Semma','description':'Semma serves Indian cuisine. [Source]('+url+')','source_urls':[url]}]}),output=[SimpleNamespace(type='message',content=[SimpleNamespace(annotations=[SimpleNamespace(type='url_citation',url=url,title='Semma')])])])
+    async def extract(*args,**kwargs):return [{'name':'Semma','source_urls':[url],'evidence_quote':'Semma serves Indian cuisine.','stars':None,'connections':[],'route_verified':False}]
     monkeypatch.setattr('availability.research.extract',extract)
     c={'location':'New York','date':'2027-01-01','party_size':2}
     result=await search(SimpleNamespace(responses=SimpleNamespace(create=create)),'dining',c,preference_context=preference_brief(memory_context(),'dining'))

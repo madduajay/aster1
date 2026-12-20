@@ -1,0 +1,91 @@
+{
+  "timings": {
+    "laya": {
+      "parts": {
+        "Prompt classification and repair": 5.64267,
+        "Context resolver": 0.01145,
+        "Session/memory preparation residual": 0.18299123466491715,
+        "Main routing, task brief and dispatch": 9.005597829818726,
+        "Travel brief reuse": 5.0067901611328125e-06,
+        "Travel planning": 5.5922017097473145,
+        "Travel JSON web research": 28.292163133621216,
+        "Travel pool source validation": 0.7259137630462646,
+        "Travel inventory tool": 0.0033338069915771484,
+        "Travel validation and other overhead": 0.05570054054260254,
+        "Result return, main plan updates and final response": 4.9103779792785645
+      },
+      "answer_ready": 54.42240500450134,
+      "full_trace": 55.84937810897827,
+      "post_answer_summary": 1.4269731044769287,
+      "travel_total": 34.669317960739136,
+      "local_inference": 0.95862,
+      "classification_llm": 4.68405,
+      "classification_and_context": 5.65412,
+      "classification_and_routing": 5.65412
+    },
+    "auto": {
+      "parts": {
+        "Prompt classification and repair": 3.3301399999999997,
+        "Context resolver": 0.0115,
+        "Session/memory preparation residual": 0.16862105880737338,
+        "Main routing, task brief and dispatch": 10.513566970825195,
+        "Travel brief reuse": 5.7220458984375e-06,
+        "Travel planning": 4.075225830078125,
+        "Travel JSON web research": 28.323227882385254,
+        "Travel pool source validation": 0.21181392669677734,
+        "Travel inventory tool": 0.0023679733276367188,
+        "Travel validation and other overhead": 0.0570826530456543,
+        "Result return, main plan updates and final response": 4.602909088134766
+      },
+      "answer_ready": 51.29646110534668,
+      "full_trace": 52.54049587249756,
+      "post_answer_summary": 1.244034767150879,
+      "travel_total": 32.669723987579346,
+      "local_inference": 0.44594,
+      "classification_llm": 2.8842,
+      "classification_and_context": 3.3416399999999995,
+      "classification_and_routing": 3.3416399999999995
+    },
+    "llm": {
+      "parts": {
+        "Prompt classification and repair": 6.34609,
+        "Context resolver": 1.9018599999999999,
+        "Session/memory preparation residual": 0.21884496765136707,
+        "Main routing, task brief and dispatch": 12.177836656570435,
+        "Travel brief reuse": 3.814697265625e-06,
+        "Travel planning": 4.148714542388916,
+        "Travel JSON web research": 28.86104989051819,
+        "Travel pool source validation": 1.7396230697631836,
+        "Travel inventory tool": 0.0026748180389404297,
+        "Travel validation and other overhead": 0.059387922286987305,
+        "Result return, main plan updates and final response": 6.5857062339782715
+      },
+      "answer_ready": 62.041791915893555,
+      "full_trace": 63.77094388008118,
+      "post_answer_summary": 1.729151964187622,
+      "travel_total": 34.81145405769348,
+      "local_inference": 0.0,
+      "classification_llm": 6.34609,
+      "classification_and_context": 8.24795,
+      "classification_and_routing": 8.24795
+    }
+  },
+  "savings": {
+    "laya": {
+      "overall_difference_vs_llm": 7.619386911392212,
+      "classification_context_difference_vs_llm": 2.5938299999999996,
+      "classification_difference_vs_llm": 0.7034200000000004,
+      "classification_and_routing_difference_vs_llm": 2.5938299999999996,
+      "context_router_calls_avoided": 1,
+      "research_router_calls_avoided": 0
+    },
+    "auto": {
+      "overall_difference_vs_llm": 10.745330810546875,
+      "classification_context_difference_vs_llm": 4.9063099999999995,
+      "classification_difference_vs_llm": 3.0159500000000006,
+      "classification_and_routing_difference_vs_llm": 4.9063099999999995,
+      "context_router_calls_avoided": 1,
+      "research_router_calls_avoided": 0
+    }
+  }
+}

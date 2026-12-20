@@ -104,14 +104,16 @@ async def test_main_answers_date_challenge_without_model_or_availability(databas
     import personal_agent.service as module
     monkeypatch.setattr(module,'clock_context',lambda:{'date':'2026-12-07'})
     uid=users[0]['id'];sid,_=source(database,uid,REQUEST)
-    engine=SimpleNamespace(model=None,browsers=SimpleNamespace(),graph=AsyncMock(side_effect=AssertionError('Must not plan a trip')))
-    service=Service(database,engine)
+    from dining_test_helpers import agent_service
+    from langchain_core.messages import AIMessage
+    service=agent_service(database,[AIMessage(content='Must not call the model')]);engine=service.engine
     run=(await service.submit(uid,sid,'but dec 3rd is a date in the past ?'))['run_id']
     await wait_service(service,run)
     assert database.one('SELECT status FROM runs WHERE id=?',(run,))['status']=='completed'
     reply=database.one("SELECT content FROM messages WHERE session_id=? AND role='assistant' ORDER BY id DESC LIMIT 1",(sid,))['content']
     assert 'past' in reply and 'Which year' in reply
-    engine.graph.assert_not_called()
+    assert not engine.model.seen
+    await service.close();await engine.client.close()
     assert not database.one("SELECT id FROM events WHERE run_id=? AND kind IN ('travel_lookup','availability_pending','research_required')",(run,))
 
 
@@ -147,12 +149,15 @@ async def test_merged_date_challenge_does_not_repeat_clarification(database,user
     database.event('merged-date','request_message',{'message_id':root['id']})
     _,followup=source(database,uid,'But that date is in the past?',sid)
     database.execute('INSERT INTO run_followups(run_id,message_id) VALUES(?,?)',('merged-date',followup['id']))
-    engine=SimpleNamespace(model=None,browsers=SimpleNamespace(),graph=AsyncMock(side_effect=AssertionError('No search')))
-    service=Service(database,engine)
+    from dining_test_helpers import agent_service
+    from langchain_core.messages import AIMessage
+    service=agent_service(database,[AIMessage(content='Must not call the model')]);engine=service.engine
     await service.execute(uid,sid,'merged-date')
     assert not service.tasks
     assert len(database.rows("SELECT id FROM messages WHERE session_id=? AND role='assistant'",(sid,)))==1
     assert database.one('SELECT applied_at FROM run_followups WHERE run_id=?',('merged-date',))['applied_at']
+    assert not engine.model.seen
+    await service.close();await engine.client.close()
 
 
 def test_explicit_future_year_is_not_called_a_past_date(database,users):
@@ -180,18 +185,19 @@ async def test_year_reply_resumes_original_request_in_agent_context(database,use
     _,amended=source(database,uid,'December 4th',sid)
     ask(database,uid,sid,review_request(database,uid,sid,amended,TODAY))
     seen=[]
-    class Graph:
-        async def astream(self,*args,**kwargs):
-            yield ('messages',(AIMessageChunk(content='I will use the explicitly confirmed 2028 dates.'),{'langgraph_node':'model'}))
-    def graph(user,run,context,*args):seen.append(context);return Graph()
     from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
     from personal_agent.agent import Engine
     from test_agent import ScriptedBrowser,ScriptedModel
     from langchain_core.messages import AIMessage
     async with AsyncSqliteSaver.from_conn_string(str(tmp_path/'date-confirmation.sqlite')) as saver:
         engine=Engine(database,ScriptedBrowser(),saver,'sk-test',model=ScriptedModel(responses=[AIMessage(content='Ready')]))
+        original_graph=engine.graph
+        def graph(user,run,context,*args):seen.append(context);return original_graph(user,run,context,*args)
         engine.graph=graph
         service=Service(database,engine)
+        from personal_agent.memory import Memory
+        from conftest import SummaryModel
+        service.memory=Memory(database,SummaryModel())
         run=(await service.submit(uid,sid,'2028'))['run_id']
         await wait_service(service,run)
         assert database.one('SELECT status FROM runs WHERE id=?',(run,))['status']=='completed'
@@ -371,3 +377,21 @@ def test_missing_return_reply_preserves_confirmed_year(database,users):
     _,reply=source(database,uid,'Dec 17th',sid)
     resolved=review_request(database,uid,sid,reply,TODAY)
     assert resolved['status']=='resolved' and resolved['span']['end']=='2027-12-17'
+
+
+async def test_native_clarification_retains_year_confirmation_protocol(database,users,monkeypatch):
+    from dining_test_helpers import agent_service,submit_agent
+    from langchain_core.messages import AIMessage
+    import personal_agent.service as module
+    monkeypatch.setattr(module,'clock_context',lambda:{'date':'2026-12-07'})
+    uid=users[0]['id'];sid,_=source(database,uid,REQUEST)
+    service=agent_service(database,[AIMessage(content='The confirmed range is retained.')])
+    try:
+        first=await submit_agent(service,uid,sid,'But that date is in the past?')
+        assert 'Which year' in first['reply'] and not service.engine.model.seen
+        marker=database.one("SELECT payload FROM events WHERE run_id=? AND kind='travel_date_clarification'",(first['run_id'],))
+        assert marker
+        _,reply=source(database,uid,'2028',sid)
+        resolved=review_request(database,uid,sid,reply,TODAY)
+        assert resolved['status']=='resolved' and resolved['span']['start']=='2028-12-03'
+    finally:await service.close();await service.engine.client.close()

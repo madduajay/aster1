@@ -1,0 +1,932 @@
+{
+  "prompt": "show me some restaurants in phoenix az",
+  "method": "One sequential run per mode in a fresh user01 chat, same C1/V46 Redis memory cache hit and local demonstration catalog. Answer latency is run creation to saved assistant answer, excluding browser/network rendering and background session-summary, evaluation and dreaming work. LLM counts are logical foreground calls, excluding embeddings and transport retries.",
+  "results": [
+    {
+      "mode": "auto",
+      "prompt_id": 10265,
+      "run_id": "20b0ad9fbbb9d63eb7f502ab9ae8a092",
+      "session_id": "e70d8fb90a143f3b2bd96833a4131f18",
+      "response_seconds": 0.684017,
+      "submit_to_answer_seconds": 0.711401,
+      "analysis_seconds": 0.24549,
+      "action_inference_seconds": 0.14782,
+      "shared_parser_seconds": 0.09638,
+      "action_score": 0.9999583959579468,
+      "prediction": {
+        "topics": [
+          "Dining"
+        ],
+        "intents": [
+          "recommend"
+        ],
+        "complexity": "low",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "topics": 0.9999583959579468,
+          "intents": 0.9999583959579468,
+          "complexity": 0.9999583959579468,
+          "memory_required": 0.9999583959579468,
+          "memory_scopes": 0.9999583959579468,
+          "subagents": 0.9999583959579468,
+          "dialogue_act": 0.9999583959579468
+        },
+        "entities": [
+          {
+            "type": "city",
+            "text": "phoenix az",
+            "source_message": 10265,
+            "start": 28,
+            "end": 38,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "entity_sources": [
+        {
+          "type": "city",
+          "source_message": 10265,
+          "start": 28,
+          "end": 38,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        }
+      ],
+      "classification_fields": [],
+      "fallback_fields": [],
+      "foreground_llm_calls": 0,
+      "llm_calls_by_stage": {
+        "action_classification": 0,
+        "context_resolution": 0,
+        "main_reasoning": 0,
+        "delegation_brief": 0,
+        "specialist_reasoning": 0,
+        "final_response_generation": 0
+      },
+      "route": "System 1 inside DeepAgent",
+      "mcp_calls": 1,
+      "mcp_seconds": 0.062589,
+      "tool": "dining_search_venues",
+      "parameters": {
+        "location": "Phoenix",
+        "party_size": 2,
+        "preferences": [
+          {
+            "text": "User prefers casual places with exceptional food for dining.",
+            "memory_key": "preference.dining.price_style"
+          },
+          {
+            "text": "User prefers dining in West Village and SoHo, New York, with quiet romantic dining rooms.",
+            "memory_key": "preference.dining.atmosphere"
+          },
+          {
+            "text": "User likes Indian cuisine.",
+            "memory_key": "preference.dining.cuisine.indian"
+          },
+          {
+            "text": "User likes Thai cuisine.",
+            "memory_key": "preference.dining.cuisine.thai"
+          },
+          {
+            "text": "User prefers dining around 7 pm, a table for two and clear restaurant cancellation terms.",
+            "memory_key": "preference.dining.reservations"
+          },
+          {
+            "text": "User likes Italian cuisine.",
+            "memory_key": "preference.dining.cuisine.italian"
+          },
+          {
+            "text": "User prefers Indian and Thai cuisines, vegetarian-friendly menus and medium spice.",
+            "memory_key": "preference.dining.cuisine"
+          },
+          {
+            "text": "User prefers a reservation with minimal waiting for dining.",
+            "memory_key": "preference.dining.booking_style"
+          }
+        ]
+      },
+      "returned_records": [
+        {
+          "name": "Cedar Keralan Kitchen 102",
+          "cuisine": "Keralan",
+          "onsite_hotel": null,
+          "vibes": [
+            "waterfront",
+            "casual"
+          ],
+          "dietary_requirements": [
+            "vegan",
+            "vegetarian"
+          ],
+          "price_level": 2,
+          "average_price": 85,
+          "currency": "USD",
+          "rating": 4.3,
+          "meals": [
+            "lunch",
+            "dinner"
+          ],
+          "seating": [
+            "indoor"
+          ],
+          "description": "Local demonstration record: Keralan dining with a waterfront setting in Uptown. Menu, ratings and availability are generated examples.",
+          "id": "5e0f010ddcee3427ad05ea7d",
+          "city": "Phoenix",
+          "country": "United States",
+          "neighborhood": "Uptown",
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "catalog_version": "local-catalog-v1",
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/5e0f010ddcee3427ad05ea7d"
+          ]
+        },
+        {
+          "name": "Glai Baan",
+          "cuisine": "South Indian",
+          "onsite_hotel": null,
+          "vibes": [
+            "quiet",
+            "rooftop"
+          ],
+          "dietary_requirements": [
+            "vegan",
+            "vegetarian"
+          ],
+          "price_level": 2,
+          "average_price": 37,
+          "currency": "USD",
+          "rating": 3.9,
+          "meals": [
+            "lunch",
+            "dinner"
+          ],
+          "seating": [
+            "indoor"
+          ],
+          "description": "Local demonstration record: South Indian dining with a quiet setting in Old Town. Menu, ratings and availability are generated examples.",
+          "id": "9beb03f586dddddcbd8ddda1",
+          "city": "Phoenix",
+          "country": "United States",
+          "neighborhood": "Old Town",
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "catalog_version": "local-catalog-v1",
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/9beb03f586dddddcbd8ddda1"
+          ]
+        },
+        {
+          "name": "The Gladly",
+          "cuisine": "Keralan",
+          "onsite_hotel": null,
+          "vibes": [
+            "waterfront",
+            "casual"
+          ],
+          "dietary_requirements": [
+            "vegetarian"
+          ],
+          "price_level": 2,
+          "average_price": 85,
+          "currency": "USD",
+          "rating": 4.3,
+          "meals": [
+            "lunch",
+            "dinner"
+          ],
+          "seating": [
+            "indoor"
+          ],
+          "description": "Local demonstration record: Keralan dining with a waterfront setting in Uptown. Menu, ratings and availability are generated examples.",
+          "id": "ba5cf389993f49127f1e7271",
+          "city": "Phoenix",
+          "country": "United States",
+          "neighborhood": "Uptown",
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "catalog_version": "local-catalog-v1",
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/ba5cf389993f49127f1e7271"
+          ]
+        },
+        {
+          "name": "INDIBAR",
+          "cuisine": "Indian",
+          "onsite_hotel": "Marriott Phoenix Downtown 1",
+          "vibes": [
+            "romantic",
+            "family friendly"
+          ],
+          "dietary_requirements": [
+            "vegetarian"
+          ],
+          "price_level": 1,
+          "average_price": 25,
+          "currency": "USD",
+          "rating": 3.8,
+          "meals": [
+            "breakfast",
+            "lunch",
+            "dinner"
+          ],
+          "seating": [
+            "indoor",
+            "outdoor"
+          ],
+          "description": "Local demonstration record: Indian dining with a romantic setting in Downtown. Menu, ratings and availability are generated examples.",
+          "id": "c4098cf956859f5a0e94f06d",
+          "city": "Phoenix",
+          "country": "United States",
+          "neighborhood": "Downtown",
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "catalog_version": "local-catalog-v1",
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/c4098cf956859f5a0e94f06d"
+          ]
+        },
+        {
+          "name": "Juniper South Indian Table 66",
+          "cuisine": "South Indian",
+          "onsite_hotel": null,
+          "vibes": [
+            "quiet",
+            "rooftop"
+          ],
+          "dietary_requirements": [
+            "vegetarian"
+          ],
+          "price_level": 2,
+          "average_price": 85,
+          "currency": "USD",
+          "rating": 4.3,
+          "meals": [
+            "lunch",
+            "dinner"
+          ],
+          "seating": [
+            "indoor"
+          ],
+          "description": "Local demonstration record: South Indian dining with a quiet setting in Old Town. Menu, ratings and availability are generated examples.",
+          "id": "c51ef40f51a989d4d7d359bb",
+          "city": "Phoenix",
+          "country": "United States",
+          "neighborhood": "Old Town",
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "catalog_version": "local-catalog-v1",
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/c51ef40f51a989d4d7d359bb"
+          ]
+        }
+      ],
+      "cache_hit": true,
+      "cache_version": 46,
+      "memory_contexts": [
+        {
+          "context_label": "C1",
+          "version": 46,
+          "cache_hit": true
+        }
+      ],
+      "context_resolution_seconds": 0.0124,
+      "response_matches_actual_tool_records": true,
+      "saved_response_seconds": 0.290424,
+      "saved_analysis_seconds": 0.41083,
+      "saved_action_inference_seconds": 0.50796
+    },
+    {
+      "mode": "laya",
+      "prompt_id": 10267,
+      "run_id": "1eebfa9a18189d355331262cdf5f18a4",
+      "session_id": "776d6074a160e5c18beca42833b0791b",
+      "response_seconds": 0.722945,
+      "submit_to_answer_seconds": 0.749824,
+      "analysis_seconds": 0.34208,
+      "action_inference_seconds": 0.34152,
+      "shared_parser_seconds": 0.00039,
+      "action_score": 0.9689,
+      "prediction": {
+        "topics": [
+          "Dining"
+        ],
+        "intents": [
+          "recommend"
+        ],
+        "complexity": "low",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "topics": 0.9689,
+          "intents": 0.9689,
+          "complexity": 0.9689,
+          "memory_required": 0.9689,
+          "memory_scopes": 0.9689,
+          "subagents": 0.9689,
+          "dialogue_act": 0.9689
+        },
+        "entities": [
+          {
+            "type": "city",
+            "text": "phoenix az",
+            "source_message": 10267,
+            "start": 28,
+            "end": 38,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "entity_sources": [
+        {
+          "type": "city",
+          "source_message": 10267,
+          "start": 28,
+          "end": 38,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        }
+      ],
+      "classification_fields": [],
+      "fallback_fields": [],
+      "foreground_llm_calls": 0,
+      "llm_calls_by_stage": {
+        "action_classification": 0,
+        "context_resolution": 0,
+        "main_reasoning": 0,
+        "delegation_brief": 0,
+        "specialist_reasoning": 0,
+        "final_response_generation": 0
+      },
+      "route": "System 1 inside DeepAgent",
+      "mcp_calls": 1,
+      "mcp_seconds": 0.065652,
+      "tool": "dining_search_venues",
+      "parameters": {
+        "location": "Phoenix",
+        "party_size": 2,
+        "preferences": [
+          {
+            "text": "User prefers casual places with exceptional food for dining.",
+            "memory_key": "preference.dining.price_style"
+          },
+          {
+            "text": "User prefers dining in West Village and SoHo, New York, with quiet romantic dining rooms.",
+            "memory_key": "preference.dining.atmosphere"
+          },
+          {
+            "text": "User likes Indian cuisine.",
+            "memory_key": "preference.dining.cuisine.indian"
+          },
+          {
+            "text": "User likes Thai cuisine.",
+            "memory_key": "preference.dining.cuisine.thai"
+          },
+          {
+            "text": "User prefers dining around 7 pm, a table for two and clear restaurant cancellation terms.",
+            "memory_key": "preference.dining.reservations"
+          },
+          {
+            "text": "User likes Italian cuisine.",
+            "memory_key": "preference.dining.cuisine.italian"
+          },
+          {
+            "text": "User prefers Indian and Thai cuisines, vegetarian-friendly menus and medium spice.",
+            "memory_key": "preference.dining.cuisine"
+          },
+          {
+            "text": "User prefers a reservation with minimal waiting for dining.",
+            "memory_key": "preference.dining.booking_style"
+          }
+        ]
+      },
+      "returned_records": [
+        {
+          "name": "Cedar Keralan Kitchen 102",
+          "cuisine": "Keralan",
+          "onsite_hotel": null,
+          "vibes": [
+            "waterfront",
+            "casual"
+          ],
+          "dietary_requirements": [
+            "vegan",
+            "vegetarian"
+          ],
+          "price_level": 2,
+          "average_price": 85,
+          "currency": "USD",
+          "rating": 4.3,
+          "meals": [
+            "lunch",
+            "dinner"
+          ],
+          "seating": [
+            "indoor"
+          ],
+          "description": "Local demonstration record: Keralan dining with a waterfront setting in Uptown. Menu, ratings and availability are generated examples.",
+          "id": "5e0f010ddcee3427ad05ea7d",
+          "city": "Phoenix",
+          "country": "United States",
+          "neighborhood": "Uptown",
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "catalog_version": "local-catalog-v1",
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/5e0f010ddcee3427ad05ea7d"
+          ]
+        },
+        {
+          "name": "Glai Baan",
+          "cuisine": "South Indian",
+          "onsite_hotel": null,
+          "vibes": [
+            "quiet",
+            "rooftop"
+          ],
+          "dietary_requirements": [
+            "vegan",
+            "vegetarian"
+          ],
+          "price_level": 2,
+          "average_price": 37,
+          "currency": "USD",
+          "rating": 3.9,
+          "meals": [
+            "lunch",
+            "dinner"
+          ],
+          "seating": [
+            "indoor"
+          ],
+          "description": "Local demonstration record: South Indian dining with a quiet setting in Old Town. Menu, ratings and availability are generated examples.",
+          "id": "9beb03f586dddddcbd8ddda1",
+          "city": "Phoenix",
+          "country": "United States",
+          "neighborhood": "Old Town",
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "catalog_version": "local-catalog-v1",
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/9beb03f586dddddcbd8ddda1"
+          ]
+        },
+        {
+          "name": "The Gladly",
+          "cuisine": "Keralan",
+          "onsite_hotel": null,
+          "vibes": [
+            "waterfront",
+            "casual"
+          ],
+          "dietary_requirements": [
+            "vegetarian"
+          ],
+          "price_level": 2,
+          "average_price": 85,
+          "currency": "USD",
+          "rating": 4.3,
+          "meals": [
+            "lunch",
+            "dinner"
+          ],
+          "seating": [
+            "indoor"
+          ],
+          "description": "Local demonstration record: Keralan dining with a waterfront setting in Uptown. Menu, ratings and availability are generated examples.",
+          "id": "ba5cf389993f49127f1e7271",
+          "city": "Phoenix",
+          "country": "United States",
+          "neighborhood": "Uptown",
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "catalog_version": "local-catalog-v1",
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/ba5cf389993f49127f1e7271"
+          ]
+        },
+        {
+          "name": "INDIBAR",
+          "cuisine": "Indian",
+          "onsite_hotel": "Marriott Phoenix Downtown 1",
+          "vibes": [
+            "romantic",
+            "family friendly"
+          ],
+          "dietary_requirements": [
+            "vegetarian"
+          ],
+          "price_level": 1,
+          "average_price": 25,
+          "currency": "USD",
+          "rating": 3.8,
+          "meals": [
+            "breakfast",
+            "lunch",
+            "dinner"
+          ],
+          "seating": [
+            "indoor",
+            "outdoor"
+          ],
+          "description": "Local demonstration record: Indian dining with a romantic setting in Downtown. Menu, ratings and availability are generated examples.",
+          "id": "c4098cf956859f5a0e94f06d",
+          "city": "Phoenix",
+          "country": "United States",
+          "neighborhood": "Downtown",
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "catalog_version": "local-catalog-v1",
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/c4098cf956859f5a0e94f06d"
+          ]
+        },
+        {
+          "name": "Juniper South Indian Table 66",
+          "cuisine": "South Indian",
+          "onsite_hotel": null,
+          "vibes": [
+            "quiet",
+            "rooftop"
+          ],
+          "dietary_requirements": [
+            "vegetarian"
+          ],
+          "price_level": 2,
+          "average_price": 85,
+          "currency": "USD",
+          "rating": 4.3,
+          "meals": [
+            "lunch",
+            "dinner"
+          ],
+          "seating": [
+            "indoor"
+          ],
+          "description": "Local demonstration record: South Indian dining with a quiet setting in Old Town. Menu, ratings and availability are generated examples.",
+          "id": "c51ef40f51a989d4d7d359bb",
+          "city": "Phoenix",
+          "country": "United States",
+          "neighborhood": "Old Town",
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "catalog_version": "local-catalog-v1",
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/c51ef40f51a989d4d7d359bb"
+          ]
+        }
+      ],
+      "cache_hit": true,
+      "cache_version": 46,
+      "memory_contexts": [
+        {
+          "context_label": "C1",
+          "version": 46,
+          "cache_hit": true
+        }
+      ],
+      "context_resolution_seconds": 0.012,
+      "response_matches_actual_tool_records": true,
+      "saved_response_seconds": 0.251496,
+      "saved_analysis_seconds": 0.31424,
+      "saved_action_inference_seconds": 0.31426
+    },
+    {
+      "mode": "llm",
+      "prompt_id": 10269,
+      "run_id": "20bc55146403e7ce1b02f28e5067cc27",
+      "session_id": "d2f4fcea188597a1bbc06d90f49b881c",
+      "response_seconds": 0.974441,
+      "submit_to_answer_seconds": 0.997431,
+      "analysis_seconds": 0.65632,
+      "action_inference_seconds": 0.6557799999999999,
+      "shared_parser_seconds": 0.00039,
+      "action_score": null,
+      "prediction": {
+        "topics": [
+          "Dining"
+        ],
+        "intents": [
+          "recommend"
+        ],
+        "complexity": "low",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "topics": 0.99,
+          "intents": 0.99,
+          "complexity": 0.99,
+          "memory_required": 0.99,
+          "memory_scopes": 0.99,
+          "subagents": 0.99,
+          "dialogue_act": 0.99
+        },
+        "entities": [
+          {
+            "type": "city",
+            "text": "phoenix az",
+            "source_message": 10269,
+            "start": 28,
+            "end": 38,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "entity_sources": [
+        {
+          "type": "city",
+          "source_message": 10269,
+          "start": 28,
+          "end": 38,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        }
+      ],
+      "classification_fields": [
+        "action"
+      ],
+      "fallback_fields": [],
+      "foreground_llm_calls": 1,
+      "llm_calls_by_stage": {
+        "action_classification": 1,
+        "context_resolution": 0,
+        "main_reasoning": 0,
+        "delegation_brief": 0,
+        "specialist_reasoning": 0,
+        "final_response_generation": 0
+      },
+      "route": "System 1 inside DeepAgent",
+      "mcp_calls": 1,
+      "mcp_seconds": 0.05438,
+      "tool": "dining_search_venues",
+      "parameters": {
+        "location": "Phoenix",
+        "party_size": 2,
+        "preferences": [
+          {
+            "text": "User prefers casual places with exceptional food for dining.",
+            "memory_key": "preference.dining.price_style"
+          },
+          {
+            "text": "User prefers dining in West Village and SoHo, New York, with quiet romantic dining rooms.",
+            "memory_key": "preference.dining.atmosphere"
+          },
+          {
+            "text": "User likes Indian cuisine.",
+            "memory_key": "preference.dining.cuisine.indian"
+          },
+          {
+            "text": "User likes Thai cuisine.",
+            "memory_key": "preference.dining.cuisine.thai"
+          },
+          {
+            "text": "User prefers dining around 7 pm, a table for two and clear restaurant cancellation terms.",
+            "memory_key": "preference.dining.reservations"
+          },
+          {
+            "text": "User likes Italian cuisine.",
+            "memory_key": "preference.dining.cuisine.italian"
+          },
+          {
+            "text": "User prefers Indian and Thai cuisines, vegetarian-friendly menus and medium spice.",
+            "memory_key": "preference.dining.cuisine"
+          },
+          {
+            "text": "User prefers a reservation with minimal waiting for dining.",
+            "memory_key": "preference.dining.booking_style"
+          }
+        ]
+      },
+      "returned_records": [
+        {
+          "name": "Cedar Keralan Kitchen 102",
+          "cuisine": "Keralan",
+          "onsite_hotel": null,
+          "vibes": [
+            "waterfront",
+            "casual"
+          ],
+          "dietary_requirements": [
+            "vegan",
+            "vegetarian"
+          ],
+          "price_level": 2,
+          "average_price": 85,
+          "currency": "USD",
+          "rating": 4.3,
+          "meals": [
+            "lunch",
+            "dinner"
+          ],
+          "seating": [
+            "indoor"
+          ],
+          "description": "Local demonstration record: Keralan dining with a waterfront setting in Uptown. Menu, ratings and availability are generated examples.",
+          "id": "5e0f010ddcee3427ad05ea7d",
+          "city": "Phoenix",
+          "country": "United States",
+          "neighborhood": "Uptown",
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "catalog_version": "local-catalog-v1",
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/5e0f010ddcee3427ad05ea7d"
+          ]
+        },
+        {
+          "name": "Glai Baan",
+          "cuisine": "South Indian",
+          "onsite_hotel": null,
+          "vibes": [
+            "quiet",
+            "rooftop"
+          ],
+          "dietary_requirements": [
+            "vegan",
+            "vegetarian"
+          ],
+          "price_level": 2,
+          "average_price": 37,
+          "currency": "USD",
+          "rating": 3.9,
+          "meals": [
+            "lunch",
+            "dinner"
+          ],
+          "seating": [
+            "indoor"
+          ],
+          "description": "Local demonstration record: South Indian dining with a quiet setting in Old Town. Menu, ratings and availability are generated examples.",
+          "id": "9beb03f586dddddcbd8ddda1",
+          "city": "Phoenix",
+          "country": "United States",
+          "neighborhood": "Old Town",
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "catalog_version": "local-catalog-v1",
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/9beb03f586dddddcbd8ddda1"
+          ]
+        },
+        {
+          "name": "The Gladly",
+          "cuisine": "Keralan",
+          "onsite_hotel": null,
+          "vibes": [
+            "waterfront",
+            "casual"
+          ],
+          "dietary_requirements": [
+            "vegetarian"
+          ],
+          "price_level": 2,
+          "average_price": 85,
+          "currency": "USD",
+          "rating": 4.3,
+          "meals": [
+            "lunch",
+            "dinner"
+          ],
+          "seating": [
+            "indoor"
+          ],
+          "description": "Local demonstration record: Keralan dining with a waterfront setting in Uptown. Menu, ratings and availability are generated examples.",
+          "id": "ba5cf389993f49127f1e7271",
+          "city": "Phoenix",
+          "country": "United States",
+          "neighborhood": "Uptown",
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "catalog_version": "local-catalog-v1",
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/ba5cf389993f49127f1e7271"
+          ]
+        },
+        {
+          "name": "INDIBAR",
+          "cuisine": "Indian",
+          "onsite_hotel": "Marriott Phoenix Downtown 1",
+          "vibes": [
+            "romantic",
+            "family friendly"
+          ],
+          "dietary_requirements": [
+            "vegetarian"
+          ],
+          "price_level": 1,
+          "average_price": 25,
+          "currency": "USD",
+          "rating": 3.8,
+          "meals": [
+            "breakfast",
+            "lunch",
+            "dinner"
+          ],
+          "seating": [
+            "indoor",
+            "outdoor"
+          ],
+          "description": "Local demonstration record: Indian dining with a romantic setting in Downtown. Menu, ratings and availability are generated examples.",
+          "id": "c4098cf956859f5a0e94f06d",
+          "city": "Phoenix",
+          "country": "United States",
+          "neighborhood": "Downtown",
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "catalog_version": "local-catalog-v1",
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/c4098cf956859f5a0e94f06d"
+          ]
+        },
+        {
+          "name": "Juniper South Indian Table 66",
+          "cuisine": "South Indian",
+          "onsite_hotel": null,
+          "vibes": [
+            "quiet",
+            "rooftop"
+          ],
+          "dietary_requirements": [
+            "vegetarian"
+          ],
+          "price_level": 2,
+          "average_price": 85,
+          "currency": "USD",
+          "rating": 4.3,
+          "meals": [
+            "lunch",
+            "dinner"
+          ],
+          "seating": [
+            "indoor"
+          ],
+          "description": "Local demonstration record: South Indian dining with a quiet setting in Old Town. Menu, ratings and availability are generated examples.",
+          "id": "c51ef40f51a989d4d7d359bb",
+          "city": "Phoenix",
+          "country": "United States",
+          "neighborhood": "Old Town",
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "catalog_version": "local-catalog-v1",
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/c51ef40f51a989d4d7d359bb"
+          ]
+        }
+      ],
+      "cache_hit": true,
+      "cache_version": 46,
+      "memory_contexts": [
+        {
+          "context_label": "C1",
+          "version": 46,
+          "cache_hit": true
+        }
+      ],
+      "context_resolution_seconds": 0.013900000000000001,
+      "response_matches_actual_tool_records": true,
+      "saved_response_seconds": 0.0,
+      "saved_analysis_seconds": 0.0,
+      "saved_action_inference_seconds": 0.0
+    }
+  ]
+}

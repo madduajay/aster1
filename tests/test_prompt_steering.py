@@ -26,9 +26,9 @@ async def test_additions_join_inflight_graph_and_preserve_completed_tool_once(da
         queries.append(kwargs['input'])
         if len(queries)==1:entered.set();await release.wait()
         source=SimpleNamespace(type='url_citation',url='https://example.com/options',title='Options')
-        return SimpleNamespace(output_text='Verified options for the requested trip and dining.',output=[SimpleNamespace(type='message',content=[SimpleNamespace(annotations=[source])])])
-    model=ScriptedModel(responses=[search('first','Original trip research'),search('combined','Trip and restaurants and photos'),
-        AIMessage(content='The trip includes restaurants and sourced photos. [Options](https://example.com/options)')])
+        return SimpleNamespace(output_text='Verified options for the requested laptop comparison and connectivity.',output=[SimpleNamespace(type='message',content=[SimpleNamespace(annotations=[source])])])
+    model=ScriptedModel(responses=[search('first','Original laptop research'),search('combined','Laptops and connectivity and photos'),
+        AIMessage(content='The laptop comparison includes connectivity and sourced photos. [Options](https://example.com/options)')])
     router_call=AsyncMock(return_value=ResearchDecision(requires_research=True))
     router=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(ainvoke=router_call))
     async with AsyncSqliteSaver.from_conn_string(str(tmp_path/'steering.sqlite')) as saver:
@@ -36,23 +36,26 @@ async def test_additions_join_inflight_graph_and_preserve_completed_tool_once(da
                       client=SimpleNamespace(responses=SimpleNamespace(create=fetch)))
         service=Service(database,engine);service.memory=Memory(database,SummaryModel())
         try:
-            run=(await service.submit(uid,sid,'Find a trip.'))['run_id']
+            run=(await service.submit(uid,sid,'Compare laptops.'))['run_id']
             await asyncio.wait_for(entered.wait(),5)
-            second=await service.submit(uid,sid,'Also include restaurants.')
+            second=await service.submit(uid,sid,'Also include connectivity.')
             third=await service.submit(uid,sid,'And include photos.')
             assert second['run_id']==third['run_id']==run
             assert service.active(uid)['status']=='running' and pending(database,run)
             release.set();await wait_service(service,run)
-            assert queries==['Original trip research','Trip and restaurants and photos']
+            assert queries==['Original laptop research','Laptops and connectivity and photos']
             assert database.one('SELECT status,error FROM runs WHERE id=?',(run,))=={'status':'completed','error':None}
             assert not pending(database,run)
             assert len(database.rows('SELECT * FROM runs WHERE session_id=?',(sid,)))==1
-            assert [m['content'] for m in request_messages(database,uid,run)]==['Find a trip.','Also include restaurants.','And include photos.']
-            assert len(router_call.await_args_list)==2
+            assert [m['content'] for m in request_messages(database,uid,run)]==['Compare laptops.','Also include connectivity.','And include photos.']
+            # Prompt classification shares this fixture's structured model;
+            # only the tagged calls are the two research-routing decisions.
+            assert sum('research_router' in call.kwargs.get('config',{}).get('tags',[])
+                       for call in router_call.await_args_list)==2
             context=json.loads(router_call.await_args_list[-1].args[0][-1].content)
             assert len(context['active_request_messages'])==3
             assert context['completed_work'] and 'Verified options' in str(context['completed_work'])
-            assert 'Find a trip.' in str(model.seen[-1]) and 'include photos' in str(model.seen[-1])
+            assert 'Compare laptops.' in str(model.seen[-1]) and 'include photos' in str(model.seen[-1])
             assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='done' AND payload LIKE '%cancelled%'",(run,))
         finally:release.set();await service.close()
 

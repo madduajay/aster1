@@ -54,7 +54,9 @@ def step(name,kind,arguments=None):
 
 
 async def response(client,name,kind,**kwargs):
-    with step(name,kind,{k:kwargs[k] for k in ('model','input','instructions','tools') if k in kwargs}) as observed:
+    with step(name,kind,{k:kwargs[k] for k in ('model','input','instructions','tools','text') if k in kwargs}) as observed:
         result=await client.responses.create(**kwargs)
-        observed['result']={'text':result.output_text}
+        details=getattr(result,'incomplete_details',None)
+        observed['result']={'text':result.output_text,'response_status':getattr(result,'status',None),
+            'incomplete_reason':getattr(details,'reason',None)}
         return result

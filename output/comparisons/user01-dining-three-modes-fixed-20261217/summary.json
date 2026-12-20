@@ -1,0 +1,929 @@
+{
+  "prompt": "Show me 3 vegetarian-friendly Indian restaurants in Phoenix for dinner.",
+  "method": "One sequential run per mode in a fresh user01 conversation. Same V46/C1 long-term memory cache hit and identical local demonstration catalog records. Answer latency is run creation to saved response; browser network/render time is excluded. Foreground logical LLM invocation counts exclude embeddings, background session summaries, evaluations, dreaming and SDK transport retries.",
+  "results": [
+    {
+      "mode": "auto",
+      "prompt_id": 10257,
+      "session_id": "6d231d62c3c560ebcb6aac62e9507b1e",
+      "run_id": "19f823fe180d61239662df6c3f833cdd",
+      "answer_seconds": 0.823892,
+      "submit_to_answer_seconds": 0.852272,
+      "analysis_seconds": 0.16835,
+      "action_inference_seconds": 0.07209,
+      "shared_parser_seconds": 0.09445,
+      "action": "dining_search_venues",
+      "action_score": 0.9999823570251465,
+      "score_type": "model_score_uncalibrated",
+      "prediction": {
+        "topics": [
+          "Dining"
+        ],
+        "intents": [
+          "recommend"
+        ],
+        "complexity": "low",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "topics": 0.9999823570251465,
+          "intents": 0.9999823570251465,
+          "complexity": 0.9999823570251465,
+          "memory_required": 0.9999823570251465,
+          "memory_scopes": 0.9999823570251465,
+          "subagents": 0.9999823570251465,
+          "dialogue_act": 0.9999823570251465
+        },
+        "entities": [
+          {
+            "type": "quantity",
+            "text": "3",
+            "source_message": 10257,
+            "start": 8,
+            "end": 9,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "dietary_requirement",
+            "text": "vegetarian-friendly",
+            "source_message": 10257,
+            "start": 10,
+            "end": 29,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "cuisine",
+            "text": "Indian",
+            "source_message": 10257,
+            "start": 30,
+            "end": 36,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "city",
+            "text": "Phoenix",
+            "source_message": 10257,
+            "start": 52,
+            "end": 59,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "meal",
+            "text": "dinner",
+            "source_message": 10257,
+            "start": 64,
+            "end": 70,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "entity_sources": [
+        {
+          "type": "quantity",
+          "source_message": 10257,
+          "start": 8,
+          "end": 9,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        },
+        {
+          "type": "dietary_requirement",
+          "source_message": 10257,
+          "start": 10,
+          "end": 29,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        },
+        {
+          "type": "cuisine",
+          "source_message": 10257,
+          "start": 30,
+          "end": 36,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        },
+        {
+          "type": "city",
+          "source_message": 10257,
+          "start": 52,
+          "end": 59,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        },
+        {
+          "type": "meal",
+          "source_message": 10257,
+          "start": 64,
+          "end": 70,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        }
+      ],
+      "field_sources": {
+        "topics": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.9999823570251465
+        },
+        "intents": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.9999823570251465
+        },
+        "complexity": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.9999823570251465
+        },
+        "memory_required": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.9999823570251465
+        },
+        "memory_scopes": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.9999823570251465
+        },
+        "subagents": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.9999823570251465
+        },
+        "dialogue_act": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.9999823570251465
+        }
+      },
+      "fallback_fields": [],
+      "llm_fields": [],
+      "foreground_llm_calls": 0,
+      "llm_calls_by_stage": {
+        "action_classification": 0,
+        "context_resolution": 0,
+        "research_routing": 0,
+        "main_reasoning": 0,
+        "delegation_brief": 0,
+        "specialist_reasoning": 0,
+        "final_response_generation": 0
+      },
+      "route": "System 1 inside DeepAgent",
+      "mcp_call_count": 1,
+      "mcp_seconds": 0.045974,
+      "mcp_parameters": {
+        "dietary_requirements": [
+          "vegetarian"
+        ],
+        "cuisine": "Indian",
+        "location": "Phoenix",
+        "meal": "dinner",
+        "party_size": 2,
+        "limit": 3,
+        "preferences": [
+          {
+            "text": "User prefers casual places with exceptional food for dining.",
+            "memory_key": "preference.dining.price_style"
+          },
+          {
+            "text": "User prefers dining in West Village and SoHo, New York, with quiet romantic dining rooms.",
+            "memory_key": "preference.dining.atmosphere"
+          },
+          {
+            "text": "User likes Indian cuisine.",
+            "memory_key": "preference.dining.cuisine.indian"
+          },
+          {
+            "text": "User likes Thai cuisine.",
+            "memory_key": "preference.dining.cuisine.thai"
+          },
+          {
+            "text": "User prefers dining around 7 pm, a table for two and clear restaurant cancellation terms.",
+            "memory_key": "preference.dining.reservations"
+          },
+          {
+            "text": "User likes Italian cuisine.",
+            "memory_key": "preference.dining.cuisine.italian"
+          },
+          {
+            "text": "User prefers Indian and Thai cuisines, vegetarian-friendly menus and medium spice.",
+            "memory_key": "preference.dining.cuisine"
+          },
+          {
+            "text": "User prefers a reservation with minimal waiting for dining.",
+            "memory_key": "preference.dining.booking_style"
+          }
+        ]
+      },
+      "restaurants": [
+        {
+          "id": "9beb03f586dddddcbd8ddda1",
+          "name": "Glai Baan",
+          "city": "Phoenix",
+          "cuisine": "South Indian",
+          "dietary_requirements": [
+            "vegan",
+            "vegetarian"
+          ],
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/9beb03f586dddddcbd8ddda1"
+          ]
+        },
+        {
+          "id": "c4098cf956859f5a0e94f06d",
+          "name": "INDIBAR",
+          "city": "Phoenix",
+          "cuisine": "Indian",
+          "dietary_requirements": [
+            "vegetarian"
+          ],
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/c4098cf956859f5a0e94f06d"
+          ]
+        },
+        {
+          "id": "c51ef40f51a989d4d7d359bb",
+          "name": "Juniper South Indian Table 66",
+          "city": "Phoenix",
+          "cuisine": "South Indian",
+          "dietary_requirements": [
+            "vegetarian"
+          ],
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/c51ef40f51a989d4d7d359bb"
+          ]
+        }
+      ],
+      "context_resolution_seconds": 0.01213,
+      "cache_hit": true,
+      "cache_version": 46,
+      "memory_contexts": [
+        {
+          "context_label": "C1",
+          "version": 46,
+          "cache_hit": true
+        }
+      ],
+      "checkpoint_thread_id": "79ff229a8667e517ed3c11372aca7f67:6d231d62c3c560ebcb6aac62e9507b1e",
+      "saved_answer_seconds": 0.341759,
+      "saved_analysis_seconds": 0.66202,
+      "saved_action_inference_seconds": 0.75678,
+      "llm_calls_avoided": 1,
+      "remaining_answer_seconds": 0.609568
+    },
+    {
+      "mode": "laya",
+      "prompt_id": 10259,
+      "session_id": "1894ca174e0148b51c842dcbd2b90090",
+      "run_id": "54f8e3a21b942d2e0eea0912e4f803c1",
+      "answer_seconds": 0.711442,
+      "submit_to_answer_seconds": 0.738567,
+      "analysis_seconds": 0.34898,
+      "action_inference_seconds": 0.3477,
+      "shared_parser_seconds": 0.00117,
+      "action": "dining_search_venues",
+      "action_score": 0.9604,
+      "score_type": "option_probability_uncalibrated",
+      "prediction": {
+        "topics": [
+          "Dining"
+        ],
+        "intents": [
+          "recommend"
+        ],
+        "complexity": "low",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "topics": 0.9604,
+          "intents": 0.9604,
+          "complexity": 0.9604,
+          "memory_required": 0.9604,
+          "memory_scopes": 0.9604,
+          "subagents": 0.9604,
+          "dialogue_act": 0.9604
+        },
+        "entities": [
+          {
+            "type": "quantity",
+            "text": "3",
+            "source_message": 10259,
+            "start": 8,
+            "end": 9,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "dietary_requirement",
+            "text": "vegetarian-friendly",
+            "source_message": 10259,
+            "start": 10,
+            "end": 29,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "cuisine",
+            "text": "Indian",
+            "source_message": 10259,
+            "start": 30,
+            "end": 36,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "city",
+            "text": "Phoenix",
+            "source_message": 10259,
+            "start": 52,
+            "end": 59,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "meal",
+            "text": "dinner",
+            "source_message": 10259,
+            "start": 64,
+            "end": 70,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "entity_sources": [
+        {
+          "type": "quantity",
+          "source_message": 10259,
+          "start": 8,
+          "end": 9,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        },
+        {
+          "type": "dietary_requirement",
+          "source_message": 10259,
+          "start": 10,
+          "end": 29,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        },
+        {
+          "type": "cuisine",
+          "source_message": 10259,
+          "start": 30,
+          "end": 36,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        },
+        {
+          "type": "city",
+          "source_message": 10259,
+          "start": 52,
+          "end": 59,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        },
+        {
+          "type": "meal",
+          "source_message": 10259,
+          "start": 64,
+          "end": 70,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        }
+      ],
+      "field_sources": {
+        "topics": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.9604
+        },
+        "intents": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.9604
+        },
+        "complexity": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.9604
+        },
+        "memory_required": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.9604
+        },
+        "memory_scopes": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.9604
+        },
+        "subagents": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.9604
+        },
+        "dialogue_act": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.9604
+        }
+      },
+      "fallback_fields": [],
+      "llm_fields": [],
+      "foreground_llm_calls": 0,
+      "llm_calls_by_stage": {
+        "action_classification": 0,
+        "context_resolution": 0,
+        "research_routing": 0,
+        "main_reasoning": 0,
+        "delegation_brief": 0,
+        "specialist_reasoning": 0,
+        "final_response_generation": 0
+      },
+      "route": "System 1 inside DeepAgent",
+      "mcp_call_count": 1,
+      "mcp_seconds": 0.05411,
+      "mcp_parameters": {
+        "dietary_requirements": [
+          "vegetarian"
+        ],
+        "cuisine": "Indian",
+        "location": "Phoenix",
+        "meal": "dinner",
+        "party_size": 2,
+        "limit": 3,
+        "preferences": [
+          {
+            "text": "User prefers casual places with exceptional food for dining.",
+            "memory_key": "preference.dining.price_style"
+          },
+          {
+            "text": "User prefers dining in West Village and SoHo, New York, with quiet romantic dining rooms.",
+            "memory_key": "preference.dining.atmosphere"
+          },
+          {
+            "text": "User likes Indian cuisine.",
+            "memory_key": "preference.dining.cuisine.indian"
+          },
+          {
+            "text": "User likes Thai cuisine.",
+            "memory_key": "preference.dining.cuisine.thai"
+          },
+          {
+            "text": "User prefers dining around 7 pm, a table for two and clear restaurant cancellation terms.",
+            "memory_key": "preference.dining.reservations"
+          },
+          {
+            "text": "User likes Italian cuisine.",
+            "memory_key": "preference.dining.cuisine.italian"
+          },
+          {
+            "text": "User prefers Indian and Thai cuisines, vegetarian-friendly menus and medium spice.",
+            "memory_key": "preference.dining.cuisine"
+          },
+          {
+            "text": "User prefers a reservation with minimal waiting for dining.",
+            "memory_key": "preference.dining.booking_style"
+          }
+        ]
+      },
+      "restaurants": [
+        {
+          "id": "9beb03f586dddddcbd8ddda1",
+          "name": "Glai Baan",
+          "city": "Phoenix",
+          "cuisine": "South Indian",
+          "dietary_requirements": [
+            "vegan",
+            "vegetarian"
+          ],
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/9beb03f586dddddcbd8ddda1"
+          ]
+        },
+        {
+          "id": "c4098cf956859f5a0e94f06d",
+          "name": "INDIBAR",
+          "city": "Phoenix",
+          "cuisine": "Indian",
+          "dietary_requirements": [
+            "vegetarian"
+          ],
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/c4098cf956859f5a0e94f06d"
+          ]
+        },
+        {
+          "id": "c51ef40f51a989d4d7d359bb",
+          "name": "Juniper South Indian Table 66",
+          "city": "Phoenix",
+          "cuisine": "South Indian",
+          "dietary_requirements": [
+            "vegetarian"
+          ],
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/c51ef40f51a989d4d7d359bb"
+          ]
+        }
+      ],
+      "context_resolution_seconds": 0.011699999999999999,
+      "cache_hit": true,
+      "cache_version": 46,
+      "memory_contexts": [
+        {
+          "context_label": "C1",
+          "version": 46,
+          "cache_hit": true
+        }
+      ],
+      "checkpoint_thread_id": "79ff229a8667e517ed3c11372aca7f67:1894ca174e0148b51c842dcbd2b90090",
+      "saved_answer_seconds": 0.454209,
+      "saved_analysis_seconds": 0.48139,
+      "saved_action_inference_seconds": 0.48117,
+      "llm_calls_avoided": 1,
+      "remaining_answer_seconds": 0.308352
+    },
+    {
+      "mode": "llm",
+      "prompt_id": 10261,
+      "session_id": "74982d03c0faee5b597c6df182821b89",
+      "run_id": "5d6df30eba90ff5f93cb35ce7f2ccde6",
+      "answer_seconds": 1.165651,
+      "submit_to_answer_seconds": 1.194982,
+      "analysis_seconds": 0.83037,
+      "action_inference_seconds": 0.82887,
+      "shared_parser_seconds": 0.00127,
+      "action": "dining_search_venues",
+      "action_score": null,
+      "score_type": null,
+      "prediction": {
+        "topics": [
+          "Dining"
+        ],
+        "intents": [
+          "recommend"
+        ],
+        "complexity": "low",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "topics": 0.99,
+          "intents": 0.99,
+          "complexity": 0.99,
+          "memory_required": 0.99,
+          "memory_scopes": 0.99,
+          "subagents": 0.99,
+          "dialogue_act": 0.99
+        },
+        "entities": [
+          {
+            "type": "quantity",
+            "text": "3",
+            "source_message": 10261,
+            "start": 8,
+            "end": 9,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "dietary_requirement",
+            "text": "vegetarian-friendly",
+            "source_message": 10261,
+            "start": 10,
+            "end": 29,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "cuisine",
+            "text": "Indian",
+            "source_message": 10261,
+            "start": 30,
+            "end": 36,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "city",
+            "text": "Phoenix",
+            "source_message": 10261,
+            "start": 52,
+            "end": 59,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "meal",
+            "text": "dinner",
+            "source_message": 10261,
+            "start": 64,
+            "end": 70,
+            "confidence": 1.0,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "entity_sources": [
+        {
+          "type": "quantity",
+          "source_message": 10261,
+          "start": 8,
+          "end": 9,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        },
+        {
+          "type": "dietary_requirement",
+          "source_message": 10261,
+          "start": 10,
+          "end": 29,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        },
+        {
+          "type": "cuisine",
+          "source_message": 10261,
+          "start": 30,
+          "end": 36,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        },
+        {
+          "type": "city",
+          "source_message": 10261,
+          "start": 52,
+          "end": 59,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        },
+        {
+          "type": "meal",
+          "source_message": 10261,
+          "start": 64,
+          "end": 70,
+          "backend": "grounded_parser",
+          "condition_backend": "grounded_parser",
+          "score_type": "deterministic_source_match",
+          "confidence": 1.0
+        }
+      ],
+      "field_sources": {
+        "topics": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.99
+        },
+        "intents": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.99
+        },
+        "complexity": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.99
+        },
+        "memory_required": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.99
+        },
+        "memory_scopes": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.99
+        },
+        "subagents": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.99
+        },
+        "dialogue_act": {
+          "backend": "capability_policy",
+          "derived_from": "action",
+          "status": "resolved",
+          "score_type": "derived_policy",
+          "confidence": 0.99
+        }
+      },
+      "fallback_fields": [],
+      "llm_fields": [
+        "action"
+      ],
+      "foreground_llm_calls": 1,
+      "llm_calls_by_stage": {
+        "action_classification": 1,
+        "context_resolution": 0,
+        "research_routing": 0,
+        "main_reasoning": 0,
+        "delegation_brief": 0,
+        "specialist_reasoning": 0,
+        "final_response_generation": 0
+      },
+      "route": "System 1 inside DeepAgent",
+      "mcp_call_count": 1,
+      "mcp_seconds": 0.051825,
+      "mcp_parameters": {
+        "dietary_requirements": [
+          "vegetarian"
+        ],
+        "cuisine": "Indian",
+        "location": "Phoenix",
+        "meal": "dinner",
+        "party_size": 2,
+        "limit": 3,
+        "preferences": [
+          {
+            "text": "User prefers casual places with exceptional food for dining.",
+            "memory_key": "preference.dining.price_style"
+          },
+          {
+            "text": "User prefers dining in West Village and SoHo, New York, with quiet romantic dining rooms.",
+            "memory_key": "preference.dining.atmosphere"
+          },
+          {
+            "text": "User likes Indian cuisine.",
+            "memory_key": "preference.dining.cuisine.indian"
+          },
+          {
+            "text": "User likes Thai cuisine.",
+            "memory_key": "preference.dining.cuisine.thai"
+          },
+          {
+            "text": "User prefers dining around 7 pm, a table for two and clear restaurant cancellation terms.",
+            "memory_key": "preference.dining.reservations"
+          },
+          {
+            "text": "User likes Italian cuisine.",
+            "memory_key": "preference.dining.cuisine.italian"
+          },
+          {
+            "text": "User prefers Indian and Thai cuisines, vegetarian-friendly menus and medium spice.",
+            "memory_key": "preference.dining.cuisine"
+          },
+          {
+            "text": "User prefers a reservation with minimal waiting for dining.",
+            "memory_key": "preference.dining.booking_style"
+          }
+        ]
+      },
+      "restaurants": [
+        {
+          "id": "9beb03f586dddddcbd8ddda1",
+          "name": "Glai Baan",
+          "city": "Phoenix",
+          "cuisine": "South Indian",
+          "dietary_requirements": [
+            "vegan",
+            "vegetarian"
+          ],
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/9beb03f586dddddcbd8ddda1"
+          ]
+        },
+        {
+          "id": "c4098cf956859f5a0e94f06d",
+          "name": "INDIBAR",
+          "city": "Phoenix",
+          "cuisine": "Indian",
+          "dietary_requirements": [
+            "vegetarian"
+          ],
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/c4098cf956859f5a0e94f06d"
+          ]
+        },
+        {
+          "id": "c51ef40f51a989d4d7d359bb",
+          "name": "Juniper South Indian Table 66",
+          "city": "Phoenix",
+          "cuisine": "South Indian",
+          "dietary_requirements": [
+            "vegetarian"
+          ],
+          "source_urls": [
+            "https://aster.localhost:55468/api/catalog/records/c51ef40f51a989d4d7d359bb"
+          ]
+        }
+      ],
+      "context_resolution_seconds": 0.01306,
+      "cache_hit": true,
+      "cache_version": 46,
+      "memory_contexts": [
+        {
+          "context_label": "C1",
+          "version": 46,
+          "cache_hit": true
+        }
+      ],
+      "checkpoint_thread_id": "79ff229a8667e517ed3c11372aca7f67:74982d03c0faee5b597c6df182821b89",
+      "saved_answer_seconds": 0.0,
+      "saved_analysis_seconds": 0.0,
+      "saved_action_inference_seconds": 0.0,
+      "llm_calls_avoided": 0,
+      "remaining_answer_seconds": 0.283456
+    }
+  ]
+}

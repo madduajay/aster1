@@ -1,0 +1,36 @@
+[
+  {
+    "run": "Before (#10212)",
+    "question_schema": "aster_laya_v2",
+    "local_seconds": 1.01576,
+    "llm_seconds": 7.73193,
+    "analysis_seconds": 8.74769,
+    "answer_seconds": 8.996587038040161,
+    "fallback_fields": [
+      "intents",
+      "complexity",
+      "memory_required",
+      "memory_scopes",
+      "dialogue_act",
+      "topics",
+      "entities"
+    ],
+    "route": "direct_tool",
+    "llm_analysis_calls": 1
+  },
+  {
+    "run": "After (#10214)",
+    "question_schema": "aster_laya_v3",
+    "local_seconds": 1.28119,
+    "llm_seconds": 5.3964300000000005,
+    "analysis_seconds": 6.677620000000001,
+    "answer_seconds": 6.986825942993164,
+    "fallback_fields": [
+      "intents",
+      "topics",
+      "entities"
+    ],
+    "route": "direct_tool",
+    "llm_analysis_calls": 1
+  }
+]

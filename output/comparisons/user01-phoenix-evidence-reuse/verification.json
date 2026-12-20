@@ -1,0 +1,81 @@
+{
+  "checks": {
+    "auto": {
+      "prompt_id": 10098,
+      "run_id": "e1348072a8202820bdb652ec33093741",
+      "session_id": "4a591885022212d54b0944205cc73d24",
+      "all_extraction_stages_completed": true,
+      "rendered_names_equal_validated_names": true,
+      "accepted_count": 9,
+      "accepted_names": [
+        "Glai Baan",
+        "Lom Wong",
+        "NADU",
+        "City of Spice",
+        "Progress",
+        "L’Amore Italian Restaurant",
+        "Avanti Restaurant",
+        "Nook Kitchen",
+        "Tutti Santi by Nina"
+      ],
+      "candidate_llm_calls": 1,
+      "candidate_work_reuse": {
+        "records_not_sent_to_llm": 9,
+        "records_with_field_only_repair": 0,
+        "uncovered_entries_sent_to_llm": 1,
+        "candidate_llm_calls_avoided": 0,
+        "reason": "GLiNER identities plus exact entry-owned quotes, URLs and text; normal validators still run"
+      },
+      "task_llm_calls": 0,
+      "task_work_reuse": {
+        "task_llm_calls_avoided": 1,
+        "attribution": "validated_main_query_reuse_not_gliner",
+        "reason": "All supplied query fields have validated main-harness provenance; original requirements remain in the task brief"
+      },
+      "output_policy": "validated-candidates-v3"
+    },
+    "llm": {
+      "prompt_id": 10100,
+      "run_id": "49c70b1c62dac6365ccc5f6d8a1c9894",
+      "session_id": "18c57cca49275d5f1ffd7186d1c4401f",
+      "all_extraction_stages_completed": true,
+      "rendered_names_equal_validated_names": true,
+      "accepted_count": 10,
+      "accepted_names": [
+        "Glai Baan",
+        "Lom Wong",
+        "Thai E-San",
+        "City of Spice",
+        "Curry Corner",
+        "The Dhaba",
+        "Om Indian Bistro",
+        "NADU",
+        "Saffron Indian Bistro",
+        "Thai Recipe Bistro"
+      ],
+      "candidate_llm_calls": 1,
+      "candidate_work_reuse": {
+        "records_not_sent_to_llm": 0,
+        "candidate_llm_calls_avoided": 0,
+        "reason": "Entity identity, citations or domain semantics still need model extraction"
+      },
+      "task_llm_calls": 0,
+      "task_work_reuse": {
+        "task_llm_calls_avoided": 1,
+        "attribution": "validated_main_query_reuse_not_gliner",
+        "reason": "All supplied query fields have validated main-harness provenance; original requirements remain in the task brief"
+      },
+      "output_policy": "validated-candidates-v3"
+    }
+  },
+  "attribution": {
+    "main_context_router_observed_seconds_less": 1.49289,
+    "main_research_router_observed_seconds_less": 3.5676631927490234,
+    "candidate_stage_observed_seconds_less": 2.788449999999999,
+    "overall_observed_seconds_less": 9.780225992202759,
+    "gliner_router_llm_calls_avoided": 2,
+    "gliner_candidate_llm_calls_avoided_in_this_pair": 0,
+    "gliner_candidate_records_not_regenerated_by_llm": 9,
+    "shared_query_reuse_calls_avoided_per_mode_not_attributed_to_gliner": 1
+  }
+}

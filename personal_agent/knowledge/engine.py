@@ -35,6 +35,7 @@ class KnowledgeService:
         self.trace_reference=ContextVar('aster_memory_trace_reference',default=None)
         self._context_flights={}
         self._version_lock={}
+        self._snapshot_build_slots=asyncio.Semaphore(2)
         from .session_history import SessionRecall
         self.session_recall=SessionRecall(db,selector_model)
         from .active_context import ActiveContextResolver
@@ -119,10 +120,14 @@ class KnowledgeService:
         return self.cache.key(user,session,agent,'context',identity)
 
     def prepare_context(self,user,query):
+        self.prepare_contexts(user,[query])
+
+    def prepare_contexts(self,user,queries):
         # Hydrate derived access paths only on a miss, before recording the
         # generation. No-op fact upserts do not change the cache generation.
         self.repository.store.sync_facts(user)
-        self.repository.profile(user,domain_for(query))
+        for domain in dict.fromkeys(domain_for(query) for query in queries):
+            self.repository.profile(user,domain)
         self.ontology.schema()
 
     def _trace_build(self,user,key,build):
@@ -307,6 +312,8 @@ class KnowledgeService:
             'active_context':{'enabled':config.MEMORY_LAYERED_RETRIEVAL,'model_configured':self.active_context.model is not None,'policy':ACTIVE_CONTEXT_POLICY,'broad_topics':True,'max_supporting_contexts':3,
                 'request_timeout_seconds':self.active_context.timeout,'queue_timeout_seconds':self.active_context.queue_timeout,'max_attempts':config.MEMORY_CONTEXT_ROUTING_ATTEMPTS},
             'storage_schema_version':self.db.one('SELECT MAX(version) v FROM memory_migrations')['v'],'context_cache':{'table':'memory_context_cache','ttl_seconds':TTL_SECONDS,'enabled':True,'harness_cache':'redis_when_configured_else_sqlite_local','publications':'memory_publications','watermarks':'user_context_version_conversation_event'},'learning':{'light_interval_seconds':300,'eligible_users':'any_pending_events','deep_schedule':'daily_after_snapshot_catchup','per_user_serialization':True,'driver':'local_scheduler_or_gke_dag','cache_polling':False},'storage_scope':['A','B','C','G'],
+            'snapshot_serving':{'policy':'d1_all_contexts_v2','learning_builds_all_known_contexts':True,
+                'foreground_materialization':'required_contexts_only','build_concurrency':2},
             'session_recall':{'skill':'session-recall','semantic_resolution':self.session_recall.model is not None,'max_offset':10,'dated_topic_search':True,'history_result_limit':50},
             'evidence_selection':{'enabled':self.selector is not None and config.MEMORY_EVIDENCE_SELECTION_ENABLED,'strategy':'extractive'}}
         if operation=='retrieve':return lambda *a,**kw:self.retrieve(user,*a,agent=role,**kw)
@@ -315,10 +322,10 @@ class KnowledgeService:
             return lambda context_ids:read_cached_contexts(self.db,user,context_ids,role)
         if operation in {'memory_view','memory_peek'}:
             from .versions import view
-            async def memory_view(known_version=None):
-                if operation=='memory_peek':return await view(self,user,known_version,materialize=False)
+            async def memory_view(known_version=None,required_contexts=None):
+                if operation=='memory_peek':return await view(self,user,known_version,materialize=False,required_contexts=required_contexts)
                 async with self._version_lock.setdefault(user,asyncio.Lock()):
-                    return await view(self,user,known_version)
+                    return await view(self,user,known_version,required_contexts=required_contexts)
             return memory_view
         if operation=='propose':return lambda session,note:self.repository.store.enqueue(user,session,role if role!='harness' else 'aster',note)
         if operation=='capture_message':return lambda session,message:self.repository.store.ingest_message(user,session,message)
@@ -404,7 +411,8 @@ class KnowledgeService:
             if role!='harness':raise PermissionError('Memory operation is not allowed for this role')
             self.repository.owner(user)
             session,message=args
-            resolution=await self.active_context.resolve(user,session,message)
+            if set(kwargs)-{'turn_analysis','analysis_mode'}:raise ValueError('Unknown context analysis option')
+            resolution=await self.active_context.resolve(user,session,message,**kwargs)
             from .versions import bind_resolution
             resolution=bind_resolution(self.db,user,resolution)
             cache={'lookup_result':'not_requested','cache_hit':None,'reason':'Application response uses direct conversation evidence',

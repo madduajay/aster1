@@ -11,4 +11,6 @@ testpaths = ["tests"]
 pythonpath = ["."]
 
 [project.optional-dependencies]
+gliner = ["gliner2[local]==2.2.0"]
+laya = ["laya==0.6.0", "vegaml==0.20.8"]
 redis-test = ["fakeredis>=2.41,<3"]

@@ -1,0 +1,13 @@
+{
+  "backend": "redis",
+  "thread_id": "79ff229a8667e517ed3c11372aca7f67:ec1787def8b181ecb7509b157d2a3d53:63740ebf475915e9257ea77fbbee057c",
+  "checkpoint_id": "1f1fa499-27d0-6612-8007-e8d811886e64",
+  "checkpoint_count": 9,
+  "parent_chain_checkpoints_read": 9,
+  "message_writes_in_parent_chain": 6,
+  "message_storage": "LangGraph delta channel with retained parent-chain writes",
+  "journal_message_ids_in_checkpoint_chain": [
+    10237,
+    10239
+  ]
+}

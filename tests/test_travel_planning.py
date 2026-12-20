@@ -154,6 +154,47 @@ def test_source_resolution_uses_unique_same_chat_user_quotes(database,users):
     assert plans.update(user,sid,mid,repaired,[],TODAY)['confirmed']['destination']['value']=='Dubai'
 
 
+def test_quote_wrapping_and_derived_hotel_duration_need_no_model_retry(database,users):
+    plans,user,sid,mid=seed(database,users,'New York 5-star hotels for 2 people, check in 2090-12-21 and checkout 2090-12-30')
+    patch=DraftUpdate(confirmed=[confirmed('destination','New York',mid,'"New York"'),
+        confirmed('hotel_quality',5,mid,'“5-star”'),confirmed('travelers',2,mid,'"for 2 people"'),
+        confirmed('start_date','2090-12-21',mid,'"check in 2090-12-21"'),
+        confirmed('end_date','2090-12-30',mid,'"checkout 2090-12-30"'),
+        confirmed('duration_days',9,mid,'Check-in and checkout imply a 9-night stay.')])
+    repaired=plans.resolve_sources(user,sid,patch)
+    draft=plans.update(user,sid,mid,repaired,[],TODAY)
+    assert draft['confirmed']['travelers']['value']==2
+    assert draft['confirmed']['hotel_quality']['value']==5
+    assert 'duration_days' not in draft['confirmed']
+    invalid=DraftUpdate(confirmed=[confirmed('travelers',4,mid,'"for 2 people"')])
+    with pytest.raises(ValueError):plans.update(user,sid,mid,plans.resolve_sources(user,sid,invalid),[],TODAY)
+
+
+def test_supported_fields_survive_an_unsupported_unknown_budget(database,users):
+    plans,user,sid,mid=seed(database,users,'Show New York hotels for 2 people')
+    patch=DraftUpdate(confirmed=[confirmed('destination','New York',mid,'New York'),
+        confirmed('travelers',2,mid,'2 people'),confirmed('budget','0',mid,'No budget was specified.')])
+    supported,omitted=plans.supported_update(user,sid,plans.resolve_sources(user,sid,patch))
+    draft=plans.update(user,sid,mid,supported,[],TODAY)
+    assert set(draft['confirmed'])=={'destination','travelers'}
+    assert [i['field'] for i in omitted]==['budget']
+    invalid=DraftUpdate(confirmed=[confirmed('travelers',4,mid,'2 people')])
+    supported,omitted=plans.supported_update(user,sid,invalid)
+    with pytest.raises(ValueError):plans.update(user,sid,mid,supported,[],TODAY)
+
+
+def test_a_window_repeating_confirmed_dates_never_requires_a_duration_retry(database,users):
+    plans,user,sid,mid=seed(database,users,'Hotels check in 2090-12-21 and checkout 2090-12-30')
+    patch=DraftUpdate(confirmed=[confirmed('start_date','2090-12-21',mid,'check in 2090-12-21'),
+        confirmed('end_date','2090-12-30',mid,'checkout 2090-12-30')],windows=[
+        {'start_date':'2090-12-21','end_date':'2090-12-30','label':'best_overall_fit','reason':'User supplied dates','source_urls':[URL]}])
+    supported,omitted=plans.supported_update(user,sid,patch)
+    draft=plans.update(user,sid,mid,supported,SOURCES,TODAY)
+    assert not draft['windows'] and 'duration_days' not in draft['confirmed']
+    assert draft['confirmed']['start_date']['value']=='2090-12-21'
+    assert omitted[0]['field']=='windows'
+
+
 def test_source_resolution_does_not_accept_foreign_assistant_or_ambiguous_evidence(database,users):
     plans,user,sid,mid=seed(database,users,'Show travel ideas.')
     database.message(user,sid,'assistant','Dubai')

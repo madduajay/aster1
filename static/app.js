@@ -172,6 +172,22 @@ function renderMessages(rows,refresh){
     else if(node._messageText!==row.content)links(node,row.content);
     node.dataset.messageId=row.id;used.add(node);
     renderAttachments(node,row.attachments);
+    const selectedRerunMode=node.querySelector('.prompt-rerun-mode')?.value;
+    node.querySelector('.prompt-rerun-controls')?.remove();
+    if(row.role==='user'&&!row.content.startsWith('/')&&!/^(approve|reject)\s+\S+$/i.test(row.content.trim())){
+      const controls=document.createElement('div');controls.className='prompt-rerun-controls';
+      const labels={auto:'Auto GLiNER',laya:'Auto Laya',llm:'LLM only'};
+      const label=document.createElement('label');label.htmlFor='rerun-mode-'+row.id;label.textContent='Rerun using';
+      const selection=document.createElement('select');selection.id=label.htmlFor;selection.className='prompt-rerun-mode';
+      selection.setAttribute('aria-label','Rerun mode for prompt #'+row.id);
+      for(const [value,text]of Object.entries(labels)){const option=document.createElement('option');option.value=value;option.textContent=text;selection.append(option);}
+      selection.value=labels[selectedRerunMode]?selectedRerunMode:labels[row.analysis?.requested_mode]?row.analysis.requested_mode:'auto';
+      const retry=document.createElement('button');retry.type='button';retry.textContent='Rerun';
+      retry.title='Execute this prompt as a new turn using current conversation and memory. Existing approval checks still apply.';
+      retry.disabled=selection.disabled=!!node._rerunPending;
+      retry.onclick=async()=>{const sid=session,generation=navigation,analysisMode=selection.value;node._rerunPending=true;retry.disabled=selection.disabled=true;try{await api('/sessions/'+encodeURIComponent(sid)+'/prompts/'+row.id+'/rerun','POST',{analysis_mode:analysisMode});if(session===sid&&navigation===generation)await openSession(sid,{refresh:true});}catch(e){error(e);}finally{node._rerunPending=false;const current=node.querySelector('.prompt-rerun-controls');if(current)for(const control of current.querySelectorAll('button,select'))control.disabled=false;}};
+      controls.append(label,selection,retry);if(labels[row.analysis?.requested_mode]){const badge=document.createElement('span');badge.textContent='Used: '+labels[row.analysis.requested_mode]+(row.analysis.rerun_of_message_id?' · rerun of #'+row.analysis.rerun_of_message_id:'');controls.append(badge);}node.append(controls);
+    }
   }
   for(const node of existing)if(!used.has(node)&&!node.dataset.artifact)node.remove();
   return known;
@@ -191,13 +207,18 @@ function signedOut() {
 async function entered(me) {
   await loadBrowserMode();
   account=me; error(null);
+  const nluStatus=await api('/nlu/status').catch(()=>({default_mode:'auto'}));
+  const savedAnalysisMode=localStorage.getItem('aster-analysis-mode:'+me.id);
+  $('analysis-mode').value=['auto','laya','llm'].includes(savedAnalysisMode)?savedAnalysisMode:nluStatus.default_mode;
+  $('analysis-mode').title='Auto GLiNER or Auto Laya classifies locally with LLM fallback; LLM only bypasses both. '+(nluStatus.ready?'GLiNER ready. ':'GLiNER loading or unavailable. ')+(nluStatus.laya?.ready?'Laya ready.':'Laya loading or unavailable; LLM fallback remains active.');
   if (me.must_change) {
     mode='password';$('auth').textContent='Logout';$('login-form').hidden=true;$('password-form').hidden=false;
     $('login-note').textContent='Set your own password before your first chat.';$('new-password').focus();return;
   }
   mode='chat';$('login').hidden=true;$('chat').hidden=false;$('composer').hidden=false;$('new').hidden=false;$('auth').textContent='Logout';$('who').textContent=me.username;
   const rows=await api('/sessions');
-  if(rows.length) await openSession(rows[0].id); else await newChat();
+  const requested=new URLSearchParams(location.search).get('session');
+  if(rows.length) await openSession(rows.find(row=>row.id===requested)?.id||rows[0].id); else await newChat();
 }
 async function openSession(id,{refresh=false}={}) {
   refresh=refresh&&id===session;
@@ -564,7 +585,7 @@ $('input').onkeydown=async e=>{
     ++navigation;feed?.close();feed=null;uploadBusy=true;$('attach').disabled=true;$('input').disabled=true;$('new').disabled=true;renderDraftFiles();
     try{
       const attachmentIds=await uploadDraftFiles(session);
-      await api('/runs','POST',{session_id:session,text,pending_input_id:inputId||null,attachment_ids:attachmentIds});
+      await api('/runs','POST',{session_id:session,text,pending_input_id:inputId||null,attachment_ids:attachmentIds,analysis_mode:$('analysis-mode').value});
       clearDraftFiles();
       pendingApproval=null;await openSession(session,{refresh:true});
     }catch(e){await openSession(session,{refresh:true});throw e;}
@@ -591,3 +612,5 @@ $('browser-mode').addEventListener('change',async event=>{
 });
 api('/me').then(entered).catch(()=>signedOut());
 new ResizeObserver(()=>{document.documentElement.style.setProperty('--composer-space',($('composer').hidden?170:$('composer').offsetHeight+32)+'px');}).observe($('composer'));
+
+$('analysis-mode').onchange=()=>{if(account)localStorage.setItem('aster-analysis-mode:'+account.id,$('analysis-mode').value);};

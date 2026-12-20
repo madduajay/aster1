@@ -1,0 +1,53 @@
+{
+  "session_id": "b92bfc0a8b98f1a8fe1edcedf0832244",
+  "shared_checkpoint_thread": "79ff229a8667e517ed3c11372aca7f67:b92bfc0a8b98f1a8fe1edcedf0832244",
+  "runs": [
+    {
+      "message_id": 10247,
+      "run_id": "4b450b9be766cc0767187c33fc1a9c68",
+      "response_seconds": 0.785,
+      "main_reasoning_calls": 0,
+      "classification_backend": "gliner",
+      "classification_fallback_fields": [],
+      "classification_llm_calls": 0
+    },
+    {
+      "message_id": 10249,
+      "run_id": "d68c155dda68f9036eea83c979bb8fe3",
+      "response_seconds": 16.37,
+      "main_reasoning_calls": 1,
+      "classification_backend": "hybrid",
+      "classification_fallback_fields": [
+        "topics",
+        "dialogue_act",
+        "entities",
+        "entity_conditions"
+      ],
+      "classification_llm_calls": 1
+    }
+  ],
+  "catalog_lookups": 1,
+  "specialist_calls": 0,
+  "original_result_reused": 1,
+  "legacy_journal_rows_before": 5,
+  "legacy_journal_rows_after": 5,
+  "l0_messages": [
+    {
+      "source_id": 10247,
+      "count": 1
+    },
+    {
+      "source_id": 10248,
+      "count": 1
+    },
+    {
+      "source_id": 10249,
+      "count": 1
+    },
+    {
+      "source_id": 10250,
+      "count": 1
+    }
+  ],
+  "verified": true
+}

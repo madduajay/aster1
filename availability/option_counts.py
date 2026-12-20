@@ -1,6 +1,7 @@
-"""Ground requested list lengths in user text; vary unspecified lists."""
+"""Ground explicit list lengths; keep unspecified presentation limits stable."""
 import re
-import secrets
+
+DEFAULT_OPTION_LIMIT=5
 
 WORDS={'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9,'ten':10,'eleven':11,'twelve':12,'fifteen':15,'twenty':20}
 NUMBER=r'(\d+|'+ '|'.join(WORDS)+r')'
@@ -14,6 +15,10 @@ def requested_items(text):
 
 
 def requested(text,domain):
+    from personal_agent.tool_tasks import explicit_count
+    count=explicit_count(text,domain)
+    if count is not None:return count if count>0 else None
+    if domain not in {'hotels','flights'}:return None
     noun='hotels?' if domain=='hotels' else 'flights?'
     modifiers=r'(?:(?:best|top|available|different|more|business|class|economy|premium|first|direct|nonstop|round[- ]trip|[1-5][- ]star)\s+)*'
     patterns=[r'\b'+NUMBER+r'\s+'+modifiers+noun+r'\b(?!\s+(?:rooms?|guests?|passengers?|seats?|tickets?)\b)',
@@ -38,8 +43,8 @@ def policy(db,run,source,domains):
     import json
     saved=json.loads(previous['payload']) if previous else {}
     for domain in domains:
-        if domain not in {'hotels','flights'} or domain in saved:continue
+        if domain not in {'dining','hotels','flights','activities','destinations'} or domain in saved:continue
         count=requested(source,domain)
-        saved[domain]={'count':count if count is not None else 4+secrets.randbelow(4),'explicit':count is not None}
+        saved[domain]={'count':count if count is not None else DEFAULT_OPTION_LIMIT,'explicit':count is not None}
     if saved:db.event(run,'option_counts',saved)
     return saved

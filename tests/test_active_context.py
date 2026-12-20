@@ -279,7 +279,8 @@ async def test_merged_prompt_turns_each_resolve_and_latest_context_is_supplied(d
         if i==3:return decision(r,'C1',standalone=False)
         return decision(r)
     kernel=service(database,Router(choose));gateway=MemoryGateway(database,url='');gateway.kernel=kernel
-    agent=Service.__new__(Service);agent.memory_gateway=gateway
+    agent=Service.__new__(Service);agent.memory_gateway=gateway;agent.db=database
+    agent.analyzer=SimpleNamespace(analyze=AsyncMock(return_value=None))
     from personal_agent.harness_memory import HarnessMemory
     agent.harness_memory=HarnessMemory(database,gateway)
     messages=[]

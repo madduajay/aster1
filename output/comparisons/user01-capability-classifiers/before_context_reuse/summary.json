@@ -1,0 +1,221 @@
+{
+  "prompt": "show me hotels in new york 5 star for 2 people and 1 room, check in dec 21st and checkout dec 30th",
+  "identical_five_room_records": true,
+  "runs": [
+    {
+      "mode": "auto",
+      "message_id": 10218,
+      "classifier_seconds": 0.08062000000000001,
+      "action_confidence": 0.9999765157699585,
+      "shared_parameter_seconds": 0.00181,
+      "context_seconds": 0.011699999999999999,
+      "mcp_seconds": 0.13028,
+      "run_to_answer_seconds": 0.4447197914123535,
+      "prompt_capture_seconds": 0.02845621109008789,
+      "prompt_to_answer_seconds": 0.4731760025024414,
+      "post_answer_completion_seconds": 2.629544973373413,
+      "classification_llm_calls": 0,
+      "context_llm_calls": 0,
+      "fallback_fields": [],
+      "explicit_llm_fields": [],
+      "specialist_calls": 0,
+      "deepagent_calls": 0,
+      "web_calls": 0,
+      "answer_generation_llm_calls": 0,
+      "local_classifier_calls": 1,
+      "memory": {
+        "cache_hit": true,
+        "head_version": 45,
+        "contexts": [
+          {
+            "context_label": "C5",
+            "version": 45,
+            "cache_hit": true
+          }
+        ],
+        "preference_notes": 4,
+        "prepared_uncovered_events": 4
+      },
+      "parameters": {
+        "check_in": "2026-12-21",
+        "check_out": "2026-12-30",
+        "destination": "new york",
+        "guests": 2,
+        "rooms": 1,
+        "stars": 5,
+        "preferences": [
+          {
+            "text": "User prefers five-star Marriott hotels, romantic sea-view rooms and easy beach access.",
+            "memory_key": "preference.travel.hotels"
+          },
+          {
+            "text": "User prefers flexible hotel cancellation for travel.",
+            "memory_key": "preference.travel.booking_terms"
+          },
+          {
+            "text": "User prefers a romantic hotel.",
+            "memory_key": "preference.hotel.romantic"
+          },
+          {
+            "text": "User prefers nonstop flights, premium economy, relaxed travel itineraries and local food or art experiences.",
+            "memory_key": "preference.travel.style"
+          }
+        ]
+      },
+      "record_ids": [
+        "806d2eedb54282157233da28",
+        "8c9fcc40dc0187440255678e",
+        "a5ef6e9d14d1db01e01a2719",
+        "354f646029512de78674a2b3",
+        "392bc35c88cde306c81d4aa0"
+      ],
+      "answer_path_llm_calls": 0,
+      "other_seconds": 0.22030979141235352,
+      "observed_classifier_saving_seconds": 1.0973000000000002
+    },
+    {
+      "mode": "laya",
+      "message_id": 10220,
+      "classifier_seconds": 0.36552999999999997,
+      "action_confidence": 0.9426,
+      "shared_parameter_seconds": 0.00209,
+      "context_seconds": 0.01246,
+      "mcp_seconds": 0.02034,
+      "run_to_answer_seconds": 0.6182301044464111,
+      "prompt_capture_seconds": 0.027642011642456055,
+      "prompt_to_answer_seconds": 0.6458721160888672,
+      "post_answer_completion_seconds": 2.6802220344543457,
+      "classification_llm_calls": 0,
+      "context_llm_calls": 0,
+      "fallback_fields": [],
+      "explicit_llm_fields": [],
+      "specialist_calls": 0,
+      "deepagent_calls": 0,
+      "web_calls": 0,
+      "answer_generation_llm_calls": 0,
+      "local_classifier_calls": 1,
+      "memory": {
+        "cache_hit": true,
+        "head_version": 45,
+        "contexts": [
+          {
+            "context_label": "C5",
+            "version": 45,
+            "cache_hit": true
+          }
+        ],
+        "preference_notes": 4,
+        "prepared_uncovered_events": 4
+      },
+      "parameters": {
+        "check_in": "2026-12-21",
+        "check_out": "2026-12-30",
+        "destination": "new york",
+        "guests": 2,
+        "rooms": 1,
+        "stars": 5,
+        "preferences": [
+          {
+            "text": "User prefers five-star Marriott hotels, romantic sea-view rooms and easy beach access.",
+            "memory_key": "preference.travel.hotels"
+          },
+          {
+            "text": "User prefers flexible hotel cancellation for travel.",
+            "memory_key": "preference.travel.booking_terms"
+          },
+          {
+            "text": "User prefers a romantic hotel.",
+            "memory_key": "preference.hotel.romantic"
+          },
+          {
+            "text": "User prefers nonstop flights, premium economy, relaxed travel itineraries and local food or art experiences.",
+            "memory_key": "preference.travel.style"
+          }
+        ]
+      },
+      "record_ids": [
+        "806d2eedb54282157233da28",
+        "8c9fcc40dc0187440255678e",
+        "a5ef6e9d14d1db01e01a2719",
+        "354f646029512de78674a2b3",
+        "392bc35c88cde306c81d4aa0"
+      ],
+      "answer_path_llm_calls": 0,
+      "other_seconds": 0.2178101044464112,
+      "observed_classifier_saving_seconds": 0.8123900000000002
+    },
+    {
+      "mode": "llm",
+      "message_id": 10216,
+      "classifier_seconds": 1.17792,
+      "action_confidence": 0.99,
+      "shared_parameter_seconds": 0.08313,
+      "context_seconds": 4.2635,
+      "mcp_seconds": 0.02102,
+      "run_to_answer_seconds": 5.801936864852905,
+      "prompt_capture_seconds": 0.029746055603027344,
+      "prompt_to_answer_seconds": 5.831682920455933,
+      "post_answer_completion_seconds": 7.80203914642334,
+      "classification_llm_calls": 1,
+      "context_llm_calls": 1,
+      "fallback_fields": [],
+      "explicit_llm_fields": [
+        "action"
+      ],
+      "specialist_calls": 0,
+      "deepagent_calls": 0,
+      "web_calls": 0,
+      "answer_generation_llm_calls": 0,
+      "local_classifier_calls": 0,
+      "memory": {
+        "cache_hit": true,
+        "head_version": 45,
+        "contexts": [
+          {
+            "context_label": "C5",
+            "version": 45,
+            "cache_hit": true
+          }
+        ],
+        "preference_notes": 4,
+        "prepared_uncovered_events": 4
+      },
+      "parameters": {
+        "check_in": "2026-12-21",
+        "check_out": "2026-12-30",
+        "destination": "new york",
+        "guests": 2,
+        "rooms": 1,
+        "stars": 5,
+        "preferences": [
+          {
+            "text": "User prefers five-star Marriott hotels, romantic sea-view rooms and easy beach access.",
+            "memory_key": "preference.travel.hotels"
+          },
+          {
+            "text": "User prefers flexible hotel cancellation for travel.",
+            "memory_key": "preference.travel.booking_terms"
+          },
+          {
+            "text": "User prefers a romantic hotel.",
+            "memory_key": "preference.hotel.romantic"
+          },
+          {
+            "text": "User prefers nonstop flights, premium economy, relaxed travel itineraries and local food or art experiences.",
+            "memory_key": "preference.travel.style"
+          }
+        ]
+      },
+      "record_ids": [
+        "806d2eedb54282157233da28",
+        "8c9fcc40dc0187440255678e",
+        "a5ef6e9d14d1db01e01a2719",
+        "354f646029512de78674a2b3",
+        "392bc35c88cde306c81d4aa0"
+      ],
+      "answer_path_llm_calls": 2,
+      "other_seconds": 0.25636686485290566,
+      "observed_classifier_saving_seconds": 0.0
+    }
+  ]
+}

@@ -16,6 +16,7 @@ def inspect_calls(db,user,session,message,*,limit=25,offset=0):
             AND NOT EXISTS(SELECT 1 FROM context_exclusions e WHERE e.message_id=m.id)''',(session,user,message)).fetchone()
         if not source:raise LookupError('Prompt not found')
         prompt={**dict(source),**turn_identity(c,session,message)}
+        parent_mode=c.execute('SELECT requested_mode FROM prompt_analysis WHERE message_id=? AND user_id=? AND session_id=?',(message,user,session)).fetchone()
     result={'session_id':session,'message':prompt,'captured_at':time.time(),'items':[],
         'total':0,'limit':limit,'offset':offset,'has_more':False,
         'limitation':'This shows recorded inputs and tool/research handoffs. It cannot prove which facts influenced the model internally.',
@@ -52,6 +53,13 @@ def inspect_calls(db,user,session,message,*,limit=25,offset=0):
             item['memory_trace']=execution.get('memory_trace')
             payload=item.get('payload') or {};trace=item['memory_trace'] or {}
             parent_run=payload.get('parent_run_id') or item['run_id']
+            applied=execution.get('analysis_policy') or trace.get('analysis_policy') or (execution.get('response') or {}).get('analysis_policy') or {}
+            requested=payload.get('analysis_mode');actual=applied.get('mode')
+            item['analysis_policy']={'requested_mode':requested,'parent_mode':parent_mode['requested_mode'] if parent_mode else None,
+                'applied_mode':actual,'gliner_allowed':applied.get('gliner_allowed'),'gliner_used':applied.get('gliner_used'),
+                'verified':bool(requested and actual==requested and (not parent_mode or parent_mode['requested_mode']==requested)
+                    and (requested not in {'llm','laya'} or applied.get('gliner_allowed') is False and applied.get('gliner_used') is False))}
+            item['extraction_analysis']=trace.get('extraction_analysis') or (execution.get('response') or {}).get('extraction_analysis') or []
             from .thread_ids import main_thread_id
             parent_thread=payload.get('parent_thread_id') or (main_thread_id(user,session,parent_run) if parent_run else None)
             item['lineage']={'session_id':session,'parent_run_id':parent_run,'parent_thread_id':parent_thread,

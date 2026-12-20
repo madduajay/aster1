@@ -1,5 +1,6 @@
 import json
 import time
+import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -33,14 +34,13 @@ def test_list_lengths_are_not_misread_as_people():
     assert party_counts('Dinner for 4')=={4}
 
 
-def test_default_counts_vary_and_remain_stable_within_a_run(database,users,monkeypatch):
-    sequence=iter([0,3]);monkeypatch.setattr('availability.option_counts.secrets.randbelow',lambda n:next(sequence))
+def test_unspecified_counts_are_stable_across_runs(database,users):
     uid=users[0]['id'];sid=database.new_session(uid)
     for rid in ('count-run-a','count-run-b','count-run-c'):database.execute("INSERT INTO runs(id,user_id,session_id,status,created) VALUES(?,?,?,'completed',?)",(rid,uid,sid,time.time()))
     first=policy(database,'count-run-a','Show hotel options',['hotels'])
-    assert first['hotels']=={'count':4,'explicit':False}
+    assert first['hotels']=={'count':5,'explicit':False}
     assert policy(database,'count-run-a','Show hotel options',['hotels'])==first
-    assert policy(database,'count-run-b','Show hotel options',['hotels'])['hotels']['count']==7
+    assert policy(database,'count-run-b','Show hotel options',['hotels'])['hotels']['count']==5
     assert policy(database,'count-run-c','Show 2 hotels',['hotels'])['hotels']=={'count':2,'explicit':True}
 
 
@@ -71,3 +71,70 @@ async def test_subagent_honors_counts_batches_and_truthful_shortfall(tmp_path,mo
     text=availability_text([response])
     assert ('you asked for '+str(wanted)) in text if available<wanted else 'you asked for' not in text
     if wanted>10:assert research_limits==[10,5]
+
+
+@pytest.mark.parametrize('pool_status',[None,'confirmed','unknown','absent'])
+@pytest.mark.parametrize('named',[False,True])
+async def test_unspecified_hotel_shortlist_does_not_trigger_a_filler_search(tmp_path,monkeypatch,pool_status,named):
+    search=AsyncMock(return_value={'status':'completed','sources':[{'url':'https://example.com/hotels'}],
+        'candidates':[{'name':'Hotel A','stars':5,'evidence_quote':'Hotel A has an indoor swimming pool.',
+        'source_urls':['https://example.com/hotels'],'connections':[],'route_verified':False,
+        'pool_status':pool_status,'pool_evidence':'Hotel A has an indoor swimming pool.'}]})
+    search.return_value['candidates'][0]['pool_source_verification']={'verified':pool_status=='confirmed'}
+    monkeypatch.setattr('availability.research.search',search)
+    stock=Stock(tmp_path/'company.sqlite','hotels',Security(tmp_path))
+    async def company(security,domain,name,args):return stock.search(args['query_id'],args['criteria'])
+    monkeypatch.setattr('availability.subagent.call_company',company)
+    model=ScriptedModel(responses=[AIMessage(content='',tool_calls=[{'name':'web_search','args':{'query_index':0},'id':'web','type':'tool_call'}]),AIMessage(content='',tool_calls=[{'name':'search_hotels','args':{'query_index':0},'id':'check','type':'tool_call'}]),AIMessage(content='Done')])
+    task=Task(request_id='unfilled-hotels-request',user_id='another-user',session_id='session1',source_message_id=1,
+        prompt='Hotels with swimming pool' if pool_status else 'Hotels',
+        queries=[{'domain':'hotels','criteria':{'destination':'Paris','check_in':'2099-12-03','check_out':'2099-12-21','guests':2,'rooms':1,**({'hotel':'Hotel A'} if named else {})}}],options={'option_counts':{'hotels':{'count':5,'explicit':False}}})
+    result=await Agent('travel',tmp_path,model,InMemorySaver(),research_client=object()).query(task)
+    assert len(result['results'][0].get('options',[]))==int(pool_status in {None,'confirmed'})
+    search.assert_awaited_once()
+
+
+@pytest.mark.parametrize('reason',['Swimming-pool excerpt was not verified on a readable source for this property','Supporting evidence has no selected cited source'])
+async def test_empty_pool_source_failure_gets_one_targeted_recovery(tmp_path,monkeypatch,reason):
+    attempts=[]
+    async def search(client,domain,c,*args,**kwargs):
+        attempts.append(c)
+        if len(attempts)==1:return {'status':'completed','sources':[],'candidates':[],
+            'candidate_validation':{'accepted':0,'rejected':[{'name':'Hotel A','reason':reason,'source_urls':['https://blocked.example/pool']}]}}
+        return {'status':'completed','sources':[{'url':'https://readable.example/hotel-a'}],
+            'candidates':[{'name':'Hotel A','stars':5,'evidence_quote':'Hotel A has an indoor pool.',
+                'source_urls':['https://readable.example/hotel-a'],'connections':[],'route_verified':False,
+                'pool_status':'confirmed','pool_evidence':'an indoor pool','pool_source_verification':{'verified':True}}]}
+    monkeypatch.setattr('availability.research.search',search)
+    stock=Stock(tmp_path/'company.sqlite','hotels',Security(tmp_path))
+    async def company(security,domain,name,args):return stock.search(args['query_id'],args['criteria'])
+    monkeypatch.setattr('availability.subagent.call_company',company)
+    model=ScriptedModel(responses=[AIMessage(content='',tool_calls=[{'name':'web_search','args':{'query_index':0},'id':'web','type':'tool_call'}]),AIMessage(content='',tool_calls=[{'name':'search_hotels','args':{'query_index':0},'id':'check','type':'tool_call'}]),AIMessage(content='Done')])
+    task=Task(request_id='recover-pool-request',user_id='different-user',session_id='session1',source_message_id=1,
+        prompt='Hotels with a swimming pool',queries=[{'domain':'hotels','criteria':{'destination':'Paris','check_in':'2099-12-03','check_out':'2099-12-21','guests':2,'rooms':1}}],options={'option_counts':{'hotels':{'count':5,'explicit':False}}})
+    result=await Agent('travel',tmp_path,model,InMemorySaver(),research_client=object()).query(task)
+    assert len(result['results'][0]['options'])==1 and len(attempts)==2
+    assert attempts[1]['_unverified_source_urls']==['https://blocked.example/pool']
+    assert result['research'][0]['candidate_validation']['accepted']==1
+
+
+@pytest.mark.parametrize('second_focus',['options','availability'])
+async def test_parallel_research_is_shared_and_invalid_focus_cannot_cancel_a_valid_peer(tmp_path,monkeypatch,second_focus):
+    async def found(*args,**kwargs):
+        await asyncio.sleep(.01)
+        return {'status':'completed','sources':[{'url':'https://example.com/hotel-a'}],
+            'candidates':[{'name':'Hotel A','stars':5,'evidence_quote':'Hotel A is five-star.',
+                'source_urls':['https://example.com/hotel-a'],'connections':[],'route_verified':False}]}
+    search=AsyncMock(side_effect=found);monkeypatch.setattr('availability.research.search',search)
+    stock=Stock(tmp_path/'company.sqlite','hotels',Security(tmp_path))
+    async def company(security,domain,name,args):return stock.search(args['query_id'],args['criteria'])
+    monkeypatch.setattr('availability.subagent.call_company',company)
+    model=ScriptedModel(responses=[AIMessage(content='',tool_calls=[
+        {'name':'web_search','args':{'query_index':0,'focus':'options'},'id':'web1','type':'tool_call'},
+        {'name':'web_search','args':{'query_index':0,'focus':second_focus},'id':'web2','type':'tool_call'}]),
+        AIMessage(content='',tool_calls=[{'name':'search_hotels','args':{'query_index':0},'id':'check','type':'tool_call'}]),AIMessage(content='Done')])
+    task=Task(request_id='parallel-research-request',user_id='another-user',session_id='session1',source_message_id=1,
+        queries=[{'domain':'hotels','criteria':{'destination':'Paris','check_in':'2099-12-03','check_out':'2099-12-21','guests':2,'rooms':1}}])
+    result=await Agent('travel',tmp_path,model,InMemorySaver(),research_client=object()).query(task)
+    assert result['results'][0]['status']=='completed' and len(result['results'][0]['options'])==1
+    search.assert_awaited_once()

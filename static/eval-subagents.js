@@ -62,9 +62,29 @@ function renderSubagents(run){
   if(!calls.length)fragment.append(callout(run.subagent_unavailable||'No subagent attempts were captured for this run. This does not claim that an older uncaptured run made no delegations.',true));
   for(const call of [...calls].sort((a,b)=>(a.started||0)-(b.started||0))){
     const task=call.payload||{},execution=call.execution||{},memory=call.memory_trace||execution.memory_trace||{};
+    const analysis=execution.analysis_policy||memory.analysis_policy||execution.response?.analysis_policy||{},modeLabel=value=>value==='llm'?'LLM only':value==='auto'?'Auto GLiNER':value==='laya'?'Auto Laya':'Not captured';
     const card=node('section',undefined,'specialist-card '+call.role),header=node('div',undefined,'specialist-heading');
     header.append(node('h2',agentLabel(call.role)),node('span',call.status,'badge '+(call.status==='returned'?'PASS':call.status==='error'?'ERROR':'SKIP')));card.append(header);
     card.append(mainPromptBanner(call.parent_prompt));
+    card.append(metadata([['Requested analysis mode',modeLabel(task.analysis_mode)],['Applied analysis mode',modeLabel(analysis.mode)],
+        ['GLiNER allowed',typeof analysis.gliner_allowed==='boolean'?(analysis.gliner_allowed?'Yes':'No'):'Not captured'],
+        ['Specialist-local GLiNER used',typeof analysis.gliner_used==='boolean'?(analysis.gliner_used?'Yes':'No'):'Not captured']]));
+    for(const extraction of execution.response?.extraction_analysis||memory.extraction_analysis||[]){
+      card.append(node('h3',extraction.domain+' · '+extraction.stage+(extraction.stage==='research_records'?'':' extraction')),metadata([
+        ['Backend',extraction.backend||'Incomplete'],['Status',extraction.status||'Not captured'],['GLiNER time',(extraction.timings_ms?.gliner??0)+' ms'],
+        ['LLM time',(extraction.timings_ms?.llm??0)+' ms'],['Fallback',extraction.llm_used===false?'Not needed: existing query or resolved evidence':extraction.fallback_reason||'Uncertain fields / source evidence']]));
+      if(extraction.extraction_skipped)card.append(metadata([['Task interpretation','Complete validated brief reused'],['GLiNER','Skipped'],['Extra LLM parsing','Skipped'],['Fallback','Retained for missing or uncertain fields']]));
+      if(extraction.stage==='research_records')card.append(metadata([['Records','Direct JSON from web research'],['Research calls',extraction.research_attempts?.length??0],['Post-research extraction calls',extraction.post_research_extraction_calls],['GLiNER on research records','No']]));
+      if(extraction.work_reuse)card.append(metadata([
+        ['Extraction LLM calls',extraction.llm_attempts?.length??0],
+        ['Candidate calls skipped: GLiNER + evidence',extraction.work_reuse.candidate_llm_calls_avoided??0],
+        ['Resolved records excluded from LLM',extraction.work_reuse.records_not_sent_to_llm??0],
+        ['Task calls skipped: main query reuse',extraction.work_reuse.task_llm_calls_avoided??0]]));
+      if(extraction.reused_query_fields?.length)card.append(jsonBlock(extraction.reused_query_fields,'Existing main query fields reused'));
+      const table=node('table'),head=node('tr');['Type','Extracted text','Used from','Confidence','Validation'].forEach(v=>head.append(node('th',v)));table.append(head);
+      for(const entity of extraction.entities||[]){const row=node('tr');[entity.type,entity.text,entity.backend,typeof entity.confidence==='number'?(entity.confidence*100).toFixed(1)+'%':'Not reported',typeof entity.accepted==='boolean'?(entity.accepted?'Accepted candidate':'Not accepted'):'Supplemental mention'].forEach(v=>row.append(node('td',v)));table.append(row);}
+      card.append(table,node('p','GLiNER scores are uncalibrated model scores; LLM scores are self-reported.','small'),jsonBlock(extraction,'Field sources, uncertain fields and fallback details'));
+    }
     card.append(metadata([['Call',call.id],['Started',date(call.started)],['Duration',call.duration_seconds==null?'Not captured':seconds(call.duration_seconds)],['Parent run',task.parent_run_id||call.run_id],['Own checkpoint thread',memory.checkpoint_thread_id||'Not captured'],['Planning-loop model calls',memory.model_calls_attempted??'Not captured']]));
     if(task.related_hotel?.anchor)card.append(callout('Location anchor from Travel: '+task.related_hotel.anchor.name+' · '+task.related_hotel.anchor.destination+'. Main coordinates this dependency.'));
     if(memory.model_calls_attempted===0&&task.related_hotel?.anchor)card.append(callout('This handoff uses Dining’s direct research path. Zero planning-loop calls does not mean zero research calls.'));

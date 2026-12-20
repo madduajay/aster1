@@ -19,7 +19,8 @@ including their parent chains and pending writes. The SQLite files are retained.
 execution does not join the init task or acquire a lock held by preload. Atomic
 cache writes prevent a delayed preload from replacing a newer publication.
 Preload uses the published-view peek API and does not start model-based
-materialization. An incomplete peek cannot satisfy a foreground cache lookup.
+materialization. A peek can satisfy a foreground lookup only for its existing,
+unexpired, privacy-valid requested contexts; catalog membership alone is insufficient.
 
 Every prompt is captured through the Memory Service before model execution.
 The service applies the existing ownership and secret policy and retains the
@@ -85,11 +86,28 @@ deadline is separate from physical cache retention (currently 24 hours).
 Corrections, exclusions and source edits bypass cached visibility immediately.
 Readers never fall through to an old context after a revocation rebuild.
 
-A temporary identity/selection provider failure defers that individual context,
-rather than aborting every other context's publication. Its previous safe payload
-and watermarks remain referenced, and the response lists `deferred_contexts`.
-Requests needing a deferred context retry materialization; an unavailable result
-is never cached as verified absence. Its uncovered events remain available.
+D1 and D2 prepare Context Builder snapshots for **all known user contexts** before
+publishing the next head. Builds share a two-context concurrency limit, retain
+the existing identity, embedding, selection, graph, citation and token-budget
+checks, and retry only failed contexts once. Persistent validation/provider
+failure aborts publication with `snapshot_incomplete`: the prior validated head
+and unprocessed L0 delta remain intact. No partial learning watermark is advanced.
+
+Routine TTL/cold-cache refreshes read these ready immutable snapshots; they do
+not repeat embeddings or LLM selection. Legacy `deferred_contexts` can still
+describe a failed attempt at a newer snapshot. A prior payload remains usable
+only while its privacy guard, materialization policy and evidence expiry are
+valid; its original watermarks keep newer turns in the short-term overlay.
+
+A context first encountered between D1 runs, or one made invalid by expiry or
+revocation, retains a foreground fallback through the full retrieval/validation
+pipeline for the **requested contexts only**. Unrelated contexts do not delay it.
+Unavailable builds remain explicitly deferred, never verified absence. Valid
+other contexts keep their sparse payload versions and coverage. A newer D1/D2
+publication arriving during a fallback wins; the reader rechecks it instead of
+overwriting it or rebuilding every context. The publication response records
+`refresh` timings, built/reused IDs and retry causes. Prompt cache evidence carries
+these as `last_publication_read`, distinct from the current Redis hit/miss.
 
 ## D1 and D2
 

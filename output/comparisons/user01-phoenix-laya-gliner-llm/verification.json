@@ -1,0 +1,193 @@
+{
+  "laya": {
+    "prompt_id": 10114,
+    "run_id": "374c80e3be5fce664b116f6caf4c246b",
+    "session_id": "814853a6835a25d727cdab09b8f13b41",
+    "local_heads_retained": [],
+    "final_field_backends": {
+      "topics": "llm",
+      "intents": "llm",
+      "complexity": "llm",
+      "memory_required": "llm",
+      "memory_scopes": "llm",
+      "subagents": "llm",
+      "dialogue_act": "llm"
+    },
+    "stages": {
+      "context_resolver": {
+        "backend": "llm",
+        "reason": null
+      },
+      "research_router": {
+        "backend": "llm",
+        "reason": "Full conversation and memory interpretation"
+      }
+    },
+    "entity_backends": [
+      "llm"
+    ],
+    "accepted_names": [
+      "Star of India",
+      "City of Spice",
+      "Dakshin",
+      "Thai E-San",
+      "BangRak",
+      "Wild Thaiger",
+      "North Italia"
+    ],
+    "accepted_count": 7,
+    "rejected": [],
+    "child_mode": {
+      "version": 1,
+      "mode": "laya",
+      "source": "task_envelope",
+      "gliner_allowed": false,
+      "gliner_used": false,
+      "note": "Complete validated briefs skip extraction. Auto GLiNER retains confident local spans; Auto Laya uses LLM entity fallback and bypasses GLiNER. LLM only bypasses both local models. Planning and web research use LLMs."
+    },
+    "complete_brief_skipped_extraction": true,
+    "post_research_extraction_calls": 0,
+    "research_calls": 1,
+    "final_names_equal_validated_names": true,
+    "cache": [
+      {
+        "version": 23,
+        "context_label": "C1",
+        "label": "Dining",
+        "cache_hit": true
+      }
+    ]
+  },
+  "auto": {
+    "prompt_id": 10116,
+    "run_id": "e180dbab858ab82b01cd3a4f4be49735",
+    "session_id": "453317dd8e3a1762450afc522faae455",
+    "local_heads_retained": [
+      "topics",
+      "intents",
+      "complexity",
+      "subagents"
+    ],
+    "final_field_backends": {
+      "topics": "gliner",
+      "intents": "gliner",
+      "complexity": "gliner",
+      "memory_required": "llm",
+      "memory_scopes": "llm",
+      "subagents": "gliner",
+      "dialogue_act": "llm"
+    },
+    "stages": {
+      "context_resolver": {
+        "backend": "hybrid",
+        "reason": null
+      },
+      "research_router": {
+        "backend": "hybrid",
+        "reason": "Source-checked field-level classification"
+      }
+    },
+    "entity_backends": [
+      "gliner"
+    ],
+    "accepted_names": [
+      "Pizzeria Bianco",
+      "Tratto",
+      "Lom Wong",
+      "Thai E-San",
+      "BangRak",
+      "Mantra Indian Cuisine",
+      "City of Spice",
+      "Thai Basil"
+    ],
+    "accepted_count": 8,
+    "rejected": [],
+    "child_mode": {
+      "version": 1,
+      "mode": "auto",
+      "source": "task_envelope",
+      "gliner_allowed": true,
+      "gliner_used": false,
+      "note": "Complete validated briefs skip extraction. Auto GLiNER retains confident local spans; Auto Laya uses LLM entity fallback and bypasses GLiNER. LLM only bypasses both local models. Planning and web research use LLMs."
+    },
+    "complete_brief_skipped_extraction": true,
+    "post_research_extraction_calls": 0,
+    "research_calls": 1,
+    "final_names_equal_validated_names": true,
+    "cache": [
+      {
+        "version": 23,
+        "context_label": "C1",
+        "label": "Dining",
+        "cache_hit": true
+      }
+    ]
+  },
+  "llm": {
+    "prompt_id": 10118,
+    "run_id": "60bdcbcfb3ccbc5231df13a0a9852d6c",
+    "session_id": "038526e7a80a1a1bd45cff42f639818c",
+    "local_heads_retained": [],
+    "final_field_backends": {
+      "topics": "llm",
+      "intents": "llm",
+      "complexity": "llm",
+      "memory_required": "llm",
+      "memory_scopes": "llm",
+      "subagents": "llm",
+      "dialogue_act": "llm"
+    },
+    "stages": {
+      "context_resolver": {
+        "backend": "llm",
+        "reason": null
+      },
+      "research_router": {
+        "backend": "llm",
+        "reason": "Full conversation and memory interpretation"
+      }
+    },
+    "entity_backends": [
+      "llm"
+    ],
+    "accepted_names": [
+      "Feel in India",
+      "Nook Kitchen",
+      "Chilte",
+      "Lom Wong",
+      "Dahlia Tapas Tequila & Wine",
+      "Roosevelt"
+    ],
+    "accepted_count": 6,
+    "rejected": [
+      {
+        "name": "Kai Restaurant",
+        "reason": "Candidate name is absent from the research prose"
+      },
+      {
+        "name": "Feringhee Modern Indian Cuisine",
+        "reason": "Candidate name is absent from the research prose"
+      }
+    ],
+    "child_mode": {
+      "version": 1,
+      "mode": "llm",
+      "source": "task_envelope",
+      "gliner_allowed": false,
+      "gliner_used": false,
+      "note": "Complete validated briefs skip extraction. Auto GLiNER retains confident local spans; Auto Laya uses LLM entity fallback and bypasses GLiNER. LLM only bypasses both local models. Planning and web research use LLMs."
+    },
+    "complete_brief_skipped_extraction": true,
+    "post_research_extraction_calls": 0,
+    "research_calls": 1,
+    "final_names_equal_validated_names": true,
+    "cache": [
+      {
+        "version": 23,
+        "context_label": "C1",
+        "label": "Dining",
+        "cache_hit": true
+      }
+    ]
+  }
+}

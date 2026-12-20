@@ -1,0 +1,233 @@
+{
+  "auto": {
+    "prompt": 10184,
+    "total": 52.861530780792236,
+    "classification": 4.83896,
+    "local_ms": {
+      "gliner": 374.69,
+      "laya": 0,
+      "llm": 4464.27
+    },
+    "context": 0.01109,
+    "context_attempts": [],
+    "stages": {
+      "context_resolver": {
+        "backend": "hybrid",
+        "reason": null
+      },
+      "research_router": {
+        "backend": "llm",
+        "reason": "Full conversation and memory interpretation"
+      }
+    },
+    "research_seconds": 22.691,
+    "research_calls": 1,
+    "travel_seconds": 33.89027500152588,
+    "post_travel": 3.1345648765563965,
+    "llm_fields": [
+      "topics",
+      "intents",
+      "complexity",
+      "memory_required",
+      "memory_scopes",
+      "entities"
+    ],
+    "field_sources": {
+      "topics": "llm",
+      "intents": "hybrid",
+      "complexity": "llm",
+      "memory_required": "llm",
+      "memory_scopes": "llm",
+      "subagents": "gliner",
+      "dialogue_act": "gliner"
+    },
+    "direct_completion": [
+      {
+        "method": "validated_structured_response",
+        "domains": [
+          "hotels"
+        ],
+        "source_message_id": 10184,
+        "coverage_source": "constrained_lookup_request",
+        "final_narrative_model_calls_avoided": 1,
+        "reason": "All requested lookup results and plan persistence are complete"
+      }
+    ],
+    "composition": [
+      {
+        "method": "canonical_only",
+        "parts": 0,
+        "llm_used": false,
+        "duration_seconds": 0.001101
+      }
+    ],
+    "hotels": 5,
+    "child_modes": [
+      {
+        "version": 1,
+        "mode": "auto",
+        "source": "task_envelope",
+        "gliner_allowed": true,
+        "gliner_used": false,
+        "note": "Complete validated briefs skip extraction. Auto GLiNER retains confident local spans; Auto Laya uses LLM entity fallback and bypasses GLiNER. LLM only bypasses both local models. Planning and web research use LLMs."
+      }
+    ]
+  },
+  "laya": {
+    "prompt": 10186,
+    "total": 43.776272773742676,
+    "classification": 7.2559,
+    "local_ms": {
+      "gliner": 0,
+      "laya": 777.04,
+      "llm": 6478.86
+    },
+    "context": 0.0129,
+    "context_attempts": [],
+    "stages": {
+      "context_resolver": {
+        "backend": "exact_repeat",
+        "reason": null
+      },
+      "research_router": {
+        "backend": "llm",
+        "reason": "Full conversation and memory interpretation"
+      }
+    },
+    "research_seconds": 16.5676,
+    "research_calls": 1,
+    "travel_seconds": 21.08946704864502,
+    "post_travel": 5.163587808609009,
+    "llm_fields": [
+      "intents",
+      "complexity",
+      "memory_required",
+      "memory_scopes",
+      "dialogue_act",
+      "topics",
+      "entities"
+    ],
+    "field_sources": {
+      "topics": "hybrid",
+      "intents": "llm",
+      "complexity": "llm",
+      "memory_required": "llm",
+      "memory_scopes": "llm",
+      "subagents": "laya",
+      "dialogue_act": "llm"
+    },
+    "direct_completion": [
+      {
+        "method": "validated_structured_response",
+        "domains": [
+          "hotels"
+        ],
+        "source_message_id": 10186,
+        "coverage_source": "semantic_router",
+        "final_narrative_model_calls_avoided": 1,
+        "reason": "All requested lookup results and plan persistence are complete"
+      }
+    ],
+    "composition": [
+      {
+        "method": "canonical_only",
+        "parts": 0,
+        "llm_used": false,
+        "duration_seconds": 0.001094
+      }
+    ],
+    "hotels": 3,
+    "child_modes": [
+      {
+        "version": 1,
+        "mode": "laya",
+        "source": "task_envelope",
+        "gliner_allowed": false,
+        "gliner_used": false,
+        "note": "Complete validated briefs skip extraction. Auto GLiNER retains confident local spans; Auto Laya uses LLM entity fallback and bypasses GLiNER. LLM only bypasses both local models. Planning and web research use LLMs."
+      }
+    ]
+  },
+  "llm": {
+    "prompt": 10188,
+    "total": 36.346439838409424,
+    "classification": 6.5287299999999995,
+    "local_ms": {
+      "gliner": 0,
+      "laya": 0,
+      "llm": 6528.73
+    },
+    "context": 1.81479,
+    "context_attempts": [
+      {
+        "attempt": 1,
+        "status": "success",
+        "duration_ms": 1795.68
+      }
+    ],
+    "stages": {
+      "context_resolver": {
+        "backend": "llm",
+        "reason": null
+      },
+      "research_router": {
+        "backend": "llm",
+        "reason": "Full conversation and memory interpretation"
+      }
+    },
+    "research_seconds": 14.0007,
+    "research_calls": 1,
+    "travel_seconds": 17.66350793838501,
+    "post_travel": 3.523555040359497,
+    "llm_fields": [
+      "topics",
+      "intents",
+      "complexity",
+      "memory_required",
+      "memory_scopes",
+      "subagents",
+      "dialogue_act",
+      "entities"
+    ],
+    "field_sources": {
+      "topics": "llm",
+      "intents": "llm",
+      "complexity": "llm",
+      "memory_required": "llm",
+      "memory_scopes": "llm",
+      "subagents": "llm",
+      "dialogue_act": "llm"
+    },
+    "direct_completion": [
+      {
+        "method": "validated_structured_response",
+        "domains": [
+          "hotels"
+        ],
+        "source_message_id": 10188,
+        "coverage_source": "semantic_router",
+        "final_narrative_model_calls_avoided": 1,
+        "reason": "All requested lookup results and plan persistence are complete"
+      }
+    ],
+    "composition": [
+      {
+        "method": "canonical_only",
+        "parts": 0,
+        "llm_used": false,
+        "duration_seconds": 0.001072
+      }
+    ],
+    "hotels": 4,
+    "child_modes": [
+      {
+        "version": 1,
+        "mode": "llm",
+        "source": "task_envelope",
+        "gliner_allowed": false,
+        "gliner_used": false,
+        "note": "Complete validated briefs skip extraction. Auto GLiNER retains confident local spans; Auto Laya uses LLM entity fallback and bypasses GLiNER. LLM only bypasses both local models. Planning and web research use LLMs."
+      }
+    ]
+  }
+}

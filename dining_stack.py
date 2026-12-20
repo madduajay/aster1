@@ -17,6 +17,7 @@ SERVICES={'memory-service':('aster-memory',55474,['-m','personal_agent.knowledge
     'company':('company-dining',55469,['-m','dining_company.app']),
     'company-hotels':('company-hotels',55470,['-m','availability.company','hotels']),
     'company-flights':('company-flights',55471,['-m','availability.company','flights']),
+    'dining-travel-mcp':('dining-travel-mcp',55475,['-m','availability.unified_mcp']),
     'dining-agent':('dining-subagent',55472,['-m','availability.subagent','dining']),
     'travel-agent':('travel-subagent',55473,['-m','availability.subagent','travel'])}
 

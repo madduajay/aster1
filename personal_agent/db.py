@@ -151,6 +151,8 @@ class Database:
                 INSERT INTO facts_fts(rowid,text) VALUES(new.id,new.text); END""")
         from .layered_memory import MemoryStore
         MemoryStore.migrate(self)
+        from .nlu_schema import migrate as migrate_turn_analysis
+        migrate_turn_analysis(self)
         from .knowledge.storage import migrate as migrate_storage_design
         migrate_storage_design(self)
         from .knowledge.cache import migrate as migrate_context_cache

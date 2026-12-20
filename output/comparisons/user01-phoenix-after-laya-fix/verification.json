@@ -1,0 +1,623 @@
+{
+  "laya": {
+    "prompt_id": 10136,
+    "session_id": "80adadc389abb2f5cf53814bac813074",
+    "run_id": "e6247f650754003b3e798caaa6076cca",
+    "prediction": {
+      "topics": [
+        "Dining"
+      ],
+      "intents": [
+        "recommend"
+      ],
+      "complexity": "low",
+      "memory_required": false,
+      "memory_scopes": [],
+      "subagents": [
+        "dining"
+      ],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "topics": 0.99,
+        "intents": 0.8852,
+        "memory_scopes": 0.96,
+        "subagents": 0.9293,
+        "complexity": 0.98,
+        "memory_required": 0.97,
+        "dialogue_act": 0.98
+      },
+      "entities": [
+        {
+          "type": "city",
+          "text": "phoenix",
+          "source_message": 10136,
+          "start": 30,
+          "end": 37,
+          "confidence": 0.99,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "local_retained": {
+      "topics": {
+        "value": [
+          "Dining"
+        ],
+        "scores": {
+          "Dining": 0.9983
+        }
+      },
+      "intents": {
+        "value": [
+          "recommend"
+        ],
+        "scores": {
+          "recommend": 0.8852
+        }
+      },
+      "subagents": {
+        "value": [
+          "dining"
+        ],
+        "scores": {
+          "dining": 0.9293
+        },
+        "confidence": 0.9293
+      }
+    },
+    "llm_requested_fields": [
+      "intents",
+      "complexity",
+      "memory_required",
+      "memory_scopes",
+      "dialogue_act",
+      "topics",
+      "entities"
+    ],
+    "field_sources": {
+      "topics": {
+        "backend": "hybrid",
+        "status": "resolved",
+        "confidence": 0.99,
+        "score_type": "mixed",
+        "retained_values": [
+          "Dining"
+        ],
+        "value_scores": {
+          "Dining": 0.9983
+        },
+        "llm_confidence": 0.99,
+        "reason": "multilabel_coverage_requires_review"
+      },
+      "intents": {
+        "backend": "hybrid",
+        "status": "resolved",
+        "confidence": 0.8852,
+        "score_type": "mixed",
+        "retained_values": [
+          "recommend"
+        ],
+        "value_scores": {
+          "recommend": 0.8852
+        },
+        "llm_confidence": 0.99,
+        "reason": "multilabel_coverage_requires_review"
+      },
+      "complexity": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.98,
+        "score_type": "llm_self_reported",
+        "retained_values": [],
+        "value_scores": {},
+        "llm_confidence": 0.98,
+        "reason": "low_confidence"
+      },
+      "memory_required": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.97,
+        "score_type": "llm_self_reported",
+        "retained_values": [],
+        "value_scores": {},
+        "llm_confidence": 0.97,
+        "reason": "low_confidence"
+      },
+      "memory_scopes": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.96,
+        "score_type": "llm_self_reported",
+        "retained_values": [],
+        "value_scores": {},
+        "llm_confidence": 0.96,
+        "reason": "multilabel_coverage_requires_review"
+      },
+      "subagents": {
+        "backend": "laya",
+        "confidence": 0.9293,
+        "score_type": "option_probability_uncalibrated",
+        "status": "resolved",
+        "value_scores": {
+          "dining": 0.9293
+        }
+      },
+      "dialogue_act": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.98,
+        "score_type": "llm_self_reported",
+        "retained_values": [],
+        "value_scores": {},
+        "llm_confidence": 0.98,
+        "reason": "low_confidence"
+      }
+    },
+    "entity_sources": [
+      {
+        "type": "city",
+        "source_message": 10136,
+        "start": 30,
+        "end": 37,
+        "backend": "llm",
+        "confidence": 0.99,
+        "score_type": "llm_self_reported",
+        "condition_backend": "llm"
+      }
+    ],
+    "routing_stages": {
+      "context_resolver": {
+        "backend": "hybrid",
+        "reason": null
+      },
+      "research_router": {
+        "backend": "hybrid",
+        "reason": "Source-checked field-level classification"
+      }
+    },
+    "context_router_llm_attempts": 0,
+    "research_router_llm_calls": 0,
+    "child_mode": {
+      "version": 1,
+      "mode": "laya",
+      "source": "task_envelope",
+      "gliner_allowed": false,
+      "gliner_used": false,
+      "note": "Complete validated briefs skip extraction. Auto GLiNER retains confident local spans; Auto Laya uses LLM entity fallback and bypasses GLiNER. LLM only bypasses both local models. Planning and web research use LLMs."
+    },
+    "child_query_reused": true,
+    "child_extra_parsing_calls": 0,
+    "child_post_research_extraction_calls": 0,
+    "research_calls": 1,
+    "validated_venues": [
+      "The Gladly",
+      "Vincent on Camelback",
+      "PA’LA Kitchen 24th Street",
+      "Marigold Maison"
+    ],
+    "rejected": [
+      {
+        "name": "NADU Phoenix",
+        "reason": "Candidate name is absent from the research prose"
+      },
+      {
+        "name": "Star of India Indian Restaurant",
+        "reason": "Candidate name is absent from the research prose"
+      },
+      {
+        "name": "First & Last Phoenix Restaurant + Bar",
+        "reason": "Candidate name is absent from the research prose"
+      },
+      {
+        "name": "Latha Restaurant",
+        "reason": "Candidate name is absent from the research prose"
+      },
+      {
+        "name": "Matilda’s Restaurant",
+        "reason": "Candidate name is absent from the research prose"
+      },
+      {
+        "name": "Rokerij Restaurant",
+        "reason": "Candidate name is absent from the research prose"
+      }
+    ],
+    "final_names_equal_validated": true,
+    "cache_head": 32,
+    "cache_hit": true,
+    "cache_contexts": [
+      {
+        "version": 32,
+        "context_label": "C1",
+        "label": "Dining",
+        "cache_hit": true
+      }
+    ],
+    "specialist_memory_note_ids": [
+      "fact:105",
+      "fact:100",
+      "fact:752",
+      "fact:750",
+      "fact:101",
+      "fact:108",
+      "fact:102",
+      "fact:99"
+    ],
+    "specialist_memory_fingerprint": "7e5ba0ace6d45ea9f3b6f10cad91ffdfaffd41262dc96c85bba7b5098b47ffae"
+  },
+  "auto": {
+    "prompt_id": 10132,
+    "session_id": "97de6ed094ee422de9418d694364b936",
+    "run_id": "b337154375b7108e74b64a72dd910530",
+    "prediction": {
+      "topics": [
+        "Dining"
+      ],
+      "intents": [
+        "recommend"
+      ],
+      "complexity": "medium",
+      "memory_required": false,
+      "memory_scopes": [],
+      "subagents": [
+        "dining"
+      ],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "topics": 0.9581979513168335,
+        "intents": 0.9644677639007568,
+        "complexity": 0.8626080751419067,
+        "memory_required": 0.96,
+        "memory_scopes": 0.95,
+        "subagents": 0.9550533294677734,
+        "dialogue_act": 0.99
+      },
+      "entities": [
+        {
+          "type": "city",
+          "text": "phoenix",
+          "source_message": 10132,
+          "start": 30,
+          "end": 37,
+          "confidence": 0.9991476535797119,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "local_retained": {
+      "topics": {
+        "value": [
+          "Dining"
+        ],
+        "scores": {
+          "Dining": 0.9581979513168335
+        },
+        "confidence": 0.9581979513168335
+      },
+      "intents": {
+        "value": [
+          "recommend"
+        ],
+        "scores": {
+          "recommend": 0.9644677639007568
+        },
+        "confidence": 0.9644677639007568
+      },
+      "complexity": {
+        "value": "medium",
+        "scores": {},
+        "confidence": 0.8626080751419067
+      },
+      "subagents": {
+        "value": [
+          "dining"
+        ],
+        "scores": {
+          "dining": 0.9550533294677734
+        },
+        "confidence": 0.9550533294677734
+      }
+    },
+    "llm_requested_fields": [
+      "memory_required",
+      "memory_scopes",
+      "dialogue_act"
+    ],
+    "field_sources": {
+      "topics": {
+        "backend": "gliner",
+        "confidence": 0.9581979513168335,
+        "score_type": "model_score_uncalibrated",
+        "status": "resolved",
+        "value_scores": {
+          "Dining": 0.9581979513168335
+        }
+      },
+      "intents": {
+        "backend": "gliner",
+        "confidence": 0.9644677639007568,
+        "score_type": "model_score_uncalibrated",
+        "status": "resolved",
+        "value_scores": {
+          "recommend": 0.9644677639007568
+        }
+      },
+      "complexity": {
+        "backend": "gliner",
+        "confidence": 0.8626080751419067,
+        "score_type": "model_score_uncalibrated",
+        "status": "resolved"
+      },
+      "memory_required": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.96,
+        "score_type": "llm_self_reported",
+        "retained_values": [],
+        "value_scores": {},
+        "llm_confidence": 0.96,
+        "reason": "low_confidence"
+      },
+      "memory_scopes": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.95,
+        "score_type": "llm_self_reported",
+        "retained_values": [],
+        "value_scores": {},
+        "llm_confidence": 0.95,
+        "reason": "uncertain_labels"
+      },
+      "subagents": {
+        "backend": "gliner",
+        "confidence": 0.9550533294677734,
+        "score_type": "model_score_uncalibrated",
+        "status": "resolved",
+        "value_scores": {
+          "dining": 0.9550533294677734
+        }
+      },
+      "dialogue_act": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.99,
+        "score_type": "llm_self_reported",
+        "retained_values": [],
+        "value_scores": {},
+        "llm_confidence": 0.99,
+        "reason": "low_confidence"
+      }
+    },
+    "entity_sources": [
+      {
+        "type": "city",
+        "source_message": 10132,
+        "start": 30,
+        "end": 37,
+        "backend": "gliner",
+        "score_type": "model_score_uncalibrated",
+        "confidence": 0.9991476535797119,
+        "condition_backend": "gliner"
+      }
+    ],
+    "routing_stages": {
+      "context_resolver": {
+        "backend": "hybrid",
+        "reason": null
+      },
+      "research_router": {
+        "backend": "hybrid",
+        "reason": "Source-checked field-level classification"
+      }
+    },
+    "context_router_llm_attempts": 0,
+    "research_router_llm_calls": 0,
+    "child_mode": {
+      "version": 1,
+      "mode": "auto",
+      "source": "task_envelope",
+      "gliner_allowed": true,
+      "gliner_used": false,
+      "note": "Complete validated briefs skip extraction. Auto GLiNER retains confident local spans; Auto Laya uses LLM entity fallback and bypasses GLiNER. LLM only bypasses both local models. Planning and web research use LLMs."
+    },
+    "child_query_reused": true,
+    "child_extra_parsing_calls": 0,
+    "child_post_research_extraction_calls": 0,
+    "research_calls": 1,
+    "validated_venues": [
+      "Lom Wong",
+      "LeDu Thai",
+      "Homme Thai Supper Club",
+      "Thai E-San",
+      "Star of India",
+      "Marigold Maison",
+      "Dakshin"
+    ],
+    "rejected": [],
+    "final_names_equal_validated": true,
+    "cache_head": 31,
+    "cache_hit": true,
+    "cache_contexts": [
+      {
+        "version": 31,
+        "context_label": "C1",
+        "label": "Dining",
+        "cache_hit": true
+      }
+    ],
+    "specialist_memory_note_ids": [
+      "fact:99",
+      "fact:752",
+      "fact:750",
+      "fact:108",
+      "fact:102",
+      "fact:110",
+      "fact:100",
+      "fact:105"
+    ],
+    "specialist_memory_fingerprint": "c957b374abdffa960cf7a7afeffab2dbec7ee831732e4e31f099a8b0ff6b61f6"
+  },
+  "llm": {
+    "prompt_id": 10134,
+    "session_id": "15c936adf6a897d051c6f5e859f1e0f6",
+    "run_id": "89b45847d85290013eaf85475322ec83",
+    "prediction": {
+      "topics": [
+        "Dining"
+      ],
+      "intents": [
+        "recommend",
+        "research"
+      ],
+      "complexity": "low",
+      "memory_required": false,
+      "memory_scopes": [],
+      "subagents": [
+        "dining"
+      ],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "topics": 0.98,
+        "intents": 0.93,
+        "complexity": 0.96,
+        "memory_required": 0.99,
+        "memory_scopes": 0.99,
+        "subagents": 0.98,
+        "dialogue_act": 0.97
+      },
+      "entities": [
+        {
+          "type": "city",
+          "text": "phoenix",
+          "source_message": 10134,
+          "start": 30,
+          "end": 37,
+          "confidence": 0.99,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "local_retained": {},
+    "llm_requested_fields": [
+      "topics",
+      "intents",
+      "complexity",
+      "memory_required",
+      "memory_scopes",
+      "subagents",
+      "dialogue_act",
+      "entities"
+    ],
+    "field_sources": {
+      "topics": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.98,
+        "score_type": "llm_self_reported"
+      },
+      "intents": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.93,
+        "score_type": "llm_self_reported"
+      },
+      "complexity": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.96,
+        "score_type": "llm_self_reported"
+      },
+      "memory_required": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.99,
+        "score_type": "llm_self_reported"
+      },
+      "memory_scopes": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.99,
+        "score_type": "llm_self_reported"
+      },
+      "subagents": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.98,
+        "score_type": "llm_self_reported"
+      },
+      "dialogue_act": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.97,
+        "score_type": "llm_self_reported"
+      }
+    },
+    "entity_sources": [
+      {
+        "type": "city",
+        "source_message": 10134,
+        "start": 30,
+        "end": 37,
+        "backend": "llm",
+        "condition_backend": "llm",
+        "confidence": 0.99,
+        "score_type": "llm_self_reported"
+      }
+    ],
+    "routing_stages": {
+      "context_resolver": {
+        "backend": "llm",
+        "reason": null
+      },
+      "research_router": {
+        "backend": "llm",
+        "reason": "Full conversation and memory interpretation"
+      }
+    },
+    "context_router_llm_attempts": 1,
+    "research_router_llm_calls": 1,
+    "child_mode": {
+      "version": 1,
+      "mode": "llm",
+      "source": "task_envelope",
+      "gliner_allowed": false,
+      "gliner_used": false,
+      "note": "Complete validated briefs skip extraction. Auto GLiNER retains confident local spans; Auto Laya uses LLM entity fallback and bypasses GLiNER. LLM only bypasses both local models. Planning and web research use LLMs."
+    },
+    "child_query_reused": true,
+    "child_extra_parsing_calls": 0,
+    "child_post_research_extraction_calls": 0,
+    "research_calls": 1,
+    "validated_venues": [
+      "Lom Wong",
+      "Latha",
+      "Glai Baan",
+      "Pizzeria Bianco"
+    ],
+    "rejected": [],
+    "final_names_equal_validated": true,
+    "cache_head": 31,
+    "cache_hit": true,
+    "cache_contexts": [
+      {
+        "version": 31,
+        "context_label": "C1",
+        "label": "Dining",
+        "cache_hit": true
+      }
+    ],
+    "specialist_memory_note_ids": [
+      "fact:99",
+      "fact:752",
+      "fact:750",
+      "fact:108",
+      "fact:102",
+      "fact:110",
+      "fact:100",
+      "fact:105"
+    ],
+    "specialist_memory_fingerprint": "c957b374abdffa960cf7a7afeffab2dbec7ee831732e4e31f099a8b0ff6b61f6"
+  }
+}

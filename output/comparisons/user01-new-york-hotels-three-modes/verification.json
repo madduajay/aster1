@@ -1,0 +1,1057 @@
+{
+  "laya": {
+    "trace_capture_incomplete": false,
+    "phase_timestamps_complete": true,
+    "prompt_id": 10144,
+    "session_id": "48c612b9fe4e57b4c27d46504644f65a",
+    "prediction": {
+      "topics": [
+        "Travel"
+      ],
+      "intents": [
+        "recommend",
+        "check_availability"
+      ],
+      "complexity": "low",
+      "memory_required": false,
+      "memory_scopes": [],
+      "subagents": [
+        "travel"
+      ],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "topics": 0.99,
+        "intents": 0.93,
+        "memory_scopes": 0.88,
+        "subagents": 0.9242,
+        "complexity": 0.84,
+        "memory_required": 0.9,
+        "dialogue_act": 0.96
+      },
+      "entities": [
+        {
+          "type": "city",
+          "text": "new york",
+          "source_message": 10144,
+          "start": 18,
+          "end": 26,
+          "confidence": 0.99,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "star_rating",
+          "text": "5 star",
+          "source_message": 10144,
+          "start": 27,
+          "end": 33,
+          "confidence": 0.98,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "adults",
+          "text": "2 people",
+          "source_message": 10144,
+          "start": 38,
+          "end": 46,
+          "confidence": 0.92,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "amenity",
+          "text": "swimming pool",
+          "source_message": 10144,
+          "start": 52,
+          "end": 65,
+          "confidence": 0.99,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_in",
+          "text": "dec 21st",
+          "source_message": 10144,
+          "start": 76,
+          "end": 84,
+          "confidence": 0.98,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_out",
+          "text": "dec 30th",
+          "source_message": 10144,
+          "start": 98,
+          "end": 106,
+          "confidence": 0.98,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "local_retained": {
+      "topics": {
+        "value": [
+          "Travel"
+        ],
+        "scores": {
+          "Travel": 0.9974
+        }
+      },
+      "intents": {
+        "value": [
+          "recommend"
+        ],
+        "scores": {
+          "recommend": 0.968
+        }
+      },
+      "subagents": {
+        "value": [
+          "travel"
+        ],
+        "scores": {
+          "travel": 0.9242
+        },
+        "confidence": 0.9242
+      }
+    },
+    "llm_requested_fields": [
+      "intents",
+      "complexity",
+      "memory_required",
+      "memory_scopes",
+      "dialogue_act",
+      "topics",
+      "entities"
+    ],
+    "field_sources": {
+      "topics": {
+        "backend": "hybrid",
+        "status": "resolved",
+        "confidence": 0.99,
+        "score_type": "mixed",
+        "retained_values": [
+          "Travel"
+        ],
+        "value_scores": {
+          "Travel": 0.9974
+        },
+        "llm_confidence": 0.99,
+        "reason": "multilabel_coverage_requires_review"
+      },
+      "intents": {
+        "backend": "hybrid",
+        "status": "resolved",
+        "confidence": 0.93,
+        "score_type": "mixed",
+        "retained_values": [
+          "recommend"
+        ],
+        "value_scores": {
+          "recommend": 0.968
+        },
+        "llm_confidence": 0.93,
+        "reason": "multilabel_coverage_requires_review"
+      },
+      "complexity": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.84,
+        "score_type": "llm_self_reported",
+        "retained_values": [],
+        "value_scores": {},
+        "llm_confidence": 0.84,
+        "reason": "low_confidence"
+      },
+      "memory_required": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.9,
+        "score_type": "llm_self_reported",
+        "retained_values": [],
+        "value_scores": {},
+        "llm_confidence": 0.9,
+        "reason": "low_confidence"
+      },
+      "memory_scopes": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.88,
+        "score_type": "llm_self_reported",
+        "retained_values": [],
+        "value_scores": {},
+        "llm_confidence": 0.88,
+        "reason": "multilabel_coverage_requires_review"
+      },
+      "subagents": {
+        "backend": "laya",
+        "confidence": 0.9242,
+        "score_type": "option_probability_uncalibrated",
+        "status": "resolved",
+        "value_scores": {
+          "travel": 0.9242
+        }
+      },
+      "dialogue_act": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.96,
+        "score_type": "llm_self_reported",
+        "retained_values": [],
+        "value_scores": {},
+        "llm_confidence": 0.96,
+        "reason": "low_confidence"
+      }
+    },
+    "entity_sources": [
+      {
+        "type": "city",
+        "source_message": 10144,
+        "start": 18,
+        "end": 26,
+        "backend": "llm",
+        "confidence": 0.99,
+        "score_type": "llm_self_reported",
+        "condition_backend": "llm"
+      },
+      {
+        "type": "star_rating",
+        "source_message": 10144,
+        "start": 27,
+        "end": 33,
+        "backend": "llm",
+        "confidence": 0.98,
+        "score_type": "llm_self_reported",
+        "condition_backend": "llm"
+      },
+      {
+        "type": "adults",
+        "source_message": 10144,
+        "start": 38,
+        "end": 46,
+        "backend": "llm",
+        "confidence": 0.92,
+        "score_type": "llm_self_reported",
+        "condition_backend": "llm"
+      },
+      {
+        "type": "amenity",
+        "source_message": 10144,
+        "start": 52,
+        "end": 65,
+        "backend": "llm",
+        "confidence": 0.99,
+        "score_type": "llm_self_reported",
+        "condition_backend": "llm"
+      },
+      {
+        "type": "check_in",
+        "source_message": 10144,
+        "start": 76,
+        "end": 84,
+        "backend": "llm",
+        "confidence": 0.98,
+        "score_type": "llm_self_reported",
+        "condition_backend": "llm"
+      },
+      {
+        "type": "check_out",
+        "source_message": 10144,
+        "start": 98,
+        "end": 106,
+        "backend": "llm",
+        "confidence": 0.98,
+        "score_type": "llm_self_reported",
+        "condition_backend": "llm"
+      }
+    ],
+    "stages": {
+      "context_resolver": {
+        "backend": "llm",
+        "reason": null
+      },
+      "research_router": {
+        "backend": "llm",
+        "reason": "Full conversation and memory interpretation"
+      }
+    },
+    "context_router_llm_attempts": 1,
+    "research_router_llm_calls": 1,
+    "travel_mode": {
+      "version": 1,
+      "mode": "laya",
+      "source": "task_envelope",
+      "gliner_allowed": false,
+      "gliner_used": false,
+      "note": "Complete validated briefs skip extraction. Auto GLiNER retains confident local spans; Auto Laya uses LLM entity fallback and bypasses GLiNER. LLM only bypasses both local models. Planning and web research use LLMs."
+    },
+    "queries": [
+      {
+        "domain": "hotels",
+        "criteria": {
+          "destination": "New York",
+          "check_in": "2026-12-21",
+          "check_out": "2026-12-30",
+          "guests": 2,
+          "stars": 5,
+          "rooms": 1
+        },
+        "query_id": "",
+        "research": true,
+        "research_only": false,
+        "research_goal": ""
+      }
+    ],
+    "criteria_preserved": {
+      "destination": true,
+      "five_stars": true,
+      "two_guests": true,
+      "check_in": true,
+      "check_out": true,
+      "pool_in_task_brief": true
+    },
+    "rooms_evidence": [
+      {
+        "query_index": 0,
+        "field": "rooms",
+        "source_kind": "saved_preference",
+        "memory_key": "preference.travel.rooms",
+        "source_message": null,
+        "source_message_ids": []
+      }
+    ],
+    "brief_reused": true,
+    "post_research_extraction_calls": 0,
+    "research_calls": 2,
+    "validated_candidate_names": [
+      "Park Hyatt New York",
+      "The Peninsula New York",
+      "Mandarin Oriental, New York",
+      "Four Seasons Hotel New York Downtown",
+      "The Ritz-Carlton New York, NoMad"
+    ],
+    "validation_rejections": [
+      [
+        {
+          "name": "Four Seasons Hotel New York",
+          "reason": "Supporting evidence has no selected cited source"
+        }
+      ],
+      [
+        {
+          "name": "The Chatwal, New York (The Unbound Collection by Hyatt)",
+          "reason": "Candidate name is absent from the research prose"
+        }
+      ]
+    ],
+    "candidate_pool_evidence_needs_review": [
+      {
+        "name": "The Ritz-Carlton New York, NoMad",
+        "evidence": "The Ritz-Carlton New York, NoMad is an official luxury 5-star Ritz-Carlton property in Manhattan, and Marriott’s press materials note AAA Five Diamond designation and expansive luxury accommodations. Review signal: the AAA Five Diamond designation is a strong independent luxury marker, but the retrieved source set did not confirm a swimming pool, so pool status is unknown from this research pass. Cancellation/flexibility details were not found in the source set. ([marriott.com](https://www.marriott.com/content/dam/marriott-digital/rz/us-canada/hws/n/nycro/en_us/document/assets/rz-nycro-press-release-30550.pdf?utm_source=openai#page=2))"
+      }
+    ],
+    "main_tools": [
+      "delegate_travel",
+      "update_travel_plan",
+      "update_travel_plan"
+    ],
+    "cache_head": 35,
+    "cache_hit": true,
+    "last_publication_read": {
+      "materialized_context_ids": [],
+      "reused_context_ids": [
+        "2f6374c9b58f176c68a8b6216f7ae5684eccae61a24164ce31ce79100939321b",
+        "55336fbbd80dc1693d054e872ca2cf135e199b339979adc901b68b8ba7ab39da",
+        "92be161af89027a2b23fb2df72217dfe93581ff58f83c81ff8bcca71c76da057",
+        "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+        "c02bcb82d7922486fd3054e44910d9476982364956a7fab2c11b783d263551c0",
+        "f1554a111155c4048d81ac1ee55856f66eaa86d0e5841b3667de0fc968fe5aa6",
+        "4fb7242324de46ee99c3942793a446ead042294f17eb0a0438922ad34ff724f6",
+        "cdad2f6af6d25dff271eb5ee0076da33b4e50fcebdf17dc201a086a0d2633af2",
+        "09a982debbdf95873aea73618076d623316fca5e8bfb3434ec7adfaa9a5a7f85"
+      ],
+      "attempts": [],
+      "generation_retries": 0,
+      "publication_race_retries": 0,
+      "total_ms": 15.2
+    },
+    "memory_note_ids": [
+      "fact:123",
+      "fact:111",
+      "fact:124",
+      "fact:751",
+      "fact:118",
+      "fact:114"
+    ],
+    "memory_fingerprint": "7a209a0439712ee6a6e45032beb9bbe3d6002f5a2f92a416ba0f259a37bac949"
+  },
+  "auto": {
+    "trace_capture_incomplete": false,
+    "phase_timestamps_complete": true,
+    "prompt_id": 10146,
+    "session_id": "3d7b19021a7e293cfb577d989dece2a3",
+    "prediction": {
+      "topics": [
+        "Travel"
+      ],
+      "intents": [
+        "recommend"
+      ],
+      "complexity": "low",
+      "memory_required": true,
+      "memory_scopes": [
+        "user_context"
+      ],
+      "subagents": [
+        "travel"
+      ],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "topics": 0.99,
+        "intents": 0.957705020904541,
+        "complexity": 0.99,
+        "memory_required": 0.8707613348960876,
+        "memory_scopes": 0.88,
+        "subagents": 0.9207157492637634,
+        "dialogue_act": 0.8935682773590088
+      },
+      "entities": [
+        {
+          "type": "city",
+          "text": "new york",
+          "source_message": 10146,
+          "start": 18,
+          "end": 26,
+          "confidence": 0.9969845414161682,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_in",
+          "text": "dec 21st",
+          "source_message": 10146,
+          "start": 76,
+          "end": 84,
+          "confidence": 0.998976469039917,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_out",
+          "text": "dec 30th",
+          "source_message": 10146,
+          "start": 98,
+          "end": 106,
+          "confidence": 0.9964519739151001,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "star_rating",
+          "text": "5 star",
+          "source_message": 10146,
+          "start": 27,
+          "end": 33,
+          "confidence": 0.9704290628433228,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "amenity",
+          "text": "swimming pool",
+          "source_message": 10146,
+          "start": 52,
+          "end": 65,
+          "confidence": 0.9916118383407593,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "local_retained": {
+      "intents": {
+        "value": [
+          "recommend"
+        ],
+        "scores": {
+          "recommend": 0.957705020904541
+        }
+      },
+      "memory_required": {
+        "value": true,
+        "scores": {},
+        "confidence": 0.8707613348960876
+      },
+      "subagents": {
+        "value": [
+          "travel"
+        ],
+        "scores": {
+          "travel": 0.9207157492637634
+        },
+        "confidence": 0.9207157492637634
+      },
+      "dialogue_act": {
+        "value": "standalone_request",
+        "scores": {},
+        "confidence": 0.8935682773590088
+      }
+    },
+    "llm_requested_fields": [
+      "topics",
+      "intents",
+      "complexity",
+      "memory_scopes",
+      "entities"
+    ],
+    "field_sources": {
+      "topics": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.99,
+        "score_type": "llm_self_reported",
+        "retained_values": [],
+        "value_scores": {},
+        "llm_confidence": 0.99,
+        "reason": "uncertain_labels"
+      },
+      "intents": {
+        "backend": "hybrid",
+        "status": "resolved",
+        "confidence": 0.957705020904541,
+        "score_type": "mixed",
+        "retained_values": [
+          "recommend"
+        ],
+        "value_scores": {
+          "recommend": 0.957705020904541
+        },
+        "llm_confidence": 0.99,
+        "reason": "uncertain_labels"
+      },
+      "complexity": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.99,
+        "score_type": "llm_self_reported",
+        "retained_values": [],
+        "value_scores": {},
+        "llm_confidence": 0.99,
+        "reason": "low_confidence"
+      },
+      "memory_required": {
+        "backend": "gliner",
+        "confidence": 0.8707613348960876,
+        "score_type": "model_score_uncalibrated",
+        "status": "resolved"
+      },
+      "memory_scopes": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.88,
+        "score_type": "llm_self_reported",
+        "retained_values": [],
+        "value_scores": {},
+        "llm_confidence": 0.88,
+        "reason": "uncertain_labels"
+      },
+      "subagents": {
+        "backend": "gliner",
+        "confidence": 0.9207157492637634,
+        "score_type": "model_score_uncalibrated",
+        "status": "resolved",
+        "value_scores": {
+          "travel": 0.9207157492637634
+        }
+      },
+      "dialogue_act": {
+        "backend": "gliner",
+        "confidence": 0.8935682773590088,
+        "score_type": "model_score_uncalibrated",
+        "status": "resolved"
+      }
+    },
+    "entity_sources": [
+      {
+        "type": "city",
+        "source_message": 10146,
+        "start": 18,
+        "end": 26,
+        "backend": "gliner",
+        "score_type": "model_score_uncalibrated",
+        "confidence": 0.9969845414161682,
+        "condition_backend": "gliner"
+      },
+      {
+        "type": "check_in",
+        "source_message": 10146,
+        "start": 76,
+        "end": 84,
+        "backend": "gliner",
+        "score_type": "model_score_uncalibrated",
+        "confidence": 0.998976469039917,
+        "condition_backend": "gliner"
+      },
+      {
+        "type": "check_out",
+        "source_message": 10146,
+        "start": 98,
+        "end": 106,
+        "backend": "gliner",
+        "score_type": "model_score_uncalibrated",
+        "confidence": 0.9964519739151001,
+        "condition_backend": "gliner"
+      },
+      {
+        "type": "star_rating",
+        "source_message": 10146,
+        "start": 27,
+        "end": 33,
+        "backend": "gliner",
+        "score_type": "model_score_uncalibrated",
+        "confidence": 0.9704290628433228,
+        "condition_backend": "gliner"
+      },
+      {
+        "type": "amenity",
+        "source_message": 10146,
+        "start": 52,
+        "end": 65,
+        "backend": "gliner",
+        "score_type": "model_score_uncalibrated",
+        "confidence": 0.9916118383407593,
+        "condition_backend": "gliner"
+      }
+    ],
+    "stages": {
+      "context_resolver": {
+        "backend": "hybrid",
+        "reason": null
+      },
+      "research_router": {
+        "backend": "llm",
+        "reason": "Full conversation and memory interpretation"
+      }
+    },
+    "context_router_llm_attempts": 0,
+    "research_router_llm_calls": 1,
+    "travel_mode": {
+      "version": 1,
+      "mode": "auto",
+      "source": "task_envelope",
+      "gliner_allowed": true,
+      "gliner_used": false,
+      "note": "Complete validated briefs skip extraction. Auto GLiNER retains confident local spans; Auto Laya uses LLM entity fallback and bypasses GLiNER. LLM only bypasses both local models. Planning and web research use LLMs."
+    },
+    "queries": [
+      {
+        "domain": "hotels",
+        "criteria": {
+          "destination": "New York",
+          "check_in": "2026-12-21",
+          "check_out": "2026-12-30",
+          "guests": 2,
+          "stars": 5,
+          "rooms": 1
+        },
+        "query_id": "",
+        "research": false,
+        "research_only": false,
+        "research_goal": ""
+      }
+    ],
+    "criteria_preserved": {
+      "destination": true,
+      "five_stars": true,
+      "two_guests": true,
+      "check_in": true,
+      "check_out": true,
+      "pool_in_task_brief": true
+    },
+    "rooms_evidence": [
+      {
+        "query_index": 0,
+        "field": "rooms",
+        "source_kind": "saved_preference",
+        "memory_key": "preference.travel.rooms",
+        "source_message": null,
+        "source_message_ids": []
+      }
+    ],
+    "brief_reused": true,
+    "post_research_extraction_calls": 0,
+    "research_calls": 2,
+    "validated_candidate_names": [
+      "Baccarat Hotel New York",
+      "Mandarin Oriental, New York",
+      "Four Seasons Hotel New York Downtown",
+      "Park Hyatt New York"
+    ],
+    "validation_rejections": [
+      [
+        {
+          "name": "Trump International Hotel & Tower New York",
+          "reason": "Candidate has no source returned by this search"
+        }
+      ],
+      []
+    ],
+    "candidate_pool_evidence_needs_review": [],
+    "main_tools": [
+      "delegate_travel",
+      "update_travel_plan",
+      "update_travel_plan"
+    ],
+    "cache_head": 35,
+    "cache_hit": true,
+    "last_publication_read": {
+      "materialized_context_ids": [],
+      "reused_context_ids": [
+        "2f6374c9b58f176c68a8b6216f7ae5684eccae61a24164ce31ce79100939321b",
+        "55336fbbd80dc1693d054e872ca2cf135e199b339979adc901b68b8ba7ab39da",
+        "92be161af89027a2b23fb2df72217dfe93581ff58f83c81ff8bcca71c76da057",
+        "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+        "c02bcb82d7922486fd3054e44910d9476982364956a7fab2c11b783d263551c0",
+        "f1554a111155c4048d81ac1ee55856f66eaa86d0e5841b3667de0fc968fe5aa6",
+        "4fb7242324de46ee99c3942793a446ead042294f17eb0a0438922ad34ff724f6",
+        "cdad2f6af6d25dff271eb5ee0076da33b4e50fcebdf17dc201a086a0d2633af2",
+        "09a982debbdf95873aea73618076d623316fca5e8bfb3434ec7adfaa9a5a7f85"
+      ],
+      "attempts": [],
+      "generation_retries": 0,
+      "publication_race_retries": 0,
+      "total_ms": 14.08
+    },
+    "memory_note_ids": [
+      "fact:123",
+      "fact:111",
+      "fact:124",
+      "fact:751",
+      "fact:118",
+      "fact:114"
+    ],
+    "memory_fingerprint": "7a209a0439712ee6a6e45032beb9bbe3d6002f5a2f92a416ba0f259a37bac949"
+  },
+  "llm": {
+    "trace_capture_incomplete": true,
+    "phase_timestamps_complete": true,
+    "prompt_id": 10148,
+    "session_id": "f16dcd0d1605dd0c6e45701262163a10",
+    "prediction": {
+      "topics": [
+        "Travel"
+      ],
+      "intents": [
+        "recommend"
+      ],
+      "complexity": "medium",
+      "memory_required": false,
+      "memory_scopes": [],
+      "subagents": [
+        "travel"
+      ],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "topics": 0.99,
+        "intents": 0.93,
+        "complexity": 0.82,
+        "memory_required": 0.9,
+        "memory_scopes": 0.95,
+        "subagents": 0.98,
+        "dialogue_act": 0.97
+      },
+      "entities": [
+        {
+          "type": "city",
+          "text": "new york",
+          "source_message": 10148,
+          "start": 18,
+          "end": 26,
+          "confidence": 0.99,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "star_rating",
+          "text": "5 star",
+          "source_message": 10148,
+          "start": 27,
+          "end": 33,
+          "confidence": 0.99,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "party_size",
+          "text": "2 people",
+          "source_message": 10148,
+          "start": 38,
+          "end": 46,
+          "confidence": 0.98,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "amenity",
+          "text": "swimming pool",
+          "source_message": 10148,
+          "start": 52,
+          "end": 65,
+          "confidence": 0.99,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_in",
+          "text": "dec 21st",
+          "source_message": 10148,
+          "start": 76,
+          "end": 84,
+          "confidence": 0.99,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_out",
+          "text": "dec 30th",
+          "source_message": 10148,
+          "start": 98,
+          "end": 106,
+          "confidence": 0.99,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "local_retained": {},
+    "llm_requested_fields": [
+      "topics",
+      "intents",
+      "complexity",
+      "memory_required",
+      "memory_scopes",
+      "subagents",
+      "dialogue_act",
+      "entities"
+    ],
+    "field_sources": {
+      "topics": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.99,
+        "score_type": "llm_self_reported"
+      },
+      "intents": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.93,
+        "score_type": "llm_self_reported"
+      },
+      "complexity": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.82,
+        "score_type": "llm_self_reported"
+      },
+      "memory_required": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.9,
+        "score_type": "llm_self_reported"
+      },
+      "memory_scopes": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.95,
+        "score_type": "llm_self_reported"
+      },
+      "subagents": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.98,
+        "score_type": "llm_self_reported"
+      },
+      "dialogue_act": {
+        "backend": "llm",
+        "status": "resolved",
+        "confidence": 0.97,
+        "score_type": "llm_self_reported"
+      }
+    },
+    "entity_sources": [
+      {
+        "type": "city",
+        "source_message": 10148,
+        "start": 18,
+        "end": 26,
+        "backend": "llm",
+        "condition_backend": "llm",
+        "confidence": 0.99,
+        "score_type": "llm_self_reported"
+      },
+      {
+        "type": "star_rating",
+        "source_message": 10148,
+        "start": 27,
+        "end": 33,
+        "backend": "llm",
+        "condition_backend": "llm",
+        "confidence": 0.99,
+        "score_type": "llm_self_reported"
+      },
+      {
+        "type": "party_size",
+        "source_message": 10148,
+        "start": 38,
+        "end": 46,
+        "backend": "llm",
+        "condition_backend": "llm",
+        "confidence": 0.98,
+        "score_type": "llm_self_reported"
+      },
+      {
+        "type": "amenity",
+        "source_message": 10148,
+        "start": 52,
+        "end": 65,
+        "backend": "llm",
+        "condition_backend": "llm",
+        "confidence": 0.99,
+        "score_type": "llm_self_reported"
+      },
+      {
+        "type": "check_in",
+        "source_message": 10148,
+        "start": 76,
+        "end": 84,
+        "backend": "llm",
+        "condition_backend": "llm",
+        "confidence": 0.99,
+        "score_type": "llm_self_reported"
+      },
+      {
+        "type": "check_out",
+        "source_message": 10148,
+        "start": 98,
+        "end": 106,
+        "backend": "llm",
+        "condition_backend": "llm",
+        "confidence": 0.99,
+        "score_type": "llm_self_reported"
+      }
+    ],
+    "stages": {
+      "context_resolver": {
+        "backend": "llm",
+        "reason": null
+      },
+      "research_router": {
+        "backend": "llm",
+        "reason": "Full conversation and memory interpretation"
+      }
+    },
+    "context_router_llm_attempts": 1,
+    "research_router_llm_calls": 1,
+    "travel_mode": {
+      "version": 1,
+      "mode": "llm",
+      "source": "task_envelope",
+      "gliner_allowed": false,
+      "gliner_used": false,
+      "note": "Complete validated briefs skip extraction. Auto GLiNER retains confident local spans; Auto Laya uses LLM entity fallback and bypasses GLiNER. LLM only bypasses both local models. Planning and web research use LLMs."
+    },
+    "queries": [
+      {
+        "domain": "hotels",
+        "criteria": {
+          "destination": "New York",
+          "check_in": "2026-12-21",
+          "check_out": "2026-12-30",
+          "guests": 2,
+          "stars": 5,
+          "rooms": 1
+        },
+        "query_id": "",
+        "research": false,
+        "research_only": false,
+        "research_goal": ""
+      }
+    ],
+    "criteria_preserved": {
+      "destination": true,
+      "five_stars": true,
+      "two_guests": true,
+      "check_in": true,
+      "check_out": true,
+      "pool_in_task_brief": true
+    },
+    "rooms_evidence": [
+      {
+        "query_index": 0,
+        "field": "rooms",
+        "source_kind": "saved_preference",
+        "memory_key": "preference.travel.rooms",
+        "source_message": null,
+        "source_message_ids": []
+      }
+    ],
+    "brief_reused": true,
+    "post_research_extraction_calls": 0,
+    "research_calls": 2,
+    "validated_candidate_names": [
+      "Park Hyatt New York",
+      "Baccarat Hotel New York",
+      "Four Seasons Hotel New York Downtown",
+      "Mandarin Oriental, New York",
+      "The Peninsula New York",
+      "The Ritz-Carlton New York, Central Park",
+      "Trump International Hotel & Tower New York"
+    ],
+    "validation_rejections": [
+      [],
+      []
+    ],
+    "candidate_pool_evidence_needs_review": [
+      {
+        "name": "The Ritz-Carlton New York, Central Park",
+        "evidence": "The Ritz-Carlton New York, Central Park is a Forbes Travel Guide Five-Star hotel near Central Park. Forbes explicitly says this property does not have a swimming pool, so it is a weaker fit for your pool priority even though it still satisfies the 5-star requirement; cancellation flexibility was not verified in the sources reviewed. Sources: https://www.forbestravelguide.com/hotels/new-york-city-new-york/the-ritz-carlton-new-york-central-park and https://www.forbestravelguide.com/award-winners"
+      }
+    ],
+    "main_tools": [
+      "delegate_travel",
+      "update_travel_plan"
+    ],
+    "cache_head": 35,
+    "cache_hit": true,
+    "last_publication_read": {
+      "materialized_context_ids": [],
+      "reused_context_ids": [
+        "2f6374c9b58f176c68a8b6216f7ae5684eccae61a24164ce31ce79100939321b",
+        "55336fbbd80dc1693d054e872ca2cf135e199b339979adc901b68b8ba7ab39da",
+        "92be161af89027a2b23fb2df72217dfe93581ff58f83c81ff8bcca71c76da057",
+        "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+        "c02bcb82d7922486fd3054e44910d9476982364956a7fab2c11b783d263551c0",
+        "f1554a111155c4048d81ac1ee55856f66eaa86d0e5841b3667de0fc968fe5aa6",
+        "4fb7242324de46ee99c3942793a446ead042294f17eb0a0438922ad34ff724f6",
+        "cdad2f6af6d25dff271eb5ee0076da33b4e50fcebdf17dc201a086a0d2633af2",
+        "09a982debbdf95873aea73618076d623316fca5e8bfb3434ec7adfaa9a5a7f85"
+      ],
+      "attempts": [],
+      "generation_retries": 0,
+      "publication_race_retries": 0,
+      "total_ms": 10.07
+    },
+    "memory_note_ids": [
+      "fact:123",
+      "fact:111",
+      "fact:124",
+      "fact:751",
+      "fact:118",
+      "fact:114"
+    ],
+    "memory_fingerprint": "7a209a0439712ee6a6e45032beb9bbe3d6002f5a2f92a416ba0f259a37bac949"
+  }
+}

@@ -1,0 +1,259 @@
+{
+  "users_verified": 25,
+  "cold_refresh_ms_median": 15.16,
+  "cold_refresh_ms_max": 22.754,
+  "snapshot_builds": 0,
+  "all_returned_payloads_and_watermarks_identical": true,
+  "results": [
+    {
+      "user": "user01",
+      "head_version": 33,
+      "contexts_returned": 9,
+      "cold_client_refresh_ms": 22.754,
+      "memory_service_read_ms": 7.79,
+      "warm_redis_hit_ms": 1.978,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user02",
+      "head_version": 10,
+      "contexts_returned": 5,
+      "cold_client_refresh_ms": 17.041,
+      "memory_service_read_ms": 4.34,
+      "warm_redis_hit_ms": 1.542,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user03",
+      "head_version": 13,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 15.956,
+      "memory_service_read_ms": 4.11,
+      "warm_redis_hit_ms": 1.353,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user04",
+      "head_version": 107,
+      "contexts_returned": 4,
+      "cold_client_refresh_ms": 18.603,
+      "memory_service_read_ms": 6.14,
+      "warm_redis_hit_ms": 1.713,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user05",
+      "head_version": 18,
+      "contexts_returned": 6,
+      "cold_client_refresh_ms": 15.748,
+      "memory_service_read_ms": 4.15,
+      "warm_redis_hit_ms": 1.383,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user06",
+      "head_version": 9,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 15.03,
+      "memory_service_read_ms": 3.88,
+      "warm_redis_hit_ms": 1.357,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user07",
+      "head_version": 10,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 15.034,
+      "memory_service_read_ms": 4.01,
+      "warm_redis_hit_ms": 1.366,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user08",
+      "head_version": 8,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 14.456,
+      "memory_service_read_ms": 3.77,
+      "warm_redis_hit_ms": 1.273,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user09",
+      "head_version": 7,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 15.291,
+      "memory_service_read_ms": 3.73,
+      "warm_redis_hit_ms": 1.447,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user10",
+      "head_version": 10,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 15.096,
+      "memory_service_read_ms": 3.84,
+      "warm_redis_hit_ms": 1.331,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user11",
+      "head_version": 8,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 14.271,
+      "memory_service_read_ms": 4.07,
+      "warm_redis_hit_ms": 1.314,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user12",
+      "head_version": 8,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 15.25,
+      "memory_service_read_ms": 3.79,
+      "warm_redis_hit_ms": 1.276,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user13",
+      "head_version": 8,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 15.327,
+      "memory_service_read_ms": 3.85,
+      "warm_redis_hit_ms": 1.414,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user14",
+      "head_version": 10,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 15.184,
+      "memory_service_read_ms": 3.71,
+      "warm_redis_hit_ms": 1.256,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user15",
+      "head_version": 8,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 14.285,
+      "memory_service_read_ms": 3.91,
+      "warm_redis_hit_ms": 1.343,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user16",
+      "head_version": 10,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 15.179,
+      "memory_service_read_ms": 3.75,
+      "warm_redis_hit_ms": 1.299,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user17",
+      "head_version": 7,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 15.359,
+      "memory_service_read_ms": 3.89,
+      "warm_redis_hit_ms": 1.299,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user18",
+      "head_version": 7,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 14.303,
+      "memory_service_read_ms": 3.76,
+      "warm_redis_hit_ms": 1.297,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user19",
+      "head_version": 8,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 14.346,
+      "memory_service_read_ms": 3.69,
+      "warm_redis_hit_ms": 1.354,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user20",
+      "head_version": 9,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 15.16,
+      "memory_service_read_ms": 3.84,
+      "warm_redis_hit_ms": 1.261,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user21",
+      "head_version": 8,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 15.436,
+      "memory_service_read_ms": 3.91,
+      "warm_redis_hit_ms": 1.472,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user22",
+      "head_version": 8,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 15.018,
+      "memory_service_read_ms": 3.7,
+      "warm_redis_hit_ms": 1.439,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user23",
+      "head_version": 8,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 15.091,
+      "memory_service_read_ms": 3.83,
+      "warm_redis_hit_ms": 1.271,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user24",
+      "head_version": 8,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 13.092,
+      "memory_service_read_ms": 3.58,
+      "warm_redis_hit_ms": 1.468,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    },
+    {
+      "user": "user25",
+      "head_version": 9,
+      "contexts_returned": 3,
+      "cold_client_refresh_ms": 14.071,
+      "memory_service_read_ms": 3.8,
+      "warm_redis_hit_ms": 1.314,
+      "snapshot_builds": 0,
+      "payloads_and_watermarks_unchanged": true
+    }
+  ]
+}

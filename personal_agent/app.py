@@ -6,6 +6,7 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
+from typing import Literal
 
 from argon2.exceptions import VerificationError
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, Query
@@ -33,6 +34,14 @@ from .memory_client import gateway_for, MEMORY_ORIGIN, MemoryUnavailable
 class MemoryRead(BaseModel):
     query:str=Field(default='',max_length=2000)
     session_id:str|None=None
+
+
+class SpecialistEntities(BaseModel):
+    request_id:str=Field(min_length=1,max_length=200)
+    role:Literal['dining','travel']
+    domain:Literal['dining','hotels','flights']
+    stage:Literal['task','candidates']
+    text:str=Field(min_length=1,max_length=16000)
 
 
 class MemoryCandidate(BaseModel):
@@ -70,6 +79,11 @@ class Turn(BaseModel):
     session_id: str
     text: str = Field(min_length=1, max_length=16000)
     attachment_ids: list[str] = Field(default_factory=list, max_length=10)
+    analysis_mode: Literal['auto','laya','llm'] = config.NLU_DEFAULT_MODE
+
+
+class Rerun(BaseModel):
+    analysis_mode: Literal['auto','laya','llm'] = 'llm'
 
 
 class DiningDetails(BaseModel):
@@ -132,6 +146,7 @@ def create_app(database=None, service=None):
             del key
             app.state.db, app.state.service = db, Service(db, engine, memory_url=MEMORY_ORIGIN)
             app.state.service.recover()
+            app.state.service.analyzer.warm()
             await app.state.service.dining.start()
             await app.state.service.availability.start()
             await app.state.service.dreaming.start(app.state.service.availability.client)
@@ -155,7 +170,7 @@ def create_app(database=None, service=None):
         if request.method not in {'GET', 'HEAD', 'OPTIONS'}:
             origin = request.headers.get('origin')
             from availability.security import Security
-            internal=request.url.path.startswith('/api/internal/memory/') and Security(config.RUNTIME).authorize(request.headers)
+            internal=request.url.path.startswith(('/api/internal/memory/','/api/internal/nlu/')) and Security(config.RUNTIME).authorize(request.headers)
             if not internal and (origin not in origins or urlsplit(origin).netloc != request.headers.get('host')):
                 return Response('Origin rejected', status_code=403)
             length = request.headers.get('content-length', '0')
@@ -192,6 +207,21 @@ def create_app(database=None, service=None):
         if not uid or not Security(config.RUNTIME).authorize(request.headers,uid) or not db(request).one('SELECT id FROM users WHERE id=?',(uid,)):
             raise HTTPException(403,'Internal memory access denied')
         return uid
+
+    @app.post('/api/internal/nlu/entities')
+    async def specialist_entities(body:SpecialistEntities,request:Request,uid=Depends(memory_owner)):
+        from availability.store import Store
+        from availability.contracts import Task,ROLE_DOMAINS
+        row=Store(config.RUNTIME/'availability.sqlite').one(
+            'SELECT envelope FROM tasks WHERE id=? AND user_id=? AND role=?',(body.request_id,uid,body.role))
+        if not row:raise HTTPException(403,'Owned specialist task required')
+        task=Task.model_validate_json(row['envelope'])
+        if (task.analysis_mode!='auto' or body.domain not in ROLE_DOMAINS[body.role]
+            or body.domain not in {q.domain for q in task.queries}):
+            raise HTTPException(403,'Local extraction is disabled for this task')
+        if body.stage=='task' and body.text!=task.prompt:raise HTTPException(403,'Task text mismatch')
+        from .local_entities import extract
+        return await extract(request.app.state.service.analyzer,body.text,body.domain,body.stage)
 
     @app.post('/api/internal/memory/retrieve')
     async def retrieve_shared_memory(body:MemoryRead,request:Request,uid=Depends(memory_owner)):
@@ -291,6 +321,8 @@ def create_app(database=None, service=None):
         result=await gateway_for(request.app.state.service).acall('inspect_prompt_memory',user_id,session_id,message_id)
         from .subagent_inspection import inspect_calls
         result['subagent_calls']=await asyncio.to_thread(inspect_calls,request.app.state.service.db,user_id,session_id,message_id)
+        from .system1_inspection import inspect_turn
+        result['system1']=await asyncio.to_thread(inspect_turn,request.app.state.service.db,user_id,session_id,message_id)
         return result
 
     @app.get('/api/memory/inspection/users/{user_id}/sessions/{session_id}/prompts/{message_id}/subagents')
@@ -427,7 +459,10 @@ def create_app(database=None, service=None):
     @app.get('/api/health')
     def health(request:Request):
         memory=getattr(request.app.state.service,'harness_memory',None)
+        analyzer=getattr(request.app.state.service,'analyzer',None)
         return {'ok': True, 'application': 'aster1-personal-agent',
+            'local_analysis_ready':bool(analyzer and analyzer.health()['ready']),
+            'laya_analysis_ready':bool(analyzer and analyzer.health().get('laya',{}).get('ready')),
             'memory_cache_backend':memory.cache.backend if memory else 'unconfigured'}
 
     @app.post('/api/login')
@@ -501,6 +536,19 @@ def create_app(database=None, service=None):
     def sessions(request: Request, uid=Depends(user)):
         return db(request).rows("SELECT id,title,created FROM sessions WHERE user_id=? ORDER BY created DESC LIMIT 100", (uid,))
 
+    @app.get('/api/catalog/records/{record_id}')
+    def local_catalog_record(record_id:str,request:Request,uid=Depends(user)):
+        from availability.local_catalog import LocalCatalog
+        catalog=LocalCatalog(config.RUNTIME/'dining-travel-catalog.sqlite')
+        row=catalog.get(record_id)
+        if not row:raise HTTPException(404,'Local catalog record not found')
+        return row
+
+    @app.get('/api/catalog/coverage')
+    def local_catalog_coverage(request:Request,uid=Depends(user)):
+        from availability.local_catalog import LocalCatalog
+        return LocalCatalog(config.RUNTIME/'dining-travel-catalog.sqlite').coverage()
+
     @app.get('/api/background')
     def background_status(request:Request,uid=Depends(user)):
         manager=getattr(request.app.state.service,'background',None)
@@ -559,7 +607,10 @@ def create_app(database=None, service=None):
         by_message={}
         for attachment in attachments:
             by_message.setdefault(attachment['message_id'],[]).append(attachment_view(attachment))
-        for item in messages:item['attachments']=by_message.get(item['id'],[])
+        from .nlu_schema import stored
+        for item in messages:
+            item['attachments']=by_message.get(item['id'],[])
+            if item['role']=='user':item['analysis']=stored(db(request),uid,sid,item['id'])
         active = db(request).one("SELECT id,status,approval,approval_id FROM runs WHERE user_id=? AND session_id=? AND status IN ('running','resuming','approval','input')", (uid, sid))
         if active:
             active['after'] = db(request).one("SELECT COALESCE(MAX(id),0) AS cursor FROM events WHERE run_id=? AND kind IN ('approval','input')", (active['id'],))['cursor']
@@ -585,7 +636,15 @@ def create_app(database=None, service=None):
 
     @app.post('/api/runs')
     async def run(body: Turn, request: Request, uid=Depends(user)):
-        return await request.app.state.service.submit(uid, body.session_id, body.text.strip(), pending_input_id=body.pending_input_id, attachment_ids=body.attachment_ids)
+        return await request.app.state.service.submit(uid, body.session_id, body.text.strip(), pending_input_id=body.pending_input_id, attachment_ids=body.attachment_ids,analysis_mode=body.analysis_mode)
+
+    @app.post('/api/sessions/{sid}/prompts/{mid}/rerun')
+    async def rerun(sid:str,mid:int,body:Rerun,request:Request,uid=Depends(user)):
+        return await request.app.state.service.rerun(uid,sid,mid,body.analysis_mode)
+
+    @app.get('/api/nlu/status')
+    def nlu_status(request:Request,uid=Depends(user)):
+        return request.app.state.service.analyzer.health()
 
     @app.get('/api/runs/{rid}')
     def run_status(rid: str, request: Request, uid=Depends(user)):

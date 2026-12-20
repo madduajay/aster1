@@ -82,6 +82,7 @@ def research_payload(brief):
     return {'domain':brief['domain'],'current_request':brief['current_request'],
         'saved_preferences':[n['text'] for n in brief['preferences']],
         'criterion_plan':[{k:c[k] for k in ('quote','disposition','current_request_quote')} for c in brief.get('criterion_plan',[])],
+        **({'context_evidence':brief['context_evidence']} if brief.get('context_evidence') else {}),
         'precedence':'Explicit current requirements override conflicting saved preferences; other relevant preferences still apply.'}
 
 

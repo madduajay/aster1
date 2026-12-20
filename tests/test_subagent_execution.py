@@ -9,6 +9,7 @@ from langchain_core.messages import AIMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from test_agent import ScriptedModel
 from test_availability import D
+from personal_agent.local_entities import labels
 
 
 async def test_actual_tool_and_provider_steps_survive_in_the_saved_specialist_response(tmp_path,monkeypatch):
@@ -22,7 +23,8 @@ async def test_actual_tool_and_provider_steps_survive_in_the_saved_specialist_re
     task=Task(request_id='captured-execution',user_id='u',session_id='s',source_message_id=1,queries=[{'domain':'dining','criteria':D}])
     result=await agent.query(task);trace=result['execution_trace']
     assert trace['complete']
-    assert [s['kind'] for s in trace['steps']]==['model','tool','company_mcp','model']
+    assert [s['kind'] for s in trace['steps']]==['model','tool','company_mcp']
+    assert result['memory_trace']['model_calls_attempted']==1
     provider=trace['steps'][2]
     assert provider['parent_id']==trace['steps'][1]['id']
     assert provider['arguments']['criteria']['venue']==D['venue']
@@ -35,16 +37,19 @@ async def test_direct_dining_has_provider_steps_even_without_a_planning_loop(tmp
     candidate={'name':'Garden Table','stars':None,'connections':[],'route_verified':False,
         'description':'Off-property dining.','evidence_quote':quote,'proximity_evidence':quote,
         'placement':'nearby','source_urls':[url]}
-    web=SimpleNamespace(output_text=quote,output=[SimpleNamespace(type='message',content=[
+    direct={k:v for k,v in candidate.items() if k not in {'stars','connections','route_verified','evidence_quote','proximity_evidence'}}
+    direct['description']=quote+' Off-property dining. [Source]('+url+')'
+    web=SimpleNamespace(output_text=json.dumps({'candidates':[direct]}),output=[SimpleNamespace(type='message',content=[
         SimpleNamespace(annotations=[SimpleNamespace(type='url_citation',url=url,title='Garden Table')])])])
-    client=SimpleNamespace(responses=SimpleNamespace(create=AsyncMock(side_effect=[web,SimpleNamespace(output_text=json.dumps({'candidates':[candidate]}))])))
+    client=SimpleNamespace(responses=SimpleNamespace(create=AsyncMock(side_effect=[
+        SimpleNamespace(output_text=json.dumps({k:[] for k in labels('dining','task')})),web])))
     task=Task(request_id='direct-dining-execution',user_id='u',session_id='s',source_message_id=1,
         prompt='Research dining around the selected hotel.',queries=[{'domain':'dining','criteria':{'location':'Dublin'},'research_only':True}],
         related_hotel={'request':{'placement':'nearby','source':{'message_id':1,'quote':'dining around the hotel'}},
             'anchor':{'name':'Harbor Hotel','destination':'Dublin'}})
     result=await Agent('dining',tmp_path,ScriptedModel(responses=[]),InMemorySaver(),research_client=client).query(task)
     assert result['memory_trace']['model_calls_attempted']==0
-    assert [s['kind'] for s in result['execution_trace']['steps']]==['web_research','extraction']
+    assert [s['kind'] for s in result['execution_trace']['steps']]==['entity_extraction','extraction','web_research']
     assert result['response_sections'][0]['items'][0]['name']=='Garden Table'
 
 

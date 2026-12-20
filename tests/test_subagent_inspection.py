@@ -51,7 +51,7 @@ async def test_every_attempt_retains_original_payload_and_execution_memory_witho
         assert returned['payload']['memory']['payload']['profile']=='Prefers quiet hotels'
         assert returned['run_id']==run and returned['memory_capture']=='execution_reported'
         assert returned['payload']['parent_run_id']==run
-        assert returned['lineage']=={'session_id':sid,'parent_run_id':run,'parent_thread_id':f'{user}:{sid}:{run}',
+        assert returned['lineage']=={'session_id':sid,'parent_run_id':run,'parent_thread_id':f'{user}:{sid}',
             'subagent_thread_id':'one-execution','source':'sent_in_payload','verified':True}
         assert returned['memory_trace']['research_uses'][0]['note_ids']==['preference-1']
         assert next(c for c in state['items'] if c['status']=='error')['error']=='ConnectionError'

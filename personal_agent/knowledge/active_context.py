@@ -308,15 +308,16 @@ class ActiveContextResolver:
         return proposal.model_copy(update={'context_ref':ref,'supporting_context_refs':supports,
             'topic':target['state'].get('topic',proposal.topic) if target else proposal.topic})
 
-    async def resolve(self,user,session,message):
+    async def resolve(self,user,session,message,turn_analysis=None,analysis_mode='auto'):
+        if analysis_mode not in {'auto','laya','llm'}:raise ValueError('Unknown analysis mode')
         key=(user,session);lock=self._locks.setdefault(key,asyncio.Lock())
         async with lock:
             for attempt in range(2):
-                try:return await self._resolve(user,session,message)
+                try:return await self._resolve(user,session,message,turn_analysis,analysis_mode)
                 except ContextChanged:
                     if attempt:raise
 
-    async def _resolve(self,user,session,message):
+    async def _resolve(self,user,session,message,turn_analysis=None,analysis_mode='auto'):
         started=time.monotonic();timing={'queue_ms':0,'attempts':[]}
         guard=self.guard(user,session);sources=self.sources(user,session,message)
         current=sources.get(message)
@@ -337,13 +338,13 @@ class ActiveContextResolver:
         active=by_id.get(previous['context_id']) if previous else None
         text=redact(current['content']);method='llm';failure=None;validation_errors=[];attribute_warnings=[];attempts=0;routing_adjustment=None
         proposal=None
-        if active and ACK.fullmatch(text):
+        if analysis_mode!='llm' and active and ACK.fullmatch(text):
             state=active['state'];method='acknowledgement'
             old=json.loads(previous['resolution_json'])
             supporting=['C'+str(by_id[r['context_id']]['number']) for r in old.get('supporting_contexts',[]) if r['context_id'] in by_id]
             proposal=ContextDecision(context_ref='C'+str(active['number']),**decision_state(state),source_message_ids=[message],
                 supporting_context_refs=supporting,standalone=False,confidence=1.0,reason='Acknowledgement continues the active context.')
-        elif active and previous:
+        elif analysis_mode!='llm' and active and previous:
             old=json.loads(previous['resolution_json']);prior=sources.get(previous['message_id'])
             if old.get('standalone') and prior and normalize(text)==normalize(prior['content']):
                 method='exact_repeat'
@@ -356,11 +357,27 @@ class ActiveContextResolver:
         matched=sorted(contexts,key=lambda r:len(terms & set(re.findall(r'\w{3,}',json.dumps(r['state']).casefold()))),reverse=True)
         chosen={r['id']:r for r in ([active] if active else [])+contexts[:16]+matched[:16]}
         refs={'C'+str(r['number']):r for r in chosen.values()}
+        if proposal is None and turn_analysis:
+            from ..nlu_schema import context_proposal
+            try:
+                candidate=context_proposal({**turn_analysis,'requested_mode':analysis_mode},current)
+                if candidate:
+                    decision=self.route(ContextDecision.model_validate(candidate),refs,contexts)
+                    decision,warnings=self.validate_decision(decision,refs,sources,message)
+                    if decision.confidence>=config.NLU_CONFIDENCE:
+                        proposal=decision;attribute_warnings=warnings
+                        task=turn_analysis.get('tool_task') or {}
+                        method='capability_contract' if task.get('bounded') and task.get('action_status')=='resolved' else turn_analysis.get('backend','llm')
+            except (ValueError,TypeError,KeyError):pass  # Existing LLM resolver remains authoritative on failure.
         if proposal is None and self.model is not None:
             dialogue=[m for m in sources.values() if m['id']!=message][-8:]
             request={'current_message':{**current,'content':text[:4000]},'active_context':('C'+str(active['number'])) if active else None,
                 'contexts':[{'ref':ref,**r['state']} for ref,r in refs.items()],
                 'recent_dialogue':[{**m,'content':redact(m['content'])[:1200]} for m in dialogue]}
+            if analysis_mode!='llm' and turn_analysis and turn_analysis.get('accepted'):
+                request['validated_turn_analysis']={'prediction':turn_analysis.get('prediction'),
+                    'field_sources':turn_analysis.get('field_sources'),
+                    'instruction':'Use validated classifications and quoted spans for this prompt while resolving canonical context, ownership and entity identity. These do not establish authorization or booking completion.'}
             request['known_user_families']=[r['topic'] for r in self.db.rows(
                 "SELECT DISTINCT json_extract(state_json,'$.topic') topic FROM memory_context_catalog WHERE user_id=? LIMIT 100",(user,))]
             while len(json.dumps(request,ensure_ascii=False))>24000 and request['contexts']:

@@ -1,0 +1,17 @@
+{
+  "auto": {
+    "after_travel_total": 13.196475982666016,
+    "plan_preparation": 2.399,
+    "plan_save": 0.083,
+    "final_model_and_harness": 2.149,
+    "post_graph_selection_and_composition": 8.565
+  },
+  "llm": {
+    "after_travel_total": 4.743824005126953,
+    "plan_preparation": 1.663,
+    "plan_save": 0.079,
+    "final_model_and_harness": 1.861,
+    "post_graph_selection_and_composition": 1.141
+  },
+  "evidence": "Saved trace timestamps and final graph checkpoint timestamps; rounded component boundaries include small harness overhead."
+}

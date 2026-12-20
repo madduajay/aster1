@@ -1,0 +1,52 @@
+{
+  "auto": {
+    "message_id": 10084,
+    "run_id": "1c686c32aeffb9a14592facd119fd474",
+    "stages": {
+      "Analysis": 1.7939100000000001,
+      "Memory/context setup (residual)": 0.19546701667785632,
+      "Context routing": 0.01211,
+      "Research routing and preferences": 0.08751606941223145,
+      "Main planning/tool selection": 1.7247180938720703,
+      "Task brief and dispatch": 3.593796730041504,
+      "Dining subagent": 20.32154417037964,
+      "Final answer generation/checks/formatting including return": 4.315647125244141
+    },
+    "sum": 32.04470920562744,
+    "answer_total": 32.04470920562744,
+    "dining_substages": {
+      "Initial subagent planning": 1.3941,
+      "Web research including sourced answer": 11.7985,
+      "Candidate extraction": 5.0121,
+      "Subagent completion model": 2.069,
+      "Other subagent overhead": 0.04784417037963706
+    },
+    "post_answer_summary_and_wrapup": 2.1837527751922607,
+    "full_run_end": 34.2284619808197
+  },
+  "llm": {
+    "message_id": 10086,
+    "run_id": "d34000e94f36152c3a21121f890c522c",
+    "stages": {
+      "Analysis": 2.4420300000000004,
+      "Memory/context setup (residual)": 0.1802608255767819,
+      "Context routing": 1.43678,
+      "Research routing and preferences": 4.100083112716675,
+      "Main planning/tool selection": 1.3858599662780762,
+      "Task brief and dispatch": 2.450192928314209,
+      "Dining subagent": 22.52760410308838,
+      "Final answer generation/checks/formatting including return": 4.112972021102905
+    },
+    "sum": 38.635782957077026,
+    "answer_total": 38.635782957077026,
+    "dining_substages": {
+      "Initial subagent planning": 1.2394,
+      "Web research including sourced answer": 14.5001,
+      "Candidate extraction": 4.1018,
+      "Subagent completion model": 2.6452,
+      "Other subagent overhead": 0.04110410308837942
+    },
+    "post_answer_summary_and_wrapup": 2.0198400020599365,
+    "full_run_end": 40.65562295913696
+  }
+}

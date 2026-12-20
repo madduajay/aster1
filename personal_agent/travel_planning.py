@@ -217,6 +217,9 @@ def grounded_detail(item):
     if item.field in {'start_date','end_date'}:
         date.fromisoformat(str(value))
         return bool(re.search(r'\d|today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday', quote))
+    if item.field=='hotel_quality':
+        rating=re.fullmatch(r'([1-5])(?:\s*[- ]?\s*stars?)?',str(value).casefold())
+        if rating:return bool(re.search(r'\b'+rating[1]+r'\s*[- ]?\s*stars?\b',quote))
     return isinstance(value, str) and value.casefold().strip() in quote
 
 ROUTING = (
@@ -242,6 +245,9 @@ INSTRUCTIONS = (
     'Do not choose a seven-day trip, next-week departure, economy cabin, four-star hotel, two guests or one room. '
     'Show sourced options only within the user-provided or preference-backed criteria. No invented availability or prices. '
     'Save source-grounded confirmed details and user-selected candidates in update_travel_plan. '
+    'Copy evidence directly from visible user text without adding surrounding quotation marks. '
+    'When check-in and check-out are known, save both dates; do not also confirm a derived duration_days. '
+    'Omit unknown confirmed fields entirely; never encode an unknown budget or count as zero. '
     'For complete itineraries use verified flights/hotels/dining and sourced activities after necessary details are known. '
     'Final bookings and purchases still require the existing transaction approval. '
 )
@@ -280,6 +286,16 @@ class TravelPlans:
         messages=[m for m in self.db.visible_messages(user,session) if m['role']=='user']
         def resolve(item):
             if any(m['id']==item.source_message_id and item.evidence.casefold() in m['content'].casefold() for m in messages):return item
+            # Strip presentation-only wrapping from an exact substring bound
+            # to its supplied user message. Never recover from paraphrases.
+            evidence=item.evidence.strip()
+            while len(evidence)>1 and (evidence[0],evidence[-1]) in {('"','"'),("'","'"),('\u201c','\u201d'),('\u2018','\u2019')}:
+                evidence=evidence[1:-1].strip()
+            bound=[m for m in messages if m['id']==item.source_message_id and evidence and evidence.casefold() in m['content'].casefold()]
+            if len(bound)==1:return item.model_copy(update={'evidence':evidence})
+            exact_substrings=[m for m in messages if evidence and evidence.casefold() in m['content'].casefold()]
+            if evidence!=item.evidence and len(exact_substrings)==1:
+                return item.model_copy(update={'source_message_id':exact_substrings[0]['id'],'evidence':evidence})
             # Model formatting such as User said: "lisbon" is not itself a
             # user quote. Recover only a quoted COMPLETE visible message,
             # never a paraphrase, inferred value, or ambiguous source.
@@ -292,8 +308,45 @@ class TravelPlans:
                 return item.model_copy(update={'source_message_id':source['id'],'evidence':source['content']})
             matches=[m for m in messages if item.evidence.casefold() in m['content'].casefold()]
             return item.model_copy(update={'source_message_id':matches[0]['id']}) if len(matches)==1 else item
-        return patch.model_copy(update={'confirmed':[resolve(item) for item in patch.confirmed],
+        confirmed=[resolve(item) for item in patch.confirmed]
+        # A duration calculated from an explicitly supplied hotel date range is
+        # derived state, not a separately confirmed user preference. Save the
+        # grounded dates without making the model retry an otherwise valid patch.
+        dates={i.field:i for i in confirmed if i.field in {'start_date','end_date'} and
+            any(m['id']==i.source_message_id and i.evidence.casefold() in m['content'].casefold() for m in messages)}
+        if len(dates)==2:
+            try:
+                nights=(date.fromisoformat(str(dates['end_date'].value))-date.fromisoformat(str(dates['start_date'].value))).days
+                confirmed=[i for i in confirmed if not (i.field=='duration_days' and i.value==nights and not grounded_detail(i))]
+            except ValueError:pass
+        return patch.model_copy(update={'confirmed':confirmed,
             'selected':resolve(patch.selected) if patch.selected else None})
+
+    def supported_update(self,user,session,patch):
+        """Preserve valid user details when a model also proposes unsupported ones.
+
+        The strict update validator still checks the resulting patch. Omitted
+        fields are diagnostic only: they never become defaults or user facts.
+        A wholly ungrounded patch retains the existing explicit failure path.
+        """
+        supported=[];omitted=[]
+        for item in patch.confirmed:
+            try:
+                self._source(user,session,item.source_message_id,item.evidence)
+                if not grounded_detail(item):raise ValueError('Value is not stated in user evidence')
+            except (ValueError,LookupError) as exc:
+                omitted.append({'field':item.field,'reason':str(exc)})
+            else:supported.append(item)
+        if not supported:return patch,[]
+        changes={'confirmed':supported}
+        explicit_dates={i.field:str(i.value) for i in supported if i.field in {'start_date','end_date'}}
+        if len(explicit_dates)==2 and patch.windows and not (patch.selected and patch.selected.window_label):
+            windows=[w for w in patch.windows if (w.start_date.isoformat(),w.end_date.isoformat())!=
+                (explicit_dates['start_date'],explicit_dates['end_date'])]
+            if len(windows)!=len(patch.windows):
+                changes['windows']=windows or None
+                omitted.append({'field':'windows','reason':'Redundant proposal duplicates the confirmed user dates; no duration or date choice is needed'})
+        return patch.model_copy(update=changes),omitted
 
     def activate(self, user, session, mid, *, reset=False):
         self._source(user, session, mid)

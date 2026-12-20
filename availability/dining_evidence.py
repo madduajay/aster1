@@ -23,7 +23,7 @@ def entries(answer,names):
     return [block for block in blocks if block]
 
 
-LINK=re.compile(r'https?://[^\s<>\]\)]+')
+LINK=re.compile(r'https?://[^\s<>\]\)]+(?<![.,;:!?])')
 NEAR=re.compile(r'\b(?:near(?:by)?|around|outside|off[- ]property|surrounding|proximity|close|steps from|relative to|same (?:\w+ ){0,3}(?:area|neighbou?rhood)|(?:location|address)[^.\n]{0,100}(?:consistent with|anchor))\b',re.I)
 ONSITE=re.compile(r'\b(?:on[- ]site|in[- ]house|(?:inside|within) (?:the |this |that )?(?:hotel|property)|(?:hotel(?:[\u2019\x27]s)?|property[\u2019\x27]s) (?:own |in-house )?(?:restaurant|dining room|lobby|rooftop))\b',re.I)
 NEGATIVE=re.compile(r'\b(?:not (?:near|nearby|close|inside|within|on[- ]site)|far (?:away )?from|(?:cannot|could not|unable to) (?:confirm|verify|establish)|(?:proximity|relationship|location) (?:is |was )?(?:unverified|unknown|unclear))\b',re.I)

@@ -10,13 +10,13 @@ from . import config
 _workers={};_lock=threading.Lock()
 
 
-def redact(value):
+def redact(value, *, max_string=40000):
     if isinstance(value,dict):
-        return {str(k):'[REDACTED]' if re.search(r'password|authorization|^token$|api[_-]?key|access[_-]?token|cookie|cvv|card_number',str(k),re.I) else redact(v) for k,v in value.items()}
-    if isinstance(value,list):return [redact(x) for x in value]
+        return {str(k):'[REDACTED]' if re.search(r'password|authorization|^token$|api[_-]?key|access[_-]?token|cookie|cvv|card_number',str(k),re.I) else redact(v,max_string=max_string) for k,v in value.items()}
+    if isinstance(value,list):return [redact(x,max_string=max_string) for x in value]
     if isinstance(value,str):
         value=re.sub(r'\bsk-[A-Za-z0-9_-]+|Bearer\s+[^\s"\']+|\b(?:\d[ -]?){13,19}\b','[REDACTED]',value,flags=re.I)
-        return re.sub(r'\b(password|passphrase|api[_ -]?key|access[_ -]?token)\s*[:=]\s*[^\s,;]+','[REDACTED]',value,flags=re.I)[:40000]
+        return re.sub(r'\b(password|passphrase|api[_ -]?key|access[_ -]?token)\s*[:=]\s*[^\s,;]+','[REDACTED]',value,flags=re.I)[:max_string]
     return value
 
 
@@ -80,7 +80,7 @@ def capture_context(user,session,run,message,context,retrieval_trace=None,*,harn
             context={'_eval_capture_version':2,'shared_memory':context,'conversation':dialogue,
                 'conversation_truncated':truncated,'request_focus':request_focus(harness_context),
                 'task_context':{k:harness_context[k] for k in ('clock','travel_draft','spending_task','travel_date_resolution') if k in harness_context}}
-            context.update(memory_snapshot_version=1,delivery=delivery,supplied_to_harness=delivery in {'initial','followup_reusing_run_context','followup_resolved_context'},
+            context.update(memory_snapshot_version=1,delivery=delivery,supplied_to_harness=delivery in {'initial','followup_reusing_run_context','followup_resolved_context','system1_middleware','system1_handoff'},
                 short_term={k:harness_context[k] for k in ('current_user_message','summary','covered_through_message',
                     'latest_summary_coverage','recent_messages','unsummarized_messages','active_request_messages','combined_user_request') if k in harness_context},
                 legacy_facts=harness_context.get('long_term_facts',[]),legacy_profile=harness_context.get('consolidated_profile'),

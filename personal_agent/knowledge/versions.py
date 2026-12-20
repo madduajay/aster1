@@ -5,6 +5,7 @@ The publication counter is deliberately separate from users.memory_version
 the manifest is the single commit point for a distributed repository.
 """
 import base64
+import asyncio
 import json
 import time
 
@@ -245,34 +246,69 @@ def processed_frontier(c,user):
     return frontier
 
 
-async def build_payloads(kernel,user,*,with_status=False):
+async def build_payloads(kernel,user,*,with_status=False,contexts=None,prepared=False,diagnostics=None):
     """Reuse the existing ranker, selector, graph gates and Context Builder."""
     from .entity_scope import EntityScope
-    seed_catalog(kernel.db,user);results={};deferred={}
-    for row in kernel.db.rows('SELECT * FROM memory_context_catalog WHERE user_id=? ORDER BY number',(user,)):
-        state=json.loads(row['state_json']);scope=None
-        if state['scope']!='topic':
-            scope=EntityScope.resolve(kernel.repository,user,state['focus_entities'],state['entity_identities'])
-            scope=await kernel.identity_matcher.bind(scope,user,None)
-            if scope.identity_status in {'identity_model_unavailable','identity_verification_failed','identity_input_too_large'}:
-                deferred[row['id']]=scope.identity_status;continue
-        kernel.prepare_context(user,row['retrieval_query'])
-        from .diagnostics import collector,enabled
-        trace={} if enabled() else None;token=collector.set(trace)
-        try:
-            payload=await kernel.retrieval.aretrieve(user,row['retrieval_query'],None,
-                current_request=row['retrieval_query'],entity_scope=scope)
-            if scope is None:payload=kernel.add_agent_memory(user,row['retrieval_query'],payload)
-            if scope:payload['entity_identity']={'status':scope.identity_status,'targets':list(scope.identities)}
-            if trace is not None:
-                payload['_eval_trace_data']={'schema_version':'1.0','built_at':time.time(),
-                    'durable_context_id':row['id'],**trace}
-        finally:collector.reset(token)
-        reason=payload.get('selection',{}).get('reason')
-        if reason in {'timeout','provider_error','invalid_selection','memory_changed'}:
-            deferred[row['id']]=reason;continue
-        results[row['id']]=payload
+    if not prepared:seed_catalog(kernel.db,user)
+    rows=kernel.db.rows('SELECT * FROM memory_context_catalog WHERE user_id=? ORDER BY number',(user,))
+    if contexts is not None:
+        ids=set(contexts)
+        if ids-{row['id'] for row in rows}:raise PermissionError('Foreign publication context')
+        rows=[row for row in rows if row['id'] in ids]
+    if not prepared:kernel.prepare_contexts(user,[row['retrieval_query'] for row in rows])
+    results={};deferred={}
+    async def build(row):
+        # Share the limit across serving reads for this kernel, not per context.
+        async with kernel._snapshot_build_slots:
+            started=time.monotonic()
+            state=json.loads(row['state_json']);scope=None
+            if state['scope']!='topic':
+                scope=EntityScope.resolve(kernel.repository,user,state['focus_entities'],state['entity_identities'])
+                scope=await kernel.identity_matcher.bind(scope,user,None)
+                if scope.identity_status in {'identity_model_unavailable','identity_verification_failed','identity_input_too_large'}:
+                    deferred[row['id']]=scope.identity_status
+                    if diagnostics is not None:diagnostics[row['id']]={'status':'deferred','reason':scope.identity_status,'total_ms':round((time.monotonic()-started)*1000,2)}
+                    return
+            from .diagnostics import collector,enabled
+            trace={} if enabled() else None;token=collector.set(trace)
+            try:
+                payload=await kernel.retrieval.aretrieve(user,row['retrieval_query'],None,
+                    current_request=row['retrieval_query'],entity_scope=scope)
+                if scope is None:payload=kernel.add_agent_memory(user,row['retrieval_query'],payload)
+                if scope:payload['entity_identity']={'status':scope.identity_status,'targets':list(scope.identities)}
+                if trace is not None:
+                    payload['_eval_trace_data']={'schema_version':'1.0','built_at':time.time(),
+                        'durable_context_id':row['id'],**trace}
+            finally:collector.reset(token)
+            reason=payload.get('selection',{}).get('reason')
+            if reason in {'timeout','provider_error','invalid_selection','memory_changed'}:
+                deferred[row['id']]=reason
+            else:results[row['id']]=payload
+            if diagnostics is not None:diagnostics[row['id']]={'status':'deferred' if row['id'] in deferred else 'built',
+                'reason':reason,'total_ms':round((time.monotonic()-started)*1000,2)}
+    try:
+        async with asyncio.TaskGroup() as group:
+            for row in rows:group.create_task(build(row))
+    except ExceptionGroup as exc:
+        if len(exc.exceptions)==1:raise exc.exceptions[0] from exc
+        raise
+    # Completion order must not affect manifests, coverage or diagnostic output.
+    results={row['id']:results[row['id']] for row in rows if row['id'] in results}
+    deferred={row['id']:deferred[row['id']] for row in rows if row['id'] in deferred}
     return (results,deferred) if with_status else results
+
+
+async def build_learning_payloads(kernel,user):
+    """D1/D2 prepare ALL known contexts; retry only transient failed builds."""
+    payloads,deferred=await build_payloads(kernel,user,with_status=True)
+    if deferred:
+        repaired,remaining=await build_payloads(kernel,user,with_status=True,contexts=deferred)
+        payloads.update(repaired);deferred=remaining
+    if deferred:
+        # Do not advance the publication/watermarks with incomplete selection or
+        # identity validation. The prior validated head and raw delta survive.
+        raise ValueError('Memory snapshots incomplete; retry learning publication')
+    return payloads,{}
 
 
 def publication_guard(raw):
@@ -289,7 +325,7 @@ def commit(c,db,user,payloads,through,stage,run=None,deferred=None):
     old_metadata=json.loads(c.execute('SELECT guard_json FROM memory_publications WHERE user_id=? AND version=?',(user,head[0])).fetchone()[0]) if head else {}
     old_guard={k:v for k,v in old_metadata.items() if k not in {'deferred_contexts','materialization_policy'}} if head else None
     # Revocation rebuilds the whole manifest; never fall through to old payloads.
-    manifest=previous.copy() if epoch==old_guard else {}
+    manifest=previous.copy() if epoch==old_guard and old_metadata.get('materialization_policy')==MATERIALIZATION_POLICY else {}
     changes={}
     from .cache import ContextCache
     valid_until=ContextCache._deadline(c,user,now,horizon=315360000)
@@ -325,35 +361,87 @@ def commit(c,db,user,payloads,through,stage,run=None,deferred=None):
     return version
 
 
-async def view(kernel,user,known_version=None,*,materialize=True):
-    """Return a consistent complete manifest; sparse payload versions stay intact."""
-    seed_catalog(kernel.db,user)
-    db=kernel.db
-    with db.connect() as c:epoch=privacy_guard(c,user)
-    head=db.one('''SELECT p.* FROM memory_publications p JOIN memory_publication_heads h
-        ON h.user_id=p.user_id AND h.version=p.version WHERE p.user_id=?''',(user,))
-    manifest=json.loads(head['manifest_json']) if head else {}
-    catalog=db.rows('SELECT id FROM memory_context_catalog WHERE user_id=?',(user,))
-    expired=any(not db.one('SELECT 1 FROM memory_context_versions WHERE user_id=? AND context_id=? AND version=? AND valid_until>?',
-        (user,cid,version,time.time())) for cid,version in manifest.items())
-    deferred=json.loads(head['guard_json']).get('deferred_contexts',{}) if head else {}
-    policy_current=bool(head and json.loads(head['guard_json']).get('materialization_policy')==MATERIALIZATION_POLICY)
-    if materialize and (not head or not policy_current or epoch!=publication_guard(head['guard_json']) or deferred or expired or any(r['id'] not in manifest for r in catalog)):
-        before=kernel.cache.generation(user);payloads,deferred=await build_payloads(kernel,user,with_status=True)
-        if before!=kernel.cache.generation(user):
-            # Retrieval can hydrate derived indexes. Rebuild from the settled generation.
-            before=kernel.cache.generation(user);payloads,deferred=await build_payloads(kernel,user,with_status=True)
+def refresh_state(db,user):
+    """Inspect snapshot validity under one read transaction, without inference."""
+    with db.connect() as c:
+        c.execute('BEGIN')
+        epoch=privacy_guard(c,user)
+        head=c.execute('''SELECT p.* FROM memory_publications p JOIN memory_publication_heads h
+            ON h.user_id=p.user_id AND h.version=p.version WHERE p.user_id=?''',(user,)).fetchone()
+        head=dict(head) if head else None
+        catalog=[dict(r) for r in c.execute('SELECT * FROM memory_context_catalog WHERE user_id=? ORDER BY number',(user,))]
+        manifest=json.loads(head['manifest_json']) if head else {}
+        metadata=json.loads(head['guard_json']) if head else {}
+        invalid_guard=bool(head and epoch!=publication_guard(head['guard_json']))
+        policy_current=metadata.get('materialization_policy')==MATERIALIZATION_POLICY
+        if not head or not policy_current or invalid_guard:
+            dirty={row['id'] for row in catalog}
+        else:
+            # A failed attempt at a NEW snapshot does not revoke an older,
+            # still-valid payload. Its own watermarks govern the turn overlay.
+            dirty=set()
+            for row in catalog:
+                cid=row['id'];version=manifest.get(cid)
+                if version is None or not c.execute('''SELECT 1 FROM memory_context_versions
+                        WHERE user_id=? AND context_id=? AND version=? AND valid_until>?''',
+                        (user,cid,version,time.time())).fetchone():dirty.add(cid)
+        return epoch,head,catalog,dirty
+
+
+async def view(kernel,user,known_version=None,*,materialize=True,required_contexts=None):
+    """Reuse valid sparse snapshots; repair only invalid contexts before serving."""
+    started=time.monotonic();seed_catalog(kernel.db,user);db=kernel.db
+    refresh={'materialized_context_ids':[],'reused_context_ids':[],'attempts':[],
+        'generation_retries':0,'publication_race_retries':0}
+    deferred={}
+    for attempt in range(2):
+        epoch,head,catalog,dirty=refresh_state(db,user)
+        ids={row['id'] for row in catalog}
+        if required_contexts is not None:
+            if set(required_contexts)-ids:raise PermissionError('Foreign publication context')
+            dirty.intersection_update(required_contexts)
+        dirty.intersection_update(ids)
+        if not materialize or not dirty:break
+        # Settle all derived access paths BEFORE taking the generation token.
+        # Hydration must not force a second round of embeddings/selection.
+        prep=time.monotonic()
+        kernel.prepare_contexts(user,[r['retrieval_query'] for r in catalog if r['id'] in dirty])
+        seed_catalog(db,user)
+        epoch,head,catalog,dirty=refresh_state(db,user)
+        ids={row['id'] for row in catalog};dirty.intersection_update(ids)
+        if required_contexts is not None:dirty.intersection_update(required_contexts)
+        if not dirty:break
+        before=kernel.cache.generation(user);timings={}
+        entry={'context_ids':[r['id'] for r in catalog if r['id'] in dirty],
+            'prepare_ms':round((time.monotonic()-prep)*1000,2)}
+        refresh['attempts'].append(entry)
+        payloads,deferred=await build_payloads(kernel,user,with_status=True,contexts=dirty,prepared=True,diagnostics=timings)
+        entry['contexts']=timings
         with db.connect() as c:
             c.execute('BEGIN IMMEDIATE')
+            current=c.execute('SELECT version FROM memory_publication_heads WHERE user_id=?',(user,)).fetchone()
+            if (current[0] if current else None)!=(head['version'] if head else None):
+                entry['outcome']='superseded_by_publication'
+                refresh['publication_race_retries']+=1;continue
             if epoch!=privacy_guard(c,user) or before!=kernel.cache._generation(c,user):
-                raise ValueError('Memory changed while publishing context; retry')
+                entry['outcome']='source_generation_changed'
+                refresh['generation_retries']+=1;continue
             through=c.execute('SELECT light_processed_sequence FROM memory_active_registry WHERE user_id=?',(user,)).fetchone()[0]
-            commit(c,db,user,payloads,through,'bootstrap' if not head else 'context_refresh',deferred=deferred)
+            # Valid, unmodified rows stay at their existing sparse versions.
+            pending=json.loads(head['guard_json']).get('deferred_contexts',{}) if head else {}
+            pending={cid:reason for cid,reason in pending.items() if cid not in dirty}
+            commit(c,db,user,payloads,through,'bootstrap' if not head else 'context_refresh',deferred={**pending,**deferred})
+            entry['outcome']='published'
+        refresh['materialized_context_ids']=list(payloads)
+        break
+    else:raise ValueError('Memory changed while publishing context; retry')
     with db.connect() as c:
         c.execute('BEGIN')
         h=c.execute('''SELECT p.* FROM memory_publications p JOIN memory_publication_heads h
             ON h.user_id=p.user_id AND h.version=p.version WHERE p.user_id=?''',(user,)).fetchone()
+        catalog=[dict(r) for r in c.execute('SELECT id FROM memory_context_catalog WHERE user_id=?',(user,))]
         version=h['version'] if h else None;manifest=json.loads(h['manifest_json']) if h else {}
+        policy_current=bool(h and json.loads(h['guard_json']).get('materialization_policy')==MATERIALIZATION_POLICY)
         current_guard=privacy_guard(c,user)
         revoked=bool(h and publication_guard(h['guard_json'])!=current_guard)
         if revoked:manifest={}
@@ -361,6 +449,7 @@ async def view(kernel,user,known_version=None,*,materialize=True):
         for cid,v in manifest.items():
             row=c.execute('''SELECT v.*,k.number,k.state_json FROM memory_context_versions v
                 JOIN memory_context_catalog k ON k.id=v.context_id WHERE v.user_id=? AND v.context_id=? AND v.version=?''',(user,cid,v)).fetchone()
+            if not row or row['valid_until']<=time.time() or not policy_current:continue
             contexts.append({'user_id':user,'context_id':cid,'context_label':'C'+str(row['number']),
                 'version':v,'state':json.loads(row['state_json']),'memory':json.loads(row['payload_json']),
                 'watermarks':json.loads(row['coverage_json']),'valid_until':row['valid_until']})
@@ -372,7 +461,11 @@ async def view(kernel,user,known_version=None,*,materialize=True):
             'contexts':contexts,'catalog_ids':[r['id'] for r in catalog],'not_modified':version==known_version,
             'deferred_contexts':json.loads(h['guard_json']).get('deferred_contexts',{}) if h else deferred,
             'materialization_policy':MATERIALIZATION_POLICY,
-            'complete':not revoked and (materialize or policy_current and all(r['id'] in manifest for r in catalog))}
+            'publication_valid':not revoked and (not h or policy_current),
+            'complete':not revoked and all(r['id'] in {v['context_id'] for v in contexts} for r in catalog),
+            'unavailable_context_ids':[r['id'] for r in catalog if r['id'] not in {v['context_id'] for v in contexts}],
+            'refresh':{**refresh,'reused_context_ids':[r['context_id'] for r in contexts if r['context_id'] not in refresh['materialized_context_ids']],
+                'total_ms':round((time.monotonic()-started)*1000,2)}}
 
 
 # Retain complete processing state, including fact provenance and vector bytes.

@@ -235,8 +235,11 @@ async def test_deferred_context_preserves_old_payload_without_blocking_other_con
     gateway=SimpleNamespace(acall=AsyncMock(return_value=result))
     memory=HarnessMemory(database,gateway);memory.cache.put(user,'long_term_context',result)
     assert (await memory.refresh(user,[a['id']]))[1]
-    assert not (await memory.refresh(user,[b['id']]))[1]
-    assert not (await memory.refresh(user,[b['id']]))[1]
+    # Failed construction of a newer version does not invalidate the previous
+    # validated snapshot. Its older watermark keeps uncovered turns visible.
+    assert (await memory.refresh(user,[b['id']]))[1]
+    assert (await memory.refresh(user,[b['id']]))[1]
+    gateway.acall.assert_not_awaited()
 
 
 async def test_entity_verifier_outage_does_not_abort_general_context_publication(database,users):

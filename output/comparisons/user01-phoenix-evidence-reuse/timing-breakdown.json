@@ -1,0 +1,46 @@
+{
+  "auto": {
+    "parts": {
+      "Main initial analysis": 1.51709,
+      "Main context resolver": 0.0119,
+      "Memory/session setup residual": 0.18333581138610835,
+      "Main research routing / preference planning": 0.08804702758789062,
+      "Main planning / task brief / dispatch": 4.939486026763916,
+      "Dining task extraction / query reuse": 0.1245,
+      "Dining planning": 3.5819,
+      "Dining web research": 14.7994,
+      "Dining candidate local extraction / gate": 0.39976999999999996,
+      "Dining candidate LLM extraction / repair": 2.40742,
+      "Dining other overhead": 0.09044999862670622,
+      "Result return": 0.030096054077148438,
+      "Main final continuation / composition": 3.013529062271118
+    },
+    "candidate_total": 2.8071900000000003,
+    "dining_total": 21.40343999862671,
+    "answer_total": 31.18692398071289,
+    "post_answer_summary": 1.4319179058074951,
+    "trace_total": 32.618841886520386
+  },
+  "llm": {
+    "parts": {
+      "Main initial analysis": 2.53272,
+      "Main context resolver": 1.50479,
+      "Memory/session setup residual": 0.2149039881134034,
+      "Main research routing / preference planning": 3.655710220336914,
+      "Main planning / task brief / dispatch": 5.3587646484375,
+      "Dining task extraction / query reuse": 0.0,
+      "Dining planning": 4.5768,
+      "Dining web research": 13.4353,
+      "Dining candidate local extraction / gate": 1e-05,
+      "Dining candidate LLM extraction / repair": 5.59563,
+      "Dining other overhead": 0.04586116958618369,
+      "Result return": 0.021360158920288086,
+      "Main final continuation / composition": 4.025299787521362
+    },
+    "candidate_total": 5.5956399999999995,
+    "dining_total": 23.65360116958618,
+    "answer_total": 40.96714997291565,
+    "post_answer_summary": 1.5898098945617676,
+    "trace_total": 42.55695986747742
+  }
+}

@@ -439,6 +439,23 @@ class Gateway:
         evidence.extend(item['evidence'] for item in confirmed.values() if item.get('evidence'))
         for index,query in enumerate(queries):bind(query,[] if semantic_brief else evidence,preferences,validated=True,dates_known=bool(trip or date_review and date_review['status']=='resolved'),
             proven_dates={field for field in ('date','check_in','check_out','departure_date','return_date') if proven(task_brief,query,field,index)})
+        # A low-confidence action may still escalate a fully grounded simple
+        # request. Do not lose its count or explicit filters at delegation.
+        from personal_agent.tool_tasks import propose
+        from personal_agent.task_parameters import discovery_filter_evidence
+        parsed=propose(self.db,user,owned['session_id'],source,[source])
+        filters,filter_sources=discovery_filter_evidence(parsed)
+        if filters:
+            from copy import deepcopy
+            task_brief=deepcopy(task_brief) if task_brief else {'method':'grounded_filters','queries':raw,'parameters':[]}
+            for index,query in enumerate(queries):
+                if query.domain!=parsed['domain']:continue
+                query.criteria.update(filters)
+                for field in filters:
+                    sources=[s for e in filter_sources if e['field']==field for s in e['sources']]
+                    task_brief['parameters']=[e for e in task_brief['parameters'] if not(e['query_index']==index and e['field']==field)]
+                    task_brief['parameters'].append({'query_index':index,'domain':query.domain,'field':field,
+                        'value':filters[field],'sources':sources})
         if semantic_brief:
             from .task_brief import ensure_preserved
             ensure_preserved(task_brief,queries)
@@ -448,9 +465,8 @@ class Gateway:
         bundle=(self.harness_memory.delegation_bundle(user,owned['session_id'],source['id'],role)
             if config.MEMORY_LAYERED_RETRIEVAL else {})
         prefs={}
-        if role=='travel':
-            from .option_counts import policy
-            prefs['option_counts']=policy(self.db,run,source['content'],{q.domain for q in queries})
+        from .option_counts import policy
+        prefs['option_counts']=policy(self.db,run,source['content'],{q.domain for q in queries})
         from .intervals import requested,DEFAULT
         cadence=requested(source['content'])
         prefs['monitor_interval_seconds']=cadence or DEFAULT
@@ -462,9 +478,12 @@ class Gateway:
             if arrivals:prefs['flight_arrival']=arrivals[0]
         if avoid_venues:prefs['avoid_venues']=avoid_venues
         brief=wire(task_brief,queries,preferences)
-        from personal_agent.thread_ids import main_thread_id
-        return Task(request_id=digest([run,role,raw,prefs,bundle,brief,targets,watch_policy])[:40],user_id=user,session_id=owned['session_id'],source_message_id=source['id'],
-            parent_run_id=run,parent_thread_id=main_thread_id(user,owned['session_id'],run),
+        from personal_agent.thread_ids import recorded_thread_id
+        from .analysis_policy import prompt_mode
+        mode=prompt_mode(self.db,user,owned['session_id'],source['id'],config.NLU_DEFAULT_MODE)
+        return Task(request_id=digest([run,role,raw,prefs,bundle,brief,targets,watch_policy,mode])[:40],user_id=user,session_id=owned['session_id'],source_message_id=source['id'],
+            parent_run_id=run,parent_thread_id=recorded_thread_id(self.db,user,owned['session_id'],run),
+            analysis_mode=mode,
             queries=queries,prompt=source['content'],task_brief=brief,memory=bundle,options=prefs,requested_hotels=targets,watch_policy=watch_policy)
 
     async def delegate(self,user,run,raw,role,monitor=False,deadline='',watch_policy='normal'):
@@ -531,6 +550,12 @@ class Gateway:
         return response
 
     async def check(self,task):
+        from .analysis_policy import prompt_mode
+        inherited=prompt_mode(self.db,task.user_id,task.session_id,task.source_message_id,task.analysis_mode)
+        # Upgrade saved monitors from before the policy field existed. An
+        # explicit LLM-only task cannot be downgraded by a later UI selection.
+        mode='llm' if 'llm' in {inherited,task.analysis_mode} else inherited
+        task=task.model_copy(update={'analysis_mode':mode})
         roles={role_for(q.domain) for q in task.queries}
         async def one(role):
             indices=[i for i,q in enumerate(task.queries) if role_for(q.domain)==role]
@@ -545,6 +570,9 @@ class Gateway:
             orchestration=task.model_copy(update={'queries':queries,'task_brief':brief})
             from .delegation import focus
             scoped=focus(orchestration,role).model_copy(update={'request_id':task.request_id+'-'+role})
+            from personal_agent.completed_work import specialist_evidence
+            scoped=scoped.model_copy(update={'completed_work':specialist_evidence(self.db,task.user_id,
+                task.session_id,task.source_message_id,scoped.queries,role,task.prompt)})
             if config.MEMORY_LAYERED_RETRIEVAL:
                 try:
                     scoped.memory=await self.harness_memory.prepare_delegation(task.user_id,task.session_id,task.source_message_id,role,queries)
@@ -568,9 +596,9 @@ class Gateway:
             elif run:
                 # Upgrade persisted monitors from before lineage was explicit.
                 # The initiating chat remains the parent of background rechecks.
-                from personal_agent.thread_ids import main_thread_id
+                from personal_agent.thread_ids import recorded_thread_id
                 scoped=scoped.model_copy(update={'parent_run_id':run['id'],
-                    'parent_thread_id':main_thread_id(task.user_id,task.session_id,run['id'])})
+                    'parent_thread_id':recorded_thread_id(self.db,task.user_id,task.session_id,run['id'])})
             origin='background_monitor' if task.scope_id and (not run or run['status'] not in {'running','resuming'}) else 'chat'
             self.store.execute('INSERT INTO subagent_calls(id,user_id,session_id,source_message_id,run_id,request_id,role,scope_id,origin,started,status,payload) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
                 (call_id,task.user_id,task.session_id,task.source_message_id,run['id'] if run else None,scoped.request_id,role,task.scope_id,origin,time.time(),'running',json.dumps(redact(scoped.model_dump()),ensure_ascii=False)))
@@ -578,8 +606,23 @@ class Gateway:
                 result=await self.api(role,'/v1/availability/query',task.user_id,scoped.model_dump())
                 if result.get('request_id')!=scoped.request_id or len(result.get('results',[]))!=len(queries):raise ValueError('Subagent correlation mismatch')
                 trace=result.get('memory_trace') or {}
+                applied=result.get('analysis_policy') or trace.get('analysis_policy')
+                if scoped.analysis_mode in {'llm','laya'} and not applied:
+                    raise ValueError('Subagent did not confirm the requested analysis mode')
+                if applied and (applied.get('mode')!=scoped.analysis_mode or scoped.analysis_mode in {'llm','laya'} and
+                    (applied.get('gliner_allowed') is not False or applied.get('gliner_used') is not False)):
+                    raise ValueError('Subagent reported a different analysis policy')
                 if any(key in trace and trace[key]!=getattr(scoped,key) for key in ('parent_thread_id','parent_run_id')):
                     raise ValueError('Subagent reported a different parent execution')
+                if run:
+                    authorized={item['call_id']:item for item in scoped.completed_work}
+                    for reference in trace.get('reused_results',[]):
+                        source=authorized.get(reference.get('call_id'))
+                        if not source or reference.get('source_message_id')!=source['source_message_id']:
+                            raise ValueError('Subagent reported unauthorized prior work')
+                        self.db.event(run['id'],'system1_result_reused',{'current_message_id':task.source_message_id,
+                            'tool':source['tool'],'created_at':time.time(),'status':'completed',
+                            'reference':{**reference,'reuse_kind':'specialist_discovery','historical':True}})
                 arrivals=[o['arrival'] for r in leaves(result['results']) if r['domain']=='flights' and r.get('status')=='completed' for o in r.get('options',[]) if o.get('arrival')]
                 arrival=arrivals[0] if arrivals else task.preferences.get('flight_arrival','')
                 for expected,response in zip(queries,result['results']):
@@ -599,8 +642,11 @@ class Gateway:
                         cc=child['criteria'];resource={'hotels':'hotel','dining':'venue','flights':'carrier'}[expected.domain]
                         if child.get('domain')!=expected.domain or not cc.get(resource) or child.get('query_id')!=candidate_id(qid,expected.domain,cc):raise ValueError('Candidate correlation mismatch')
                         if any(cc.get(k)!=v for k,v in c.items() if k not in {resource,'connections'}):raise ValueError('Candidate changed user criteria')
-                        if child['status']=='completed' and (child.get('provenance')!='Company '+expected.domain or type(child.get('available')) is not bool or bool(child.get('options'))!=child['available']):raise ValueError('Candidate availability is invalid')
-                execution={'memory_trace':result.get('memory_trace'),'memory_requests':result.get('memory_requests',[]),
+                        local=(result.get('data_mode')=='local_demo' and result.get('provenance')=='local_catalog'
+                            and child.get('data_mode')=='local_demo' and child.get('provider')=='Aster Local Catalog'
+                            and child.get('provenance')=='Provider Aster Local Catalog')
+                        if child['status']=='completed' and (not (local or child.get('provenance')=='Company '+expected.domain) or type(child.get('available')) is not bool or bool(child.get('options'))!=child['available']):raise ValueError('Candidate availability is invalid')
+                execution={'analysis_policy':applied,'memory_trace':result.get('memory_trace'),'memory_requests':result.get('memory_requests',[]),
                     'execution_trace':result.get('execution_trace'),'response':result,
                     'execution_error':result.get('execution_error'),'results':[{'domain':r['domain'],'status':r['status'],'missing_fields':r.get('missing_fields',[])} for r in result['results']]}
                 self.store.execute('UPDATE subagent_calls SET completed=?,status=?,execution=? WHERE id=?',
@@ -608,6 +654,7 @@ class Gateway:
                 from .hotel_dining import handoff
                 related=handoff(orchestration,result) if role=='travel' else None
                 return {'results':result['results'],'research':result.get('research',[]),'memory_requests':result.get('memory_requests',[]),
+                    'data_mode':result.get('data_mode'),'provenance':result.get('provenance'),
                     'response_sections':result.get('response_sections',[]),'dining_handoff':related if related and related['anchor'] else None}
             except asyncio.CancelledError:
                 self.store.execute('UPDATE subagent_calls SET completed=?,status=?,error=? WHERE id=?',(time.time(),'cancelled','CancelledError',call_id))
@@ -619,6 +666,7 @@ class Gateway:
         groups=await asyncio.gather(*(one(role) for role in sorted(roles)))
         response={'request_id':task.request_id,'results':[r for group in groups for r in group['results']],
             'research':[r for group in groups for r in group['research']]}
+        if any(g.get('data_mode')=='local_demo' for g in groups):response.update(data_mode='local_demo',provenance='local_catalog',web_search=False)
         sections=[s for group in groups for s in group.get('response_sections',[])]
         if sections:response['response_sections']=sections
         requests=[r for group in groups for r in group.get('memory_requests',[])]
@@ -632,6 +680,7 @@ class Gateway:
             dining_requirements=[r for r in task.task_brief.get('requirements',[]) if 'dining' in r.get('domains',[])]
             child=Task(request_id=task.request_id+'-nearby',user_id=task.user_id,session_id=task.session_id,
                 source_message_id=task.source_message_id,parent_run_id=task.parent_run_id,parent_thread_id=task.parent_thread_id,
+                analysis_mode=task.analysis_mode,
                 prompt=dining_prompt,
                 queries=[Query(domain='dining',research_only=True,research_goal=related['request']['source']['quote'],
                     criteria={'location':related['anchor']['destination'] or related['anchor']['name']})],

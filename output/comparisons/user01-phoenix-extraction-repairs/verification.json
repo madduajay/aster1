@@ -1,0 +1,59 @@
+{
+  "auto": {
+    "prompt_id": 10094,
+    "run_id": "b5905ff50703f1dfdae0901ddff8eac3",
+    "session_id": "19002edd7fc82dae79ed4ce69c5531e0",
+    "mode_confirmed": true,
+    "task_extraction_completed": true,
+    "candidate_extraction_completed": true,
+    "rendered_names_match_validated_names": true,
+    "validated_and_rendered_count": 9,
+    "validated_and_rendered_names": [
+      "Lom Wong",
+      "Glai Baan",
+      "BangRak",
+      "Thai E-San",
+      "Thai Basil",
+      "NADU",
+      "City of Spice",
+      "San Idli",
+      "Avanti Restaurant & Caterers of Distinction"
+    ],
+    "gliner_used": true,
+    "blank_output_observed": false,
+    "output_policy": "validated-candidates-v2",
+    "rejected": [
+      {
+        "name": "Bang Rak",
+        "reason": "No exact evidence quote for this candidate"
+      }
+    ]
+  },
+  "llm": {
+    "prompt_id": 10096,
+    "run_id": "c073824a51d872104bf934f7bd56cb4a",
+    "session_id": "8220d592317ef47c159afb69bd70b027",
+    "mode_confirmed": true,
+    "task_extraction_completed": true,
+    "candidate_extraction_completed": true,
+    "rendered_names_match_validated_names": true,
+    "validated_and_rendered_count": 6,
+    "validated_and_rendered_names": [
+      "Thai E-San",
+      "Lom Wong",
+      "NADU",
+      "Indian Delhi Palace",
+      "Chennai Chettinaad Palace",
+      "New India Bazaar"
+    ],
+    "gliner_used": false,
+    "blank_output_observed": false,
+    "output_policy": "validated-candidates-v2",
+    "rejected": [
+      {
+        "name": "Vayal's Indian Kitchen",
+        "reason": "Candidate name is absent from the research prose"
+      }
+    ]
+  }
+}

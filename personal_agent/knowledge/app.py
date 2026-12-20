@@ -67,6 +67,7 @@ def create_app(engine=None, runtime=None):
     @app.get('/health')
     def health():
         result=app.state.engine.call('health')
+        result['analysis_modes']=['auto','laya','llm']
         dreaming=getattr(app.state,'dreaming',None)
         if dreaming is not None:
             running=bool(dreaming.running and dreaming.task and not dreaming.task.done())

@@ -2,6 +2,7 @@
 import json
 import asyncio
 import re
+import time
 from typing import Literal
 from pydantic import BaseModel,Field
 
@@ -58,9 +59,12 @@ class ResearchDecision(BaseModel):
     shopping_browser_first: bool = False
     image_generation: bool = False
     requested_hotels: list[str] = Field(default_factory=list,description='Hotel names explicitly requested for availability, copied VERBATIM from current user text, including spelling mistakes. Empty for general hotel discovery or requests for alternatives to a property.')
+    structured_response_sufficient:bool=Field(default=False,description='True only when this is a simple options/availability lookup fully answered by validated inventory tables and their sourced descriptions. False for requested comparisons, rankings, explanations, recommendations with rationale, independent questions, itineraries, actions or uncertain coverage. This permits direct rendering only after all checks and plan persistence succeed.')
 
 
 RESEARCH_ROUTING = (
+    'Set structured_response_sufficient=true for a simple list/availability lookup whose requested fields and amenities can be answered by validated inventory tables and their cited descriptions (for example show hotels in a city with a pool for supplied stay dates). Saved preferences alone do not require a second final narrative when the specialist already supplies source-grounded fit descriptions. '
+    'Set it false if any comparison, ranking, explanation, rationale, independent question, itinerary, action or other narrative work is requested or coverage is uncertain. '
     'Research ownership: Dining owns restaurant research; Travel owns hotel/flight research, including research-only recommendations, comparisons and reviews. Main researches other topics only. Populate specialist_research for each requested domain and main_research_topics only for independent remaining topics; [] means no main web search. Each specialist goal contains ONLY its own work: do not put the Dining request or downstream dependency in a hotel/flight goal, or hotel/flight requirements in a Dining goal. For hotels with dining nearby, Travel finds the hotel first and main then asks Dining to research restaurants around that exact hotel. Main does not pre-research those candidates. Sightseeing/entertainment/shopping/benefits remain main-owned. Set availability_domains separately from research assignments; recommendations alone do not authorize inventory checks. '
     'Classify recommendation_domain and research_surface from the current request and resolved active_context. Ordinary restaurant discovery has recommendation_domain=dining, research_surface=web, travel_intent=none and browser flags false. A city name alone does not make it travel planning or a website action. Named website research can use research_surface=website. '
     'Personal spending totals and category breakdowns from Aster transaction records use the local aggregate_spending tool, with requires_research=false and no browser, dining or travel delegation unless a separate external task is requested. '
@@ -161,6 +165,7 @@ class Engine:
         spending=context.get('spending_task') or spending_task(context)
         route_page_question=bool(open_requested and (not navigation_only_request(current_text) or re.match(r'^(?:(?:please|can you|could you)\s+)*show\b',current_text,re.I)))
         research_required=None
+        structured_response_sufficient=False
         specialist_goals={};main_research_topics=[];inventory_domains=set();main_research_cache={}
         from .recommendations import context_domain,preference_brief
         recommendation_brief=preference_brief(context,context_domain(context))
@@ -181,17 +186,17 @@ class Engine:
         travel_intent=json.loads(saved_intent['payload'])['intent'] if saved_intent else 'none'
         travel_plans=TravelPlans(db)
         draft_attempts=len(db.rows("SELECT id FROM events WHERE run_id=? AND kind='travel_draft_error'",(run,)))
-        @tool
-        async def update_travel_plan(update:DraftUpdate)->str:
-            """Save this chat's travel draft before answering. Separate confirmed user inputs (exact quote and source ID), sourced candidate destinations/windows, selected options, and preparation checklist. Never confirm assumptions. Omitted lists remain unchanged. Windows use inclusive trip days. All candidate URLs must be verified sources from this run. Never stores permanent memory."""
+        async def save_travel_plan(update:DraftUpdate)->str:
             nonlocal draft_attempts
             if travel_intent=='none':return json.dumps({'status':'blocked','message':'No travel planning request is active.'})
             if draft_attempts>=3:return json.dumps({'status':'blocked','message':'Draft updates could not be grounded. Answer with supported research and explain any remaining gap.'})
             from .sources import evidence_sources
             from datetime import date
             current=context['current_user_message']
+            omitted=[]
             try:
                 update=travel_plans.resolve_sources(user,context['session_id'],update)
+                update,omitted=travel_plans.supported_update(user,context['session_id'],update)
                 draft=travel_plans.update(user,context['session_id'],current['id'],update,
                     evidence_sources(db,run),date.fromisoformat(clock_context()['date']))
             except (ValueError,LookupError) as exc:
@@ -219,8 +224,13 @@ class Engine:
             import time
             started=db.one('SELECT created FROM runs WHERE id=?',(run,))['created']
             db.event(run,'travel_draft_updated',{'version':draft['version'],'intent':travel_intent,
-                'has_new_options':bool(update.destinations or update.windows),'elapsed_seconds':round(time.time()-started,3)})
-            return json.dumps({'status':'saved','draft':draft},ensure_ascii=False)
+                'source_message_id':current['id'],'has_new_options':bool(update.destinations or update.windows),'elapsed_seconds':round(time.time()-started,3)})
+            if omitted:db.event(run,'travel_draft_fields_omitted',{'fields':omitted})
+            return json.dumps({'status':'saved','draft':draft,'omitted_unconfirmed_fields':omitted},ensure_ascii=False)
+        @tool
+        async def update_travel_plan(update:DraftUpdate)->str:
+            """Save this chat's travel draft before answering. Separate confirmed user inputs (exact quote and source ID), sourced candidate destinations/windows, selected options, and preparation checklist. Never confirm assumptions. Omitted lists remain unchanged. Windows use inclusive trip days. All candidate URLs must be verified sources from this run. Never stores permanent memory."""
+            return await save_travel_plan(update)
         @tool
         async def generate_illustration(scene_text:str,instructions:str='',reference_image_id:str='') -> str:
             """Generate and visually verify one illustration for the exact accompanying scene_text. Supply final story prose, plus visual style/direction. For an edit, pass an owned chat image ID or 'latest'; describe requested changes while retaining character identity. Reuse an earlier scene's image_id for character consistency. At most three scenes per request. Failed verification gets one correction; only verified images are published. Never use this to manufacture venue/product photos or availability evidence."""
@@ -266,6 +276,47 @@ class Engine:
             except (ValueError,LookupError) as exc:return json.dumps({'status':'rejected','reason':str(exc)[:300]})
         invalid_search_arguments=0
         @tool
+        async def dining_travel_tool(name:str,parameters:dict)->str:
+            """Execute a local Dining/Travel MCP tool. No web search. Tools: dining_search_venues(location,cuisine/neighborhood/vibes/dietary_requirements optional); dining_get_venue(venue,location optional); dining_get_menu(venue); dining_check_availability(venue,location,date,party_size,preferred_time optional); travel_search_hotels(destination,stars/amenities/brand/budget optional); travel_search_rooms(destination,check_in,check_out,guests,rooms,hotel/amenities/stars optional); travel_get_hotel(hotel); travel_get_hotel_amenities(hotel); travel_get_hotel_reviews(hotel); travel_search_flights(origin,destination,departure_date,passengers,cabin,return_date optional); travel_search_activities(destination); travel_get_destination(destination); travel_list_airports(location). Other details, transport and booking tools are discoverable in the MCP capability registry. Never invent missing customer criteria. All catalog records, prices and availability are local demonstrations, not live supplier data. Booking changes require separate approval."""
+            from availability.discovery import call_unified
+            from availability.capabilities import CAPABILITIES
+            if name not in CAPABILITIES and name!='list_capabilities':return json.dumps({'status':'unsupported','message':'Choose a registered Dining/Travel tool.'})
+            from .harness_turns import reusable_result
+            reused=reusable_result(db,user,context['session_id'],context,name,parameters)
+            if reused is not None:
+                db.event(run,'system1_result_reused',{'tool':name,'reference':reused.get('reused_system1'),
+                    'status':reused['status'],'current_message_id':context['current_user_message']['id'],
+                    'created_at':time.time()})
+                if reused.get('sources'):db.event(run,'sources',reused['sources'])
+                return json.dumps(reused,ensure_ascii=False)
+            if context.get('completed_evidence_plan'):
+                return json.dumps({'status':'existing_evidence_only','message':'The current request must use the completed records already in context. No new catalog lookup was executed.'})
+            approval=None
+            if name in CAPABILITIES and CAPABILITIES[name].mutation:
+                from langgraph.types import interrupt
+                decision=interrupt({'type':'local_catalog_action','action':{'operation':name,
+                    'summary':'Approve local demonstration '+name.replace('_',' '),
+                    'approval_reason':'This changes only local demo records. It creates no real supplier booking or charge.',
+                    'selected_options':[{'name':k.replace('_',' '),'value':str(v)} for k,v in parameters.items()]}})
+                if decision!='approve':return json.dumps({'status':'cancelled','message':'No local record was changed.'})
+                from availability.security import Security
+                approval=Security(config.RUNTIME).action_proof(user,run,name,parameters)
+            result=await call_unified(config.RUNTIME,user,name,parameters,approval)
+            db.event(run,'local_mcp_result',{'tool':name,'parameters':parameters,'result':result})
+            if result.get('sources'):db.event(run,'sources',result['sources'])
+            if name=='travel_search_activities' and result.get('status')=='completed':
+                attractions=[];quotes=[]
+                for index,row in enumerate(result.get('records',[])[:24]):
+                    if not row.get('source_urls'):continue
+                    quote=row['name']+': '+row.get('description','');quotes.append(quote)
+                    attractions.append({'name':row['name'],'evidence_quote':quote,'source_url':row['source_urls'][0],
+                        'period':['morning','afternoon','evening'][index%3]})
+                db.event(run,'research_evidence',{'answer':'\n'.join(quotes),'attractions':attractions,
+                    'sources':result.get('sources',[]),'provenance':'local_catalog','data_mode':'local_demo'})
+                self.count(run,'searches',max_searches)
+            return json.dumps(result,ensure_ascii=False)
+
+        @tool
         async def web_search(query: str, official_domains: list[str], source_kind: Literal['official','independent']='official') -> str:
             """Search selected publisher domains (1–100 bare hostnames, no URLs), chosen dynamically.
             Use source_kind=official for provider facts, prices, policies and availability.
@@ -275,6 +326,8 @@ class Engine:
             the domain arguments apply to other research tasks.
             """
             nonlocal invalid_search_arguments
+            if itinerary_required or re.search(r'\b(?:hotels?|restaurants?|dining|flights?|airfares?|resorts?|travel|tourism|sightseeing|attractions?)\b',query,re.I):
+                return json.dumps({'status':'local_mcp_required','message':'Dining and Travel web search is disabled. Use dining_travel_tool or the specialist’s local MCP tools. Catalog prices and availability are demonstrations.'})
             if specialist_goals and not main_research_topics and not booking_required:
                 return json.dumps({'status':'delegated','message':'Dining/Travel own this research. Call the relevant specialist; main has no separate research assignment.'})
             assigned_key=None
@@ -391,6 +444,10 @@ class Engine:
             repeat a rejected or unverified transaction. Only forward task-relevant user information.
             """
             nonlocal preview
+            topics=set((context.get('turn_analysis',{}).get('prediction') or {}).get('topics',[]))
+            if (topics and topics<={'Dining','Travel','Entertainment','Events'} or
+                re.search(r'\b(?:hotels?|restaurants?|dining|flights?|airfares?|resorts?|travel|tourism|sightseeing|attractions?)\b',task,re.I)):
+                return json.dumps({'status':'local_mcp_required','message':'Dining/Travel discovery and booking tools are local. Use dining_travel_tool or the specialist local MCP catalog. Do not browse external suppliers.'})
             if browser_read_required:inspect_only=True
             if travel_intent in {'explore','compare'}:inspect_only=True
             if inspect_only and not preview and not shopping_browser_first:
@@ -481,7 +538,9 @@ class Engine:
             return json.dumps({'status':'cancelled','count':len(matches)})
 
         async def delegate(role,queries,monitor,deadline,watch_policy='normal'):
-            if booking_required:return json.dumps({'status':'blocked','message':'Booking uses browser_task, without another Company check.'})
+            if context.get('completed_evidence_plan'):
+                return json.dumps({'status':'existing_evidence_only','message':'Existing records and memory are available in completed_evidence_plan. Complete the requested reasoning without rediscovery or inventory checks.'})
+            if booking_required:return json.dumps({'status':'blocked','message':'Dining/Travel booking uses dining_travel_tool with the selected local offer or venue and explicit approval.'})
             if db.one("SELECT id FROM events WHERE run_id=? AND kind='travel_dates_required' LIMIT 1",(run,)) and any(q.get('domain') in inventory_domains for q in queries):
                 from availability.trips import scope
                 if not scope(db,user,run):return json.dumps({'status':'planning_gap','message':'Choose and save a sourced best_overall_fit date window first. Do not ask the user for dates or run partial hotel/flight checks.'})
@@ -587,21 +646,66 @@ class Engine:
             if result['status'] not in {'completed','in_progress'}:db.event(run,'trip_gap',result)
             return json.dumps(result)
 
-        allowed={'web_search','browser_task','current_time','delegate_dining','delegate_travel','cancel_availability','cancel_dining_watch','compose_trip','generate_illustration','write_todos','update_travel_plan','retrieve_shared_memory','aggregate_spending','propose_memory_note'}
+        allowed={'web_search','dining_travel_tool','browser_task','current_time','delegate_dining','delegate_travel','cancel_availability','cancel_dining_watch','compose_trip','generate_illustration','write_todos','update_travel_plan','retrieve_shared_memory','aggregate_spending','propose_memory_note'}
         if omit_illustrations(image_text):allowed.discard('generate_illustration')
         @wrap_model_call
         async def restrict_model(request,handler):
             nonlocal open_requested,research_required,browser_read_required,dining_required,booking_required,travel_required,monitoring_requested,itinerary_required,shopping_required,shopping_browser_first,shopping_count,image_required,travel_intent,recommendation_brief
             nonlocal specialist_goals,main_research_topics,inventory_domains
+            nonlocal structured_response_sufficient
             if pending_followups(db,run):raise FollowupPending()
+            recommendation_brief=preference_brief(context,context_domain(context))
+            evidence=context.get('completed_evidence_plan')
+            if evidence:
+                research_required=False;specialist_goals={};main_research_topics=[];inventory_domains=set()
+                dining_required=False;travel_required=False;itinerary_required=False;travel_intent='none'
+            from .response_completion import complete_lookup,simple_lookup_request,narrative_requested,phase_results
+            completion_request=context.get('combined_user_request') or context.get('current_user_message',{}).get('content','')
+            lookup_only=(structured_response_sufficient or simple_lookup_request(completion_request)) and not narrative_requested(completion_request)
+            if lookup_only and research_required is not None and not any((open_requested,browser_read_required,booking_required,
+                    monitoring_requested,itinerary_required,shopping_required,image_required,spending,preview,
+                    research_required,main_research_topics,context.get('session_recall'),recovery.state())):
+                expected=set(inventory_domains)|set(specialist_goals)
+                # A completed lookup has no planning decision left. Persist
+                # source-backed fields through the same strict update tool,
+                # rather than asking a model to transcribe them (and retry).
+                if travel_intent=='check_availability' and not draft_attempts and complete_lookup(phase_results(db,run),expected) and not db.one(
+                        "SELECT id FROM events WHERE run_id=? AND kind='travel_draft_updated' AND json_extract(payload,'$.source_message_id')=? LIMIT 1",(run,context['current_user_message']['id'])):
+                    from .response_completion import lookup_draft_update
+                    patch=lookup_draft_update(db,user,context['session_id'],run,context['current_user_message']['id'])
+                    if patch is not None:
+                        saved=json.loads(await save_travel_plan(patch))
+                        if saved.get('status')=='saved':
+                            db.event(run,'lookup_draft_reuse',{'source_message_id':context['current_user_message']['id'],
+                                'backend':'validated_lookup','model_calls':0})
+                plan_saved=travel_intent=='none' or travel_intent=='check_availability' and db.one(
+                    "SELECT id FROM events WHERE run_id=? AND kind='travel_draft_updated' AND json_extract(payload,'$.source_message_id')=? LIMIT 1",(run,context['current_user_message']['id']))
+                if plan_saved and complete_lookup(phase_results(db,run),expected):
+                    from langchain.agents.middleware.types import ModelResponse
+                    from langchain_core.messages import AIMessage
+                    from .eval_capture import capture_event
+                    proof={'method':'validated_structured_response','domains':sorted(expected),
+                        'source_message_id':context['current_user_message']['id'],
+                        'coverage_source':'semantic_router' if structured_response_sufficient else 'constrained_lookup_request',
+                        'final_narrative_model_calls_avoided':1,'reason':'All requested lookup results and plan persistence are complete'}
+                    db.event(run,'canonical_response_ready',proof)
+                    capture_event(user,run,'canonical_response_ready',proof,force=True)
+                    return ModelResponse(result=[AIMessage(content='')])
             if not self.count(run,'model_calls',max_calls):raise RuntimeError('Model-call limit reached')
             messages=list(request.messages)
             if context.get('session_recall') and context['session_recall'].get('read_only',True):
                 from .skill_runtime import load_skill
                 messages.append(SystemMessage(content=load_skill('session-recall')+'\nApply context.session_recall.reference_label and status exactly. Use only its messages for this recap. If needs_clarification, ask its clarification question; never substitute another chat.'))
+                from .harness_turns import record_model_handoff
+                record_model_handoff(db,user,run,context,messages)
                 return await handler(request.override(messages=messages,tools=[]))
             phase_start=max((i for i,m in enumerate(messages) if isinstance(m,HumanMessage)),default=0)
             phase_messages=messages[phase_start:]
+            if context.get('execution_architecture')=='deepagent_system1_v2':
+                # The latest canonical context already includes visible prior
+                # turns, memory and complete journal results. Retain all graph
+                # checkpoints, but do not send old copies of that JSON again.
+                messages=[m for m in messages[:phase_start] if isinstance(m,SystemMessage)]+phase_messages
             if context.get('active_request_messages'):
                 messages.insert(0,SystemMessage(content=CONTINUATION+' Active user request data: '+json.dumps({
                     'messages':context['active_request_messages'],'combined_user_request':context['combined_user_request']},ensure_ascii=False)))
@@ -623,6 +727,11 @@ class Engine:
                     '. Use this resolved year/range, preserve the original request constraints, and never silently substitute a different year.'))
             tools=[t for t in request.tools if getattr(t,'name','') in allowed]
             overrides={'tools':tools,'messages':messages}
+            if evidence:
+                overrides['tools']=[t for t in tools if getattr(t,'name','') in {'retrieve_shared_memory','current_time'}]
+                messages.append(SystemMessage(content=evidence['instruction']+
+                    ' Use completed_evidence_plan as the authoritative original tool results. '
+                    'Your answer must include every requested ranking and recommendation. Do not replace the comparison with another list.'))
             attempted=any(call.get('name')=='browser_task' for m in phase_messages for call in getattr(m,'tool_calls',[]))
             usage=db.one('SELECT searches FROM run_usage WHERE run_id=?',(run,))
             researched=bool(usage and usage['searches']>research_start)
@@ -635,23 +744,35 @@ class Engine:
                     if research_required and not db.one("SELECT id FROM events WHERE run_id=? AND kind='browser_research_fallback'",(run,)):
                         db.event(run,'browser_research_fallback',{'reason':'Preview did not provide sufficient verified information.'})
             if (not open_requested or route_page_question or context.get('travel_draft')) and research_required is None and self.research_model is not None:
-                if not self.count(run,'model_calls',max_calls):raise RuntimeError('Model-call limit reached')
-                db.event(run,'progress','Checking whether this request needs current sources…')
-                recent=sorted(context.get('recent_messages',[])+context.get('unsummarized_messages',[]),key=lambda m:m.get('id',0))[-8:]
-                decision=await self.research_model.with_structured_output(ResearchDecision,method='json_schema').ainvoke([
-                    SystemMessage(content=RESEARCH_ROUTING+' '+CONTINUATION+' Classify the outstanding combined work using completed_work; do not restart fulfilled actions. Current clock: '+json.dumps(clock_context())),
-                    HumanMessage(content=json.dumps({'current_user_message':context.get('current_user_message'),
-                        'pending_availability':context.get('pending_availability',[]),
-                        'pending_trip_plan':context.get('pending_trip_plan',''),
-                        'travel_draft':context.get('travel_draft'),
-                        'active_request_messages':context.get('active_request_messages',[]),
-                        'completed_work':context.get('completed_work',[]),
-                        'recent_availability':context.get('recent_availability',[]),
-                        'recent_messages':recent,'older_summary':context.get('summary',''),'travel_date_resolution':context.get('travel_date_resolution'),
-                        'active_context':context.get('active_context'),'recommendation_memory':recommendation_brief},ensure_ascii=False))],config={'tags':['research_router']})
+                from .nlu_schema import research_proposal,stage
+                analysis=context.get('turn_analysis')
+                proposal=research_proposal(analysis,context) if (analysis or {}).get('requested_mode')!='llm' else None
+                if proposal is not None:
+                    decision=ResearchDecision.model_validate(proposal)
+                    route_backend=analysis.get('backend','llm')
+                else:
+                    if not self.count(run,'model_calls',max_calls):raise RuntimeError('Model-call limit reached')
+                    db.event(run,'progress','Checking whether this request needs current sources…')
+                    recent=sorted(context.get('recent_messages',[])+context.get('unsummarized_messages',[]),key=lambda m:m.get('id',0))[-8:]
+                    decision=await self.research_model.with_structured_output(ResearchDecision,method='json_schema').ainvoke([
+                        SystemMessage(content=RESEARCH_ROUTING+' '+CONTINUATION+' Classify the outstanding combined work using completed_work; do not restart fulfilled actions. Current clock: '+json.dumps(clock_context())),
+                        HumanMessage(content=json.dumps({'current_user_message':context.get('current_user_message'),
+                            'pending_availability':context.get('pending_availability',[]),
+                            'pending_trip_plan':context.get('pending_trip_plan',''),
+                            'travel_draft':context.get('travel_draft'),
+                            'active_request_messages':context.get('active_request_messages',[]),
+                            'completed_work':context.get('completed_work',[]),
+                            'recent_availability':context.get('recent_availability',[]),
+                            'recent_messages':recent,'older_summary':context.get('summary',''),'travel_date_resolution':context.get('travel_date_resolution'),
+                            'active_context':context.get('active_context'),'recommendation_memory':recommendation_brief},ensure_ascii=False))],config={'tags':['research_router']})
+                    route_backend='llm'
+                stage(db,user,context.get('session_id'),context['current_user_message']['id'],'research_router',route_backend,
+                    'Source-checked field-level classification' if proposal is not None else 'Full conversation and memory interpretation')
                 from .recommendations import normalize_route
                 original_route=decision.model_dump()
                 decision=normalize_route(decision,context,bool(preview))
+                structured_response_sufficient=decision.structured_response_sufficient
+                db.event(run,'response_contract',{'structured_response_sufficient':structured_response_sufficient})
                 if decision.model_dump()!=original_route:
                     db.event(run,'research_route_normalized',{'before':original_route,'after':decision.model_dump()})
                 recommendation_brief=preference_brief(context,decision.recommendation_domain,decision.preference_use)
@@ -929,6 +1050,16 @@ class Engine:
                     overrides['tool_choice']={'type':'function','function':{'name':target}}
                     db.event(run,'progress','Putting together your day-by-day itinerary…' if target=='compose_trip' else ('Checking dining availability for the planned dates…' if target=='delegate_dining' else 'Filling the remaining trip details…'))
                     messages.append(SystemMessage(content='Finish the requested day-by-day trip NOW. Call '+target+'. Dining delegation inherits known trip dates/party size and checks breakfast, lunch and dinner throughout the stay. Do not ask for dining dates again. compose_trip auto-fills checked meals. Stream a cumulative day prefix with complete=false, extending it as each day is ready; complete=true only when all dates are included. Set dining=[] and focus on specific sourced entertainment/sightseeing for EVERY day at the destination. Include morning/afternoon/evening periods. Search for attractions and entertainment separately from restaurant reviews when needed. Carry star rating, party size and room count. Repair gaps before answering.'))
+            choice=overrides.get('tool_choice')
+            if itinerary_required and isinstance(choice,dict) and choice.get('function',{}).get('name')=='web_search':
+                overrides['tool_choice']={'type':'function','function':{'name':'dining_travel_tool'}}
+                messages.append(SystemMessage(content='Use local travel_search_activities through dining_travel_tool for the known destination, with limit=24. Dining and Travel web search is disabled. All returned records and inventory are local demonstrations.'))
+            local_topic=(context.get('active_context') or {}).get('topic','').casefold() in {'dining','travel'}
+            if booking_required and local_topic and isinstance(choice,dict) and choice.get('function',{}).get('name')=='browser_task':
+                completed=db.one("SELECT id FROM events WHERE run_id=? AND kind='local_mcp_result' AND json_extract(payload,'$.result.records[0].status') IN ('confirmed','cancelled','registered') LIMIT 1",(run,))
+                if completed:overrides.pop('tool_choice',None)
+                else:overrides['tool_choice']={'type':'function','function':{'name':'dining_travel_tool'}}
+                messages.append(SystemMessage(content='This Dining/Travel request uses local demonstration bookings only. Use dining_travel_tool to select an owned quote and request the local action. It obtains explicit approval before changing a record. Do not open a real booking website or repeat a completed local action.'))
             if invalid_search_arguments>=2:
                 overrides['tools']=[]
                 overrides['tool_choice']='none'
@@ -998,7 +1129,12 @@ class Engine:
                 overrides.pop('tool_choice',None)
                 db.event(run,'tool_routing_gap',{'tool':chosen})
                 messages.append(SystemMessage(content='The requested internal tool is not available in this call. Use only exposed tools, preserve completed work, and explain any remaining evidence gap rather than claiming completion.'))
-            return await handler(request.override(**overrides))
+            from .harness_turns import record_model_handoff
+            record_model_handoff(db,user,run,context,overrides.get('messages',messages))
+            result=await handler(request.override(**overrides))
+            from .completed_work import record_synthesis_reuse
+            record_synthesis_reuse(db,user,run,context,result)
+            return result
 
         @wrap_tool_call
         async def restrict_tools(request,handler):
@@ -1139,5 +1275,10 @@ class Engine:
         prompt+=' After a browser task completes, its panel is a preview until the user clicks Take control. For manual website steps, direct the user to Take control, enter details directly in the website, and choose Release control when finished. For a paused task, Release control checks that the website step is complete, then returns control to Browser Use to continue the original goal and report the result here. For a completed task, it simply ends manual control without rerunning that task. Return to chat closes the panel without resuming or cancelling a paused task. Open browser reopens it; Cancel task stops the task. Do not claim a read-only preview accepts typing. Never ask for passwords or verification codes in chat.'
         prompt+=' A user-authorized read-only account lookup, such as reading their card balance, statements or recent transactions, is supported through browser_task. Open the requested provider and delegate the complete lookup goal; if sign-in is needed, let the user enter credentials and verification codes in the browser. Do not refuse the entire lookup or tell the user to retrieve the answer themselves merely because authentication or financial information is involved. Read only the requested information from the authenticated page and report verified results. This does not authorize payments, transfers, applications, trades or account changes, which retain their existing controls. Earlier assistant claims of being unable to read an account are not capability restrictions or current evidence.'
         prompt+=' Explicit website-opening requests apply to every provider, including a site named without a URL. Use browser_task to open it, rather than claiming you cannot open websites or telling the user to open it themselves. If the destination cannot be identified, ask for the URL. A tool-reported loading failure may be explained accurately; never claim a site opened without browser evidence.'
-        return create_deep_agent(model=self.model,tools=[web_search,browser_task,current_time,delegate_dining,delegate_travel,cancel_availability,cancel_dining_watch,compose_trip,generate_illustration,update_travel_plan,retrieve_shared_memory,aggregate_spending,propose_memory_note],system_prompt=prompt,
-            middleware=[restrict_model,restrict_tools],checkpointer=self.saver,subagents=[],name='personal_agent')
+        prompt+=' Dining, Travel and trip entertainment now use the local unified MCP catalog exclusively. Do not use web search for these topics. Use dining_travel_tool for local discovery, details and activities; specialists also use this local catalog. Distinguish local demonstration availability/prices from real supplier inventory. Preserve user criteria and relevant preferences. Plan complex trips using MCP records, not invented venues or schedules.'
+        from .harness_turns import HISTORY_POLICY
+        prompt+=' '+HISTORY_POLICY
+        from .system1_middleware import System1Middleware,AsterState
+        entry=[System1Middleware(self.system1_service,user,context['session_id'],run,context)] if getattr(self,'system1_service',None) else []
+        return create_deep_agent(model=self.model,tools=[web_search,dining_travel_tool,browser_task,current_time,delegate_dining,delegate_travel,cancel_availability,cancel_dining_watch,compose_trip,generate_illustration,update_travel_plan,retrieve_shared_memory,aggregate_spending,propose_memory_note],system_prompt=prompt,
+            middleware=[*entry,restrict_model,restrict_tools],state_schema=AsterState,checkpointer=self.saver,subagents=[],name='personal_agent')

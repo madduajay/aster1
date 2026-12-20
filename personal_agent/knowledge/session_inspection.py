@@ -108,6 +108,9 @@ def inspect_session(db,user,session,limit=50,before_message=None):
         messages=[dict(r) for r in c.execute('SELECT id,role,content,created FROM messages WHERE '+where+' ORDER BY id DESC LIMIT ?',(*args,limit+1))]
         has_more=len(messages)>limit;messages=list(reversed(messages[:limit]))
         for message in messages:
+            if message['role']=='user':
+                from ..nlu_schema import stored
+                message['analysis']=stored(db,user,session,message['id'])
             message.update(turn_identity(c,session,message['id']))
             message['content']=redact(message['content'])
             row=c.execute('SELECT resolution_json,cache_json FROM memory_session_context_turns WHERE user_id=? AND session_id=? AND message_id=?',(user,session,message['id'])).fetchone()
@@ -150,6 +153,8 @@ def prompt_memory(db,user,session,message):
         'retention_days':7}
     result['resolution']=session_resolution(json.loads(turn['resolution_json']),identity) if turn else None
     result['lookup']=json.loads(turn['cache_json']) if turn and turn['cache_json'] else None
+    from ..nlu_schema import stored
+    result['analysis']=stored(db,user,session,message)
     path=config.RUNTIME/'eval-context-capture.sqlite'
     if not path.exists():result['reason']='No original memory handoff was captured for this prompt.';return result
     try:

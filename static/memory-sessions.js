@@ -110,6 +110,26 @@ function renderSubagentCalls(data,container,onPage){
         head.append(make('strong','',role+' subagent · execution '+(data.total-data.offset-index)),pill(call.status));
         card.append(head,sessionNote(when(call.started)+' · '+call.origin.replaceAll('_',' ')+(call.duration_seconds!==null?' · '+call.duration_seconds+' seconds':'')));
         if(call.note)card.append(sessionNote(call.note));
+        const analysis=call.analysis_policy||{},modeLabel=value=>value==='llm'?'LLM only':value==='auto'?'Auto GLiNER':value==='laya'?'Auto Laya':'Not recorded';
+        card.append(sessionNote('Analysis mode · parent: '+modeLabel(analysis.parent_mode)+' · sent: '+modeLabel(analysis.requested_mode)+
+            ' · applied: '+modeLabel(analysis.applied_mode)+(analysis.verified?' · confirmed':' · not confirmed')));
+        if(typeof analysis.gliner_used==='boolean')card.append(sessionNote('GLiNER extraction used: '+(analysis.gliner_used?'Yes':'No')+'. Planning and web research use LLMs; extraction sources are shown below.'));
+        for(const extraction of call.extraction_analysis||[]){
+            const box=make('section',''),title=make('strong','',extraction.domain+' · '+extraction.stage+(extraction.stage==='research_records'?' · ':' extraction · ')+(extraction.backend||'incomplete')+' · '+(extraction.status||'not recorded'));
+            box.append(title,sessionNote('GLiNER '+(extraction.timings_ms?.gliner??0)+' ms · LLM '+(extraction.timings_ms?.llm??0)+' ms'+(extraction.fallback_reason?' · '+extraction.fallback_reason:'')));
+            if(extraction.extraction_skipped)box.append(sessionNote('Complete validated task brief reused · GLiNER skipped · Extra LLM parsing skipped. Missing or uncertain fields still use extraction fallback.'));
+            if(extraction.stage==='research_records')box.append(sessionNote('Direct JSON from web research · Research calls: '+(extraction.research_attempts?.length??0)+' · Post-research extraction calls: '+extraction.post_research_extraction_calls+' · No GLiNER on research records.'));
+            if(extraction.work_reuse){const reuse=extraction.work_reuse;box.append(sessionNote(
+                'Extra extraction LLM calls: '+(extraction.llm_attempts?.length??0)+
+                (reuse.candidate_llm_calls_avoided?' · Candidate LLM call skipped using GLiNER + cited evidence':'')+
+                (reuse.records_not_sent_to_llm?' · '+reuse.records_not_sent_to_llm+' resolved records kept out of LLM repair':'')+
+                (reuse.task_llm_calls_avoided?' · Task parse skipped by reusing main’s validated query (not a GLiNER saving)':'')));
+            }
+            const table=make('table',''),head=make('tr','');['Type','Extracted text','Used from','Confidence','Validation'].forEach(v=>head.append(make('th','',v)));table.append(head);
+            for(const entity of extraction.entities||[]){const row=make('tr','');[entity.type,entity.text,entity.backend,typeof entity.confidence==='number'?(entity.confidence*100).toFixed(1)+'%':'Not reported',typeof entity.accepted==='boolean'?(entity.accepted?'Accepted candidate':'Not accepted'):'Supplemental mention'].forEach(v=>row.append(make('td','',v)));table.append(row);}
+            box.append(table,sessionNote('GLiNER scores are uncalibrated model scores; LLM scores are self-reported.'),details(extraction,'Field sources, uncertain fields and fallback details'));card.append(box);
+            if(extraction.reused_query_fields?.length)box.append(details(extraction.reused_query_fields,'Existing main query fields reused'));
+        }
         if(call.error)card.append(sessionNote('Execution error: '+call.error));
         if(call.execution?.results?.length)card.append(sessionNote('Results: '+call.execution.results.map(r=>r.domain+' · '+r.status+(r.missing_fields?.length?' · needs '+r.missing_fields.join(', '):'')).join(' | ')));
         if(call.execution?.execution_error)card.append(details(call.execution.execution_error,'Specialist execution error'));
@@ -197,22 +217,27 @@ async function loadPromptMemory(data,message,container,request){
     try{
         const result=await api(sessionBase()+'/'+encodeURIComponent(data.session.id)+'/prompts/'+message.id);
         if(request!==generation||mine!==sessionGeneration)return;
-        container.replaceChildren(make('div','snapshot-section-title','Main harness & subagent memory for '+(result.message.turn_label||message.turn_label||'prompt')+' · message #'+message.id),make('p','prompt-focus',message.content));
+        container.replaceChildren(make('div','snapshot-section-title','Prompt execution & memory · '+(result.message.turn_label||message.turn_label||'prompt')+' · message #'+message.id),make('p','prompt-focus',message.content));
+        container.append(window.renderSystem1Journal(result.system1));
         resolvedContextCard(result.resolution,result.lookup,container);
+        container.append(window.renderTurnAnalysis(result.analysis));
         if(result.subagent_calls)renderSubagentCalls(result.subagent_calls,container,page=>loadSubagentCalls(data,message,container,request,page));
         if(result.status!=='captured'){container.append(empty('Original handoff unavailable',result.reason),sessionNote('No historical context was reconstructed and no cache was refreshed.'));return;}
         container.append(sessionNote(result.limitation));
-        container.append(make('h3','','Main harness — original memory handoff'),sessionNote('The cache results and memory below belong to the main harness. Subagent handoffs and their own lookups are shown separately above.'));
+        const system1Answered=result.system1?.record?.status==='handled_by_system1';
+        const insideHarness=['system1_middleware_v1','deepagent_system1_v2'].includes(result.system1?.record?.execution_architecture);
+        const memoryOwner=system1Answered?'System 1':'Main DeepAgent harness';
+        container.append(make('h3','',memoryOwner+' — original prepared memory'),sessionNote(system1Answered?(insideHarness?'The DeepAgent harness used its System 1 path and checkpointed this turn. Its LLM node was skipped.':'This earlier System 1 path ran outside DeepAgent. DeepAgent was not invoked for this turn.'):'These are saved memory preparation snapshots. Actual graph/model dispatch is identified in the execution section above.'));
         result.snapshots.forEach(snapshot=>{
             if(!result.resolution&&snapshot.resolved_context)resolvedContextCard(snapshot.resolved_context,snapshot.cache,container);
             const card=make('article','prompt-memory-card'),cache=snapshot.cache;
             const origin=snapshot.delivery==='application_response'?'Application response':snapshot.delivery==='followup_reusing_run_context'?'Reused within the same run':cache?.cache_hit===true?'Cache hit':cache?.cache_hit===false?'Fresh memory fetch':'Cache origin not captured';
-            const head=make('div','cache-card-heading');head.append(make('strong','','Main harness · '+origin),pill(snapshot.delivery==='application_response'?'Main harness not invoked':snapshot.supplied_to_harness===true?'Supplied to main harness':snapshot.supplied_to_harness===false?'Prepared for main harness only':'Main harness handoff'));
+            const head=make('div','cache-card-heading');head.append(make('strong','',memoryOwner+' · '+origin),pill(snapshot.delivery==='application_response'?'Application response':system1Answered?(insideHarness?'DeepAgent harness · LLM skipped':'Earlier external System 1 path'):'Recorded memory preparation'));
             card.append(head,sessionNote('Recorded '+when(snapshot.captured_at)+' · '+snapshot.delivery.replaceAll('_',' ')));
             if(snapshot.delivery==='resume_prepared')card.append(sessionNote('This was prepared during a resume; it is not proof that new context was injected into the resumed graph.'));
             if(cache?.expires_at)card.append(sessionNote('Original cache expiry: '+when(cache.expires_at)+(cache.expires_at*1000<Date.now()?' · Expired now; original handoff retained.':'')));
             if(!snapshot.complete)card.append(sessionNote('Earlier capture: some short-term fields and legacy facts were not recorded.'));
-            const short=make('section','memory-block');short.append(make('h4','','Main harness — short-term context supplied'));
+            const short=make('section','memory-block');short.append(make('h4','',memoryOwner+' — short-term context available'));
             const s=snapshot.short_term||{};
             if(s.summary)short.append(make('blockquote','',s.summary));else short.append(sessionNote(s.summary===null?'Conversation summary was not captured.':'No older conversation summary supplied.'));
             const messages=new Map();for(const key of ['recent_messages','unsummarized_messages','active_request_messages'])for(const m of s[key]||[])if(m.id!==message.id)messages.set(m.id,m);
@@ -220,7 +245,7 @@ async function loadPromptMemory(data,message,container,request){
             [...messages.values()].sort((a,b)=>a.id-b.id).forEach(m=>{const turn=make('details','context-turn');turn.append(make('summary','',m.role+' #'+m.id+' · '+m.content.slice(0,100)),make('p','turn-text',m.content));short.append(turn);});
             if(s.current_user_message)short.append(sessionNote('Current prompt #'+s.current_user_message.id+' was supplied separately.'));
             if(s.capture_note)short.append(sessionNote(s.capture_note));card.append(short);
-            card.append(make('h4','','Main harness — long-term memory supplied'));memoryBlocks(snapshot.shared_memory,card);
+            card.append(make('h4','',memoryOwner+' — long-term memory available'));memoryBlocks(snapshot.shared_memory,card);
             const legacy=make('details','record-details');legacy.append(make('summary','','Main harness — legacy facts, profile & session recall'));
             if(snapshot.legacy_facts===null||snapshot.legacy_facts===undefined)legacy.append(sessionNote('Legacy facts were not captured for this older prompt.'));
             else memoryBlocks(snapshot.legacy_facts,legacy);
@@ -247,7 +272,7 @@ async function openSession(id,host,request,before=null,previous=null){
         host.replaceChildren();const head=make('div','conversation-heading');head.append(make('h3','',data.session.title),make('code','session-id',data.session.id),sessionNote('Snapshot '+when(data.captured_at)+' · '+data.message_count+' visible messages'));
         host.append(head);
         const split=make('div','session-memory-columns'),turns=make('section','turns-column'),memory=make('section','session-memory-column');
-        const turnHeading=make('div','snapshot-section-title','Main harness — short-term prompt turns');turns.append(turnHeading,sessionNote('Latest turn first · Each prompt is followed by its response. T = turn · SC = conversation context · C = stable long-term context.'));
+        const turnHeading=make('div','snapshot-section-title','Shared short-term conversation turns');turns.append(turnHeading,sessionNote('Used by System 1 and the main harness · Latest turn first · Each prompt is followed by its response. T = turn · SC = conversation context · C = stable long-term context.'));
         if(!data.messages.length)turns.append(empty('No prompt turns yet','This conversation has been created but has no visible messages.'));
         latestTurnMessages(data.messages).forEach(message=>{
             const card=make('article','prompt-turn '+message.role),meta=make('div','turn-meta');meta.append(make('strong','',(message.turn_label?message.turn_label+' · ':'')+(message.role==='user'?'Your prompt':'Aster response')),make('span','', '#'+message.id+' · '+when(message.created)));
@@ -256,15 +281,16 @@ async function openSession(id,host,request,before=null,previous=null){
                 const lookup=message.memory_lookup,strip=make('div','turn-context-strip');
                 if(lookup){strip.append(pill('Session '+sessionContextLabel(lookup.context_label)),make('span','',lookup.label+' · '+lookup.transition));if(longTermLabels(lookup).length)strip.append(pill('Long-term '+longTermLabels(lookup).join(' + ')));strip.append(pill(mainCacheLabel(lookup.lookup_result)));}
                 else strip.append(make('span','small muted','Resolved context has not been recorded for this prompt.'));
-                card.append(strip);
+                card.append(strip,window.renderTurnAnalysis(message.analysis));
             }
             if(message.content.length>600){body.classList.add('collapsed');const expand=make('button','quiet','Show full text');expand.onclick=()=>{const collapsed=body.classList.toggle('collapsed');expand.textContent=collapsed?'Show full text':'Collapse text';};card.append(expand);}
             if(message.role==='user'){
                 const actions=make('div','prompt-inspection-actions');
                 const select=()=>{host.querySelectorAll('.prompt-turn.selected').forEach(e=>e.classList.remove('selected'));card.classList.add('selected');};
-                const button=make('button','inspect-prompt','Inspect main & subagent memory ↗');button.onclick=()=>{select();loadPromptMemory(data,message,memory,request);};
+                const button=make('button','inspect-prompt','DeepAgent execution & memory ↗');button.onclick=()=>{select();loadPromptMemory(data,message,memory,request);};
                 const calls=make('button','inspect-prompt','Inspect subagent calls ↗');calls.onclick=()=>{select();loadSubagentCalls(data,message,memory,request);};
-                actions.append(button,calls);card.append(actions);
+                actions.append(button,calls);
+                card.append(actions);
             }turns.append(card);
         });
         if(data.has_older_messages){const older=make('button','secondary','Load earlier turns');older.onclick=()=>openSession(id,host,request,data.next_before_message,data);turns.append(older);}

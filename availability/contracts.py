@@ -36,10 +36,12 @@ class Task(BaseModel):
     source_message_id:int
     parent_thread_id:str=Field(default='',max_length=400)
     parent_run_id:str=Field(default='',max_length=160)
+    analysis_mode:Literal['auto','laya','llm']='auto'
     queries:list[Query]=Field(min_length=1,max_length=93)
     prompt:str=''
     task_brief:dict=Field(default_factory=dict)
     memory:dict=Field(default_factory=dict)
+    completed_work:list[dict]=Field(default_factory=list,max_length=93)
     options:dict=Field(default_factory=dict)
     requested_hotels:list[str]=Field(default_factory=list,max_length=10)
     scope_id:str=''
@@ -50,8 +52,9 @@ class Task(BaseModel):
     def parent_identity(self):
         if bool(self.parent_thread_id)!=bool(self.parent_run_id):raise ValueError('Both parent identifiers are required together')
         if self.parent_run_id:
-            from personal_agent.thread_ids import main_thread_id
-            if self.parent_thread_id!=main_thread_id(self.user_id,self.session_id,self.parent_run_id):
+            from personal_agent.thread_ids import main_thread_id,legacy_main_thread_id
+            if self.parent_thread_id not in {main_thread_id(self.user_id,self.session_id),
+                legacy_main_thread_id(self.user_id,self.session_id,self.parent_run_id)}:
                 raise ValueError('Parent thread does not match task owner, conversation and run')
         return self
 
@@ -141,12 +144,20 @@ def criteria(domain,raw):
         'hotels':['hotel','destination','check_in','check_out','guests','rooms','stars'],
         'flights':['origin','destination','departure_date','return_date','passengers','cabin','carrier','connections']}
     if domain not in fields:raise CriteriaError('domain','internal')
+    from .capabilities import DISCOVERY_FILTERS
+    fields[domain]+=sorted(DISCOVERY_FILTERS[domain])
     c={key:value.strip() if isinstance(value,str) else value for key,value in raw.items() if key in fields[domain] and value not in ('',None)}
     from personal_agent import config
     today=datetime.now(ZoneInfo(config.TIMEZONE)).date()
     required={'dining':['location','date','party_size'],'hotels':([] if c.get('hotel') else ['destination'])+['check_in','check_out','guests','rooms'],
         'flights':['origin','destination','departure_date','passengers','cabin']}[domain]
     for key,value in c.items():
+        if key=='limit':
+            if type(value) is not int or not 1<=value<=100:raise CriteriaError('internal','result_count')
+            continue
+        if key in {'dietary_requirements','vibes','amenities'}:
+            if not isinstance(value,list) or not value or any(not isinstance(v,str) or not v.strip() or len(v)>100 for v in value):raise CriteriaError('internal','filter')
+            continue
         if key=='meal' and isinstance(value,str):value=value.casefold();c[key]=value
         if key=='meal' and value not in {'breakfast','lunch','dinner'}:raise CriteriaError('meal')
         if key=='connections':

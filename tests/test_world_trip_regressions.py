@@ -75,11 +75,12 @@ async def test_markdown_table_evidence_retains_original_quote():
 async def test_entertainment_discovery_is_broad_but_requires_safe_cited_sources():
     url='https://tourism.example/park';answer='Ueno Park is a morning option.'
     annotations=[SimpleNamespace(type='url_citation',url=url,title='Ueno Park'),SimpleNamespace(type='url_citation',url='http://unsafe.example',title='Unsafe')]
-    found=SimpleNamespace(output_text=answer,output=[SimpleNamespace(type='message',content=[SimpleNamespace(annotations=annotations)])])
+    found=SimpleNamespace(output_text=json.dumps({'attractions':[{'name':'Ueno Park','evidence_quote':answer,'supporting_evidence':answer+' [Source]('+url+')','source_url':url,'period':'morning'}]}),output=[SimpleNamespace(type='message',content=[SimpleNamespace(annotations=annotations)])])
     extracted=SimpleNamespace(output_text=json.dumps({'attractions':[{'name':'Ueno Park','evidence_quote':answer,'source_url':url,'period':'morning'}]}))
-    call=AsyncMock(side_effect=[found,extracted]);client=SimpleNamespace(responses=SimpleNamespace(create=call))
+    call=AsyncMock(return_value=found);client=SimpleNamespace(responses=SimpleNamespace(create=call))
     result=await search_activities(client,'Tokyo entertainment')
     assert result['attractions'][0]['name']=='Ueno Park' and len(result['sources'])==1
+    assert call.await_count==1 and result['record_generation']['post_research_extraction_calls']==0
     assert 'filters' not in call.call_args_list[0].kwargs['tools'][0]
 
 
@@ -139,7 +140,8 @@ async def test_main_accepts_only_authorized_arrival_adjustment(database,users,tm
     monkeypatch.setattr('availability.subagent.call_company',company)
     h={'hotel':'Hotel Alpha','destination':'Paris','check_in':'2099-12-01','check_out':'2099-12-04','guests':2,'rooms':1}
     f={'origin':'JFK','destination':'Paris','departure_date':'2099-12-01','return_date':'2099-12-04','passengers':2,'cabin':'business','carrier':'Condor','connections':['FRA']}
-    task=Task(request_id='gateway-aligned-trip',user_id=users[0]['id'],session_id='session1',source_message_id=1,preferences={'arrival_aligned_stay':True},queries=[{'domain':'hotels','criteria':h},{'domain':'flights','criteria':f}])
+    uid=users[0]['id'];sid=database.new_session(uid);mid=database.message(uid,sid,'user','Check this trip with an arrival-aligned stay.')
+    task=Task(request_id='gateway-aligned-trip',user_id=uid,session_id=sid,source_message_id=mid,preferences={'arrival_aligned_stay':True},queries=[{'domain':'hotels','criteria':h},{'domain':'flights','criteria':f}])
     service=service_for(database,[AIMessage(content='Hi')])
     async def api(role,path,user,body):return await Agent('travel',tmp_path,model_for(0,1),InMemorySaver()).query(Task.model_validate(body))
     monkeypatch.setattr(service.availability,'api',api)

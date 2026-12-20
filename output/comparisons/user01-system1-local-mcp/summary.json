@@ -1,0 +1,119 @@
+{
+  "prompt": "show me hotels in new york 5 star for 2 people and 1 room, check in dec 21st and checkout dec 30th",
+  "same_five_records": true,
+  "runs": [
+    {
+      "mode": "auto",
+      "prompt_id": 10209,
+      "answer_seconds": 2.64829683303833,
+      "local_classifier_seconds": 0.5036499999999999,
+      "analysis_llm_seconds": 1.84351,
+      "analysis_total_seconds": 2.3471599999999997,
+      "context_resolution_seconds": 0.039939999999999996,
+      "mcp_seconds": 0.023039999999999998,
+      "other_seconds": 0.2381568330383304,
+      "answer_path_llm_calls": 1,
+      "context_resolver_llm_calls": 0,
+      "deepagent_calls": 0,
+      "specialist_calls": 0,
+      "web_calls": 0,
+      "final_generation_llm_calls": 0,
+      "fallback_fields": [
+        "topics",
+        "intents",
+        "complexity",
+        "memory_required",
+        "memory_scopes",
+        "dialogue_act",
+        "entities"
+      ],
+      "retained_local_heads": [
+        "subagents"
+      ],
+      "local_entity_count": 5,
+      "record_ids": [
+        "806d2eedb54282157233da28",
+        "8c9fcc40dc0187440255678e",
+        "a5ef6e9d14d1db01e01a2719",
+        "354f646029512de78674a2b3",
+        "392bc35c88cde306c81d4aa0"
+      ],
+      "cache_hit": true
+    },
+    {
+      "mode": "laya",
+      "prompt_id": 10212,
+      "answer_seconds": 8.996587038040161,
+      "local_classifier_seconds": 1.01576,
+      "analysis_llm_seconds": 7.73193,
+      "analysis_total_seconds": 8.74769,
+      "context_resolution_seconds": 0.01115,
+      "mcp_seconds": 0.01959,
+      "other_seconds": 0.21815703804016073,
+      "answer_path_llm_calls": 1,
+      "context_resolver_llm_calls": 0,
+      "deepagent_calls": 0,
+      "specialist_calls": 0,
+      "web_calls": 0,
+      "final_generation_llm_calls": 0,
+      "fallback_fields": [
+        "intents",
+        "complexity",
+        "memory_required",
+        "memory_scopes",
+        "dialogue_act",
+        "topics",
+        "entities"
+      ],
+      "retained_local_heads": [
+        "subagents"
+      ],
+      "local_entity_count": 0,
+      "record_ids": [
+        "806d2eedb54282157233da28",
+        "8c9fcc40dc0187440255678e",
+        "a5ef6e9d14d1db01e01a2719",
+        "354f646029512de78674a2b3",
+        "392bc35c88cde306c81d4aa0"
+      ],
+      "cache_hit": true
+    },
+    {
+      "mode": "llm",
+      "prompt_id": 10205,
+      "answer_seconds": 9.853298902511597,
+      "local_classifier_seconds": 0.0,
+      "analysis_llm_seconds": 7.107489999999999,
+      "analysis_total_seconds": 7.107489999999999,
+      "context_resolution_seconds": 2.45024,
+      "mcp_seconds": 0.019809999999999998,
+      "other_seconds": 0.2757589025115973,
+      "answer_path_llm_calls": 2,
+      "context_resolver_llm_calls": 1,
+      "deepagent_calls": 0,
+      "specialist_calls": 0,
+      "web_calls": 0,
+      "final_generation_llm_calls": 0,
+      "fallback_fields": [
+        "topics",
+        "intents",
+        "complexity",
+        "memory_required",
+        "memory_scopes",
+        "subagents",
+        "dialogue_act",
+        "entities"
+      ],
+      "retained_local_heads": [],
+      "local_entity_count": 0,
+      "record_ids": [
+        "806d2eedb54282157233da28",
+        "8c9fcc40dc0187440255678e",
+        "a5ef6e9d14d1db01e01a2719",
+        "354f646029512de78674a2b3",
+        "392bc35c88cde306c81d4aa0"
+      ],
+      "cache_hit": true
+    }
+  ]
+}

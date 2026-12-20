@@ -1,0 +1,183 @@
+{
+  "same_five_room_records": true,
+  "shared_context_policy": true,
+  "runs": [
+    {
+      "mode": "auto",
+      "prompt_id": 10224,
+      "action": "travel_search_rooms",
+      "classifier_seconds": 0.07284,
+      "shared_parser_seconds": 0.00172,
+      "context_seconds": 0.01334,
+      "mcp_seconds": 0.019739999999999997,
+      "capture_seconds": 0.028363943099975586,
+      "answer_seconds": 0.47000885009765625,
+      "prompt_to_answer_seconds": 0.49837279319763184,
+      "post_answer_completion_seconds": 4.8729119300842285,
+      "classification_llm_calls": 0,
+      "context_llm_calls": 0,
+      "deepagent_calls": 0,
+      "specialist_calls": 0,
+      "final_generation_calls": 0,
+      "mcp_calls": 1,
+      "confidence": 0.9999765157699585,
+      "fallback_fields": [],
+      "parameters": {
+        "check_in": "2026-12-21",
+        "check_out": "2026-12-30",
+        "destination": "new york",
+        "guests": 2,
+        "rooms": 1,
+        "stars": 5,
+        "preferences": [
+          {
+            "text": "User prefers five-star Marriott hotels, romantic sea-view rooms and easy beach access.",
+            "memory_key": "preference.travel.hotels"
+          },
+          {
+            "text": "User prefers flexible hotel cancellation for travel.",
+            "memory_key": "preference.travel.booking_terms"
+          },
+          {
+            "text": "User prefers a romantic hotel.",
+            "memory_key": "preference.hotel.romantic"
+          },
+          {
+            "text": "User prefers nonstop flights, premium economy, relaxed travel itineraries and local food or art experiences.",
+            "memory_key": "preference.travel.style"
+          }
+        ]
+      },
+      "cache_hit": true,
+      "contexts": [
+        {
+          "context_label": "C5",
+          "version": 45,
+          "cache_hit": true
+        }
+      ],
+      "preference_notes": 4,
+      "prepared_uncovered_events": 4,
+      "other_seconds": 0.36236885009765624,
+      "observed_classifier_saving_seconds": 1.3516000000000001
+    },
+    {
+      "mode": "laya",
+      "prompt_id": 10226,
+      "action": "travel_search_rooms",
+      "classifier_seconds": 0.39083,
+      "shared_parser_seconds": 0.00188,
+      "context_seconds": 0.01235,
+      "mcp_seconds": 0.020399999999999998,
+      "capture_seconds": 0.025252819061279297,
+      "answer_seconds": 0.6433451175689697,
+      "prompt_to_answer_seconds": 0.668597936630249,
+      "post_answer_completion_seconds": 2.2291760444641113,
+      "classification_llm_calls": 0,
+      "context_llm_calls": 0,
+      "deepagent_calls": 0,
+      "specialist_calls": 0,
+      "final_generation_calls": 0,
+      "mcp_calls": 1,
+      "confidence": 0.9426,
+      "fallback_fields": [],
+      "parameters": {
+        "check_in": "2026-12-21",
+        "check_out": "2026-12-30",
+        "destination": "new york",
+        "guests": 2,
+        "rooms": 1,
+        "stars": 5,
+        "preferences": [
+          {
+            "text": "User prefers five-star Marriott hotels, romantic sea-view rooms and easy beach access.",
+            "memory_key": "preference.travel.hotels"
+          },
+          {
+            "text": "User prefers flexible hotel cancellation for travel.",
+            "memory_key": "preference.travel.booking_terms"
+          },
+          {
+            "text": "User prefers a romantic hotel.",
+            "memory_key": "preference.hotel.romantic"
+          },
+          {
+            "text": "User prefers nonstop flights, premium economy, relaxed travel itineraries and local food or art experiences.",
+            "memory_key": "preference.travel.style"
+          }
+        ]
+      },
+      "cache_hit": true,
+      "contexts": [
+        {
+          "context_label": "C5",
+          "version": 45,
+          "cache_hit": true
+        }
+      ],
+      "preference_notes": 4,
+      "prepared_uncovered_events": 4,
+      "other_seconds": 0.21788511756896972,
+      "observed_classifier_saving_seconds": 1.0336100000000001
+    },
+    {
+      "mode": "llm",
+      "prompt_id": 10222,
+      "action": "travel_search_rooms",
+      "classifier_seconds": 1.4244400000000002,
+      "shared_parser_seconds": 0.08431,
+      "context_seconds": 0.013380000000000001,
+      "mcp_seconds": 0.01728,
+      "capture_seconds": 0.03303098678588867,
+      "answer_seconds": 1.7885680198669434,
+      "prompt_to_answer_seconds": 1.821599006652832,
+      "post_answer_completion_seconds": 4.236455202102661,
+      "classification_llm_calls": 1,
+      "context_llm_calls": 0,
+      "deepagent_calls": 0,
+      "specialist_calls": 0,
+      "final_generation_calls": 0,
+      "mcp_calls": 1,
+      "confidence": 0.99,
+      "fallback_fields": [],
+      "parameters": {
+        "check_in": "2026-12-21",
+        "check_out": "2026-12-30",
+        "destination": "new york",
+        "guests": 2,
+        "rooms": 1,
+        "stars": 5,
+        "preferences": [
+          {
+            "text": "User prefers five-star Marriott hotels, romantic sea-view rooms and easy beach access.",
+            "memory_key": "preference.travel.hotels"
+          },
+          {
+            "text": "User prefers flexible hotel cancellation for travel.",
+            "memory_key": "preference.travel.booking_terms"
+          },
+          {
+            "text": "User prefers a romantic hotel.",
+            "memory_key": "preference.hotel.romantic"
+          },
+          {
+            "text": "User prefers nonstop flights, premium economy, relaxed travel itineraries and local food or art experiences.",
+            "memory_key": "preference.travel.style"
+          }
+        ]
+      },
+      "cache_hit": true,
+      "contexts": [
+        {
+          "context_label": "C5",
+          "version": 45,
+          "cache_hit": true
+        }
+      ],
+      "preference_notes": 4,
+      "prepared_uncovered_events": 4,
+      "other_seconds": 0.2491580198669432,
+      "observed_classifier_saving_seconds": 0.0
+    }
+  ]
+}

@@ -55,8 +55,11 @@ async def test_research_is_followed_by_required_inventory_even_if_model_stops_or
 def test_inventory_failure_does_not_discard_sourced_recommendations_and_dining():
     answer='Harbor Hotel is a sourced hotel candidate. Dining nearby includes Garden Table.'
     groups=[{'results':[{'status':'error'}],'research':[{'status':'completed','answer':answer,
-        'sources':[{'url':'https://hotel.example'}],'candidates':[{'name':'Harbor Hotel'}]}]}]
-    assert incomplete_research(groups,'Availability could not be checked.')==answer
+        'sources':[{'url':'https://hotel.example'},{'url':'https://dining.example'}],
+        'candidates':[{'name':'Harbor Hotel','source_urls':['https://hotel.example']},
+            {'name':'Garden Table','source_urls':['https://dining.example']}]}]}]
+    rendered=incomplete_research(groups,'Availability could not be checked.')
+    assert 'Harbor Hotel' in rendered and 'Garden Table' in rendered
     assert incomplete_research(groups,'Harbor Hotel is worth considering.')==''
     groups[0]['results'][0]['status']='completed'
     assert incomplete_research(groups,'')==''
@@ -80,7 +83,11 @@ async def test_final_chat_preserves_hotel_and_dining_research_when_rooms_are_unk
             'research':[{'status':'completed','answer':
                 'Harbor Hotel is a hotel candidate. Nearby dining includes Garden Table.',
                 'sources':[{'url':'https://hotel.example','title':'Harbor Hotel'}],
-                'candidates':[{'name':'Harbor Hotel'}]}]}
+                'candidates':[{'name':'Harbor Hotel','source_urls':['https://hotel.example']}]}],
+            'response_sections':[{'kind':'hotel_dining','title':'Dining around Harbor Hotel',
+                'anchor':{'name':'Harbor Hotel'},'sources':[{'url':'https://dining.example'}],
+                'items':[{'name':'Garden Table','placement':'nearby','description':'Restaurant near Harbor Hotel.',
+                    'source_urls':['https://dining.example']}]}]}
         database.event(run,'availability_result',result)
         return result
     service.availability.delegate=delegate

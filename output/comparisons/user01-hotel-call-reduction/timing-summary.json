@@ -1,0 +1,190 @@
+{
+  "auto": {
+    "prompt": 10194,
+    "answer_seconds": 33.17844104766846,
+    "llm_calls": {
+      "classification": 1,
+      "context_resolution": 0,
+      "main_router_and_orchestration": 2,
+      "task_brief": 1,
+      "specialist_planning": 0,
+      "web_research": 1,
+      "final_narrative": 0,
+      "draft_transcription": 0
+    },
+    "llm_total": 5,
+    "parts_seconds": {
+      "classification": 3.1481999999999997,
+      "context_resolution": 0.012320000000000001,
+      "other_session_and_memory_preparation": 0.20376689956665073,
+      "main_routing_brief_dispatch": 10.10924506187439,
+      "specialist_total": 19.527329921722412,
+      "return_save_and_render": 0.17757916450500488
+    },
+    "local_inference_seconds": 0.49701999999999996,
+    "classification_fallback_seconds": 2.6511799999999996,
+    "classification_fallback_fields": [
+      "topics",
+      "intents",
+      "complexity",
+      "memory_required",
+      "memory_scopes",
+      "entities"
+    ],
+    "context_method": "hybrid",
+    "context_reason": "Source-checked field-level classification; canonical context reuse is validated by the resolver.",
+    "research_seconds": 19.3581,
+    "source_validation_calls": 0,
+    "validated_options": 5,
+    "local_field_sources": {
+      "intents": {
+        "backend": "hybrid",
+        "status": "resolved",
+        "confidence": 0.91,
+        "score_type": "mixed",
+        "retained_values": [
+          "recommend"
+        ],
+        "value_scores": {
+          "recommend": 0.9393787384033203
+        },
+        "llm_confidence": 0.91,
+        "reason": "uncertain_labels"
+      },
+      "subagents": {
+        "backend": "gliner",
+        "confidence": 0.9171197414398193,
+        "score_type": "model_score_uncalibrated",
+        "status": "resolved",
+        "value_scores": {
+          "travel": 0.9171197414398193
+        }
+      },
+      "dialogue_act": {
+        "backend": "gliner",
+        "confidence": 0.8543067574501038,
+        "score_type": "model_score_uncalibrated",
+        "status": "resolved"
+      }
+    },
+    "observed_stage_savings_seconds": {
+      "classification": 2.0944700000000007,
+      "context_resolution": 2.1417,
+      "combined": 4.236170000000001
+    },
+    "observed_overall_savings_seconds": -1.1745119094848633,
+    "attribution_note": "Single-run observed stage difference, including local inference plus LLM repair. Research, memory preparation and shared pipeline reductions are not attributed to the local classifier."
+  },
+  "laya": {
+    "prompt": 10200,
+    "answer_seconds": 37.220091104507446,
+    "llm_calls": {
+      "classification": 1,
+      "context_resolution": 0,
+      "main_router_and_orchestration": 2,
+      "task_brief": 1,
+      "specialist_planning": 0,
+      "web_research": 1,
+      "final_narrative": 0,
+      "draft_transcription": 0
+    },
+    "llm_total": 5,
+    "parts_seconds": {
+      "classification": 7.464870000000001,
+      "context_resolution": 0.01235,
+      "other_session_and_memory_preparation": 0.23164993408203002,
+      "main_routing_brief_dispatch": 9.4276762008667,
+      "specialist_total": 19.909791946411133,
+      "return_save_and_render": 0.173753023147583
+    },
+    "local_inference_seconds": 0.98981,
+    "classification_fallback_seconds": 6.47506,
+    "classification_fallback_fields": [
+      "intents",
+      "complexity",
+      "memory_required",
+      "memory_scopes",
+      "dialogue_act",
+      "topics",
+      "entities"
+    ],
+    "context_method": "hybrid",
+    "context_reason": "Source-checked field-level classification; canonical context reuse is validated by the resolver.",
+    "research_seconds": 18.7557,
+    "source_validation_calls": 0,
+    "validated_options": 4,
+    "local_field_sources": {
+      "topics": {
+        "backend": "hybrid",
+        "status": "resolved",
+        "confidence": 0.9,
+        "score_type": "mixed",
+        "retained_values": [
+          "Travel"
+        ],
+        "value_scores": {
+          "Travel": 0.9978
+        },
+        "llm_confidence": 0.9,
+        "reason": "multilabel_coverage_requires_review"
+      },
+      "subagents": {
+        "backend": "laya",
+        "confidence": 0.9498,
+        "score_type": "option_probability_uncalibrated",
+        "status": "resolved",
+        "value_scores": {
+          "travel": 0.9498
+        }
+      }
+    },
+    "observed_stage_savings_seconds": {
+      "classification": -2.222200000000001,
+      "context_resolution": 2.14167,
+      "combined": -0.08053000000000088
+    },
+    "observed_overall_savings_seconds": -5.2161619663238525,
+    "attribution_note": "Single-run observed stage difference, including local inference plus LLM repair. Research, memory preparation and shared pipeline reductions are not attributed to the local classifier."
+  },
+  "llm": {
+    "prompt": 10192,
+    "answer_seconds": 32.003929138183594,
+    "llm_calls": {
+      "classification": 1,
+      "context_resolution": 1,
+      "main_router_and_orchestration": 2,
+      "task_brief": 1,
+      "specialist_planning": 0,
+      "web_research": 1,
+      "final_narrative": 0,
+      "draft_transcription": 0
+    },
+    "llm_total": 6,
+    "parts_seconds": {
+      "classification": 5.24267,
+      "context_resolution": 2.15402,
+      "other_session_and_memory_preparation": 0.21260989814758258,
+      "main_routing_brief_dispatch": 8.32890009880066,
+      "specialist_total": 15.853252172470093,
+      "return_save_and_render": 0.2124769687652588
+    },
+    "local_inference_seconds": 0.0,
+    "classification_fallback_seconds": 5.24267,
+    "classification_fallback_fields": [
+      "topics",
+      "intents",
+      "complexity",
+      "memory_required",
+      "memory_scopes",
+      "subagents",
+      "dialogue_act",
+      "entities"
+    ],
+    "context_method": "llm",
+    "context_reason": "This is a Travel hotel-search task with destination, party size, rating, and dates as current constraints.",
+    "research_seconds": 15.7814,
+    "source_validation_calls": 0,
+    "validated_options": 3,
+    "local_field_sources": {}
+  }
+}

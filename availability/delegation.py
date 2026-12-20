@@ -1,6 +1,7 @@
 """Project main's complete task into a specialist's own instructions and facts."""
 from .contracts import ROLE_DOMAINS
 from .task_brief import FIELDS
+from .capabilities import DISCOVERY_FILTERS
 
 
 def focus(task,role):
@@ -18,9 +19,11 @@ def focus(task,role):
     for field in brief.get('field_evidence',[]):
         index=field.get('query_index',0)
         if index>=len(task.queries):continue
-        if field.get('field') not in FIELDS[task.queries[index].domain]:continue
+        domain=task.queries[index].domain
+        if field.get('field') not in FIELDS[domain]|DISCOVERY_FILTERS[domain]:continue
         evidence.append({k:v for k,v in field.items() if k!='sources'} |
-            {'source_message_ids':list(dict.fromkeys(s['message_id'] for s in field.get('sources',[]) if 'message_id' in s))})
+            {'source_message_ids':list(dict.fromkeys([*field.get('source_message_ids',[]),
+                *(s['message_id'] for s in field.get('sources',[]) if 'message_id' in s)]))})
     scoped={'method':brief.get('method','scoped'),
         'field_evidence':evidence,'requirements':requirements,
         'unknown_fields':brief.get('unknown_fields',[]),'validation_errors':brief.get('validation_errors',[]),

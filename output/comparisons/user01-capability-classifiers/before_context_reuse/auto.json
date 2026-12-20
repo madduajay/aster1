@@ -1,0 +1,3395 @@
+{
+  "mode": "auto",
+  "captured_at": 1797524091.679699,
+  "prompt": {
+    "id": 10218,
+    "session_id": "465db398ca35294a5d2af7b190a729e7",
+    "role": "user",
+    "content": "show me hotels in new york 5 star for 2 people and 1 room, check in dec 21st and checkout dec 30th",
+    "created": 1797523966.840508
+  },
+  "run": {
+    "id": "378560b0d79d41f1c7a38747ab6f3436",
+    "user_id": "79ff229a8667e517ed3c11372aca7f67",
+    "session_id": "465db398ca35294a5d2af7b190a729e7",
+    "status": "completed",
+    "approval": null,
+    "approval_id": null,
+    "created": 1797523966.8689642,
+    "error": null
+  },
+  "analysis": {
+    "schema_version": "aster_nlu_v4",
+    "requested_mode": "auto",
+    "accepted": true,
+    "status": "completed",
+    "backend": "gliner",
+    "prediction": {
+      "topics": [
+        "Travel"
+      ],
+      "intents": [
+        "check_availability"
+      ],
+      "complexity": "low",
+      "memory_required": true,
+      "memory_scopes": [
+        "user_context"
+      ],
+      "subagents": [],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "topics": 0.9999765157699585,
+        "intents": 0.9999765157699585,
+        "complexity": 0.9999765157699585,
+        "memory_required": 0.9999765157699585,
+        "memory_scopes": 0.9999765157699585,
+        "subagents": 0.9999765157699585,
+        "dialogue_act": 0.9999765157699585
+      },
+      "entities": [
+        {
+          "type": "city",
+          "text": "new york",
+          "source_message": 10218,
+          "start": 18,
+          "end": 26,
+          "confidence": 1.0,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "star_rating",
+          "text": "5 star",
+          "source_message": 10218,
+          "start": 27,
+          "end": 33,
+          "confidence": 1.0,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "adults",
+          "text": "2 people",
+          "source_message": 10218,
+          "start": 38,
+          "end": 46,
+          "confidence": 1.0,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "rooms",
+          "text": "1 room",
+          "source_message": 10218,
+          "start": 51,
+          "end": 57,
+          "confidence": 1.0,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_in",
+          "text": "dec 21st",
+          "source_message": 10218,
+          "start": 68,
+          "end": 76,
+          "confidence": 1.0,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_out",
+          "text": "dec 30th",
+          "source_message": 10218,
+          "start": 90,
+          "end": 98,
+          "confidence": 1.0,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "gliner_attempt": {
+      "action": "travel_search_rooms",
+      "confidence": 0.9999765157699585,
+      "model": "fastino/gliner2.5-base-v1",
+      "revision": "07d99c0ba5d15cb3b24e0a236fa99bdd4ef87a5c",
+      "score_type": "model_score_uncalibrated",
+      "schema_version": "capability-action-v1",
+      "task_contract": true
+    },
+    "stages": {
+      "context_resolver": {
+        "backend": "gliner",
+        "reason": null
+      },
+      "system1_gate": {
+        "backend": "direct_tool",
+        "reason": "Known read-only workflow with supported parameters"
+      }
+    },
+    "field_sources": {
+      "topics": {
+        "backend": "capability_policy",
+        "derived_from": "action",
+        "status": "resolved",
+        "score_type": "derived_policy",
+        "confidence": 0.9999765157699585
+      },
+      "intents": {
+        "backend": "capability_policy",
+        "derived_from": "action",
+        "status": "resolved",
+        "score_type": "derived_policy",
+        "confidence": 0.9999765157699585
+      },
+      "complexity": {
+        "backend": "capability_policy",
+        "derived_from": "action",
+        "status": "resolved",
+        "score_type": "derived_policy",
+        "confidence": 0.9999765157699585
+      },
+      "memory_required": {
+        "backend": "capability_policy",
+        "derived_from": "action",
+        "status": "resolved",
+        "score_type": "derived_policy",
+        "confidence": 0.9999765157699585
+      },
+      "memory_scopes": {
+        "backend": "capability_policy",
+        "derived_from": "action",
+        "status": "resolved",
+        "score_type": "derived_policy",
+        "confidence": 0.9999765157699585
+      },
+      "subagents": {
+        "backend": "capability_policy",
+        "derived_from": "action",
+        "status": "resolved",
+        "score_type": "derived_policy",
+        "confidence": 0.9999765157699585
+      },
+      "dialogue_act": {
+        "backend": "capability_policy",
+        "derived_from": "action",
+        "status": "resolved",
+        "score_type": "derived_policy",
+        "confidence": 0.9999765157699585
+      }
+    },
+    "entity_sources": [
+      {
+        "type": "city",
+        "source_message": 10218,
+        "start": 18,
+        "end": 26,
+        "backend": "grounded_parser",
+        "condition_backend": "grounded_parser",
+        "score_type": "deterministic_source_match",
+        "confidence": 1.0
+      },
+      {
+        "type": "star_rating",
+        "source_message": 10218,
+        "start": 27,
+        "end": 33,
+        "backend": "grounded_parser",
+        "condition_backend": "grounded_parser",
+        "score_type": "deterministic_source_match",
+        "confidence": 1.0
+      },
+      {
+        "type": "adults",
+        "source_message": 10218,
+        "start": 38,
+        "end": 46,
+        "backend": "grounded_parser",
+        "condition_backend": "grounded_parser",
+        "score_type": "deterministic_source_match",
+        "confidence": 1.0
+      },
+      {
+        "type": "rooms",
+        "source_message": 10218,
+        "start": 51,
+        "end": 57,
+        "backend": "grounded_parser",
+        "condition_backend": "grounded_parser",
+        "score_type": "deterministic_source_match",
+        "confidence": 1.0
+      },
+      {
+        "type": "check_in",
+        "source_message": 10218,
+        "start": 68,
+        "end": 76,
+        "backend": "grounded_parser",
+        "condition_backend": "grounded_parser",
+        "score_type": "deterministic_source_match",
+        "confidence": 1.0
+      },
+      {
+        "type": "check_out",
+        "source_message": 10218,
+        "start": 90,
+        "end": 98,
+        "backend": "grounded_parser",
+        "condition_backend": "grounded_parser",
+        "score_type": "deterministic_source_match",
+        "confidence": 1.0
+      }
+    ],
+    "llm_requested_fields": [],
+    "timings_ms": {
+      "gliner": 80.62,
+      "laya": 0,
+      "llm": 0
+    },
+    "laya_attempt": null,
+    "source_hashes": {
+      "10218": "f98fa7506106d9130eaf163c2b4d133497bae5222e27f9b8cc80b76bf7ef6721"
+    },
+    "shared_parameter_resolution_ms": 1.81,
+    "tool_task": {
+      "schema_version": "tool-task-v1",
+      "action": "travel_search_rooms",
+      "domain": "hotels",
+      "topic": "Travel",
+      "required_parameters": [
+        "destination",
+        "check_in",
+        "check_out",
+        "guests",
+        "rooms"
+      ],
+      "mutation": false,
+      "entities": [
+        {
+          "type": "city",
+          "text": "new york",
+          "start": 18,
+          "end": 26,
+          "source_message": 10218,
+          "confidence": 1.0,
+          "condition": "stated"
+        },
+        {
+          "type": "star_rating",
+          "text": "5 star",
+          "start": 27,
+          "end": 33,
+          "source_message": 10218,
+          "confidence": 1.0,
+          "condition": "stated"
+        },
+        {
+          "type": "adults",
+          "text": "2 people",
+          "start": 38,
+          "end": 46,
+          "source_message": 10218,
+          "confidence": 1.0,
+          "condition": "stated"
+        },
+        {
+          "type": "rooms",
+          "text": "1 room",
+          "start": 51,
+          "end": 57,
+          "source_message": 10218,
+          "confidence": 1.0,
+          "condition": "stated"
+        },
+        {
+          "type": "check_in",
+          "text": "dec 21st",
+          "start": 68,
+          "end": 76,
+          "source_message": 10218,
+          "confidence": 1.0,
+          "condition": "stated"
+        },
+        {
+          "type": "check_out",
+          "text": "dec 30th",
+          "start": 90,
+          "end": 98,
+          "source_message": 10218,
+          "confidence": 1.0,
+          "condition": "stated"
+        }
+      ],
+      "source_message_id": 10218,
+      "source_message_ids": [
+        10218
+      ],
+      "dialogue_act": "standalone_request",
+      "bounded": true,
+      "unresolved": [],
+      "context_policy": {
+        "scopes": [
+          "user_context"
+        ],
+        "authority": "capability_registry"
+      },
+      "parameter_backend": "shared_grounded_parser",
+      "candidate_options": {
+        "travel_search_rooms": "Get room availability and rates for explicit stay dates and occupancy.",
+        "planning_or_reasoning": "Planning, comparing, explaining, dependent tasks or more than one requested operation",
+        "other": "A different action, an unclear request or a missing interpretation"
+      },
+      "action_backend": "gliner",
+      "action_confidence": 0.9999765157699585,
+      "action_status": "resolved",
+      "native_error": null,
+      "execution_route": "direct_tool",
+      "attribution": {
+        "shared_work": [
+          "catalog parameter matches",
+          "date/count parsing",
+          "capability policy"
+        ],
+        "classifier_work": "capability action verification",
+        "local_entity_model_called": false
+      },
+      "parameters": {
+        "check_in": "2026-12-21",
+        "check_out": "2026-12-30",
+        "destination": "new york",
+        "guests": 2,
+        "rooms": 1,
+        "stars": 5,
+        "preferences": [
+          {
+            "text": "User prefers five-star Marriott hotels, romantic sea-view rooms and easy beach access.",
+            "memory_key": "preference.travel.hotels"
+          },
+          {
+            "text": "User prefers flexible hotel cancellation for travel.",
+            "memory_key": "preference.travel.booking_terms"
+          },
+          {
+            "text": "User prefers a romantic hotel.",
+            "memory_key": "preference.hotel.romantic"
+          },
+          {
+            "text": "User prefers nonstop flights, premium economy, relaxed travel itineraries and local food or art experiences.",
+            "memory_key": "preference.travel.style"
+          }
+        ]
+      },
+      "missing_parameters": [],
+      "parameter_evidence": [
+        {
+          "field": "location",
+          "source_message_id": 10218,
+          "quote": "new york"
+        },
+        {
+          "field": "check_in",
+          "source_message_id": 10218,
+          "quote": "dec 21st"
+        },
+        {
+          "field": "check_out",
+          "source_message_id": 10218,
+          "quote": "dec 30th"
+        }
+      ]
+    },
+    "analysis_llm_calls": [],
+    "model": "fastino/gliner2.5-base-v1",
+    "score_type": "per_field",
+    "semantic_flags": {
+      "references": false,
+      "negation": false
+    },
+    "unresolved_fields": [],
+    "elapsed_ms": 82.58,
+    "rerun_of_message_id": null,
+    "gatekeeper": {
+      "route": "direct_tool",
+      "reason": "Known read-only workflow with supported parameters",
+      "tool": "travel_search_rooms",
+      "domain": "hotels",
+      "parameters": {
+        "check_in": "2026-12-21",
+        "check_out": "2026-12-30",
+        "destination": "new york",
+        "guests": 2,
+        "rooms": 1,
+        "stars": 5,
+        "preferences": [
+          {
+            "text": "User prefers five-star Marriott hotels, romantic sea-view rooms and easy beach access.",
+            "memory_key": "preference.travel.hotels"
+          },
+          {
+            "text": "User prefers flexible hotel cancellation for travel.",
+            "memory_key": "preference.travel.booking_terms"
+          },
+          {
+            "text": "User prefers a romantic hotel.",
+            "memory_key": "preference.hotel.romantic"
+          },
+          {
+            "text": "User prefers nonstop flights, premium economy, relaxed travel itineraries and local food or art experiences.",
+            "memory_key": "preference.travel.style"
+          }
+        ]
+      },
+      "source_message_ids": [
+        10218
+      ],
+      "field_evidence": [
+        {
+          "field": "location",
+          "source_message_id": 10218,
+          "quote": "new york"
+        },
+        {
+          "field": "check_in",
+          "source_message_id": 10218,
+          "quote": "dec 21st"
+        },
+        {
+          "field": "check_out",
+          "source_message_id": 10218,
+          "quote": "dec 30th"
+        }
+      ],
+      "deepagent_required": false,
+      "memory_contexts": [
+        {
+          "context_id": "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+          "context_namespace": "long_term",
+          "version": 45,
+          "context_label": "C5",
+          "label": "Travel",
+          "role": "primary",
+          "cache_hit": true,
+          "cache_key": "aster:harness:79ff229a8667e517ed3c11372aca7f67:long_term_context",
+          "expires_at": 1797524297.7260501,
+          "refresh_pending": false,
+          "content_status": "available",
+          "id": "3c58f82f3b4f4f1a8be002d2420193cd",
+          "watermarks": {
+            "4ffe5e3d7c94864d4950e99f0f54a791": {
+              "through_event_sequence": 2511,
+              "through_turn": 9,
+              "through_message_id": 10044
+            },
+            "7309cece433cd004a2c7a9266de90e02": {
+              "through_event_sequence": 2515,
+              "through_turn": 1,
+              "through_message_id": 10047
+            },
+            "02a4978da22da78059042c033ce6adca": {
+              "through_event_sequence": 2520,
+              "through_turn": 1,
+              "through_message_id": 10048
+            },
+            "87ede94b106e212b46f504080c80be28": {
+              "through_event_sequence": 2523,
+              "through_turn": 1,
+              "through_message_id": 10051
+            },
+            "15eb7b8401a8783451c7c88fd3484802": {
+              "through_event_sequence": 2526,
+              "through_turn": 1,
+              "through_message_id": 10053
+            },
+            "50916802fdb0844cedf97f0a531ec89c": {
+              "through_event_sequence": 2529,
+              "through_turn": 1,
+              "through_message_id": 10055
+            },
+            "db636eadb6a80788bcd1f0315689a8e8": {
+              "through_event_sequence": 2532,
+              "through_turn": 1,
+              "through_message_id": 10057
+            },
+            "99feb6c9a7976df294af7eea3492771a": {
+              "through_event_sequence": 2535,
+              "through_turn": 1,
+              "through_message_id": 10059
+            },
+            "bfa5f6763a5cacbc908da095555d007b": {
+              "through_event_sequence": 2553,
+              "through_turn": 5,
+              "through_message_id": 10068
+            },
+            "4808e92946550001187d4e35ff285789": {
+              "through_event_sequence": 2571,
+              "through_turn": 3,
+              "through_message_id": 10078
+            },
+            "48c612b9fe4e57b4c27d46504644f65a": {
+              "through_event_sequence": 2671,
+              "through_turn": 1,
+              "through_message_id": 10145
+            },
+            "3d7b19021a7e293cfb577d989dece2a3": {
+              "through_event_sequence": 2675,
+              "through_turn": 1,
+              "through_message_id": 10146
+            },
+            "f16dcd0d1605dd0c6e45701262163a10": {
+              "through_event_sequence": 2679,
+              "through_turn": 1,
+              "through_message_id": 10148
+            },
+            "4525b07b7cc4c8e409435d2500a15bfc": {
+              "through_event_sequence": 2683,
+              "through_turn": 1,
+              "through_message_id": 10150
+            },
+            "77fdc0d66f79b11419d0e4e538727c3d": {
+              "through_event_sequence": 2687,
+              "through_turn": 1,
+              "through_message_id": 10152
+            },
+            "b69e30f1f28cd6a65f3ac2adf26a29cf": {
+              "through_event_sequence": 2691,
+              "through_turn": 1,
+              "through_message_id": 10154
+            },
+            "e5f2c493e10bb0175f4a6b2daf0356cb": {
+              "through_event_sequence": 2695,
+              "through_turn": 1,
+              "through_message_id": 10156
+            },
+            "4ed9c1690e444bf76b0a1c20f3be2d0c": {
+              "through_event_sequence": 2699,
+              "through_turn": 1,
+              "through_message_id": 10158
+            },
+            "defc35ada6a52be671eb01990c3537ba": {
+              "through_event_sequence": 2703,
+              "through_turn": 1,
+              "through_message_id": 10160
+            },
+            "85faa042a7608bf224c30585276fe641": {
+              "through_event_sequence": 2707,
+              "through_turn": 1,
+              "through_message_id": 10162
+            },
+            "9465a55068cb0a40772c3d4318603066": {
+              "through_event_sequence": 2711,
+              "through_turn": 1,
+              "through_message_id": 10164
+            },
+            "d4df02fbdb6816cc25c19e2feb1fdd4c": {
+              "through_event_sequence": 2723,
+              "through_turn": 1,
+              "through_message_id": 10170
+            },
+            "091514227655d202220dfb4f9529a4cb": {
+              "through_event_sequence": 2727,
+              "through_turn": 1,
+              "through_message_id": 10172
+            },
+            "f0af2a84457e052ce6fd386b189a60d4": {
+              "through_event_sequence": 2731,
+              "through_turn": 1,
+              "through_message_id": 10174
+            },
+            "07c266cf26588b83460719381d5dabfc": {
+              "through_event_sequence": 2735,
+              "through_turn": 1,
+              "through_message_id": 10176
+            },
+            "76dda5bc1d146cbf502bd208f369391e": {
+              "through_event_sequence": 2739,
+              "through_turn": 1,
+              "through_message_id": 10178
+            },
+            "8f6e1f486e0eda694e9f720b4a06890a": {
+              "through_event_sequence": 2743,
+              "through_turn": 1,
+              "through_message_id": 10180
+            },
+            "c99f1923d2a1b6b9dc6c286495c1abb7": {
+              "through_event_sequence": 2747,
+              "through_turn": 1,
+              "through_message_id": 10183
+            },
+            "9dd7b07d6c6a5a3c9b8fae7b455db99d": {
+              "through_event_sequence": 2759,
+              "through_turn": 3,
+              "through_message_id": 10188
+            }
+          }
+        }
+      ],
+      "task_contract": {
+        "action": "travel_search_rooms",
+        "required_parameters": [
+          "destination",
+          "check_in",
+          "check_out",
+          "guests",
+          "rooms"
+        ],
+        "missing_parameters": [],
+        "parameter_evidence": [
+          {
+            "field": "location",
+            "source_message_id": 10218,
+            "quote": "new york"
+          },
+          {
+            "field": "check_in",
+            "source_message_id": 10218,
+            "quote": "dec 21st"
+          },
+          {
+            "field": "check_out",
+            "source_message_id": 10218,
+            "quote": "dec 30th"
+          }
+        ],
+        "route_authority": "capability_registry"
+      },
+      "source_message_id": 10218,
+      "context_id": "33bb2080f3dce80bf2440608f3545090",
+      "analysis_mode": "auto"
+    }
+  },
+  "resolution": {
+    "policy": "active_context_v4",
+    "context_id": "33bb2080f3dce80bf2440608f3545090",
+    "context_label": "SC1",
+    "revision": 1,
+    "message_id": 10218,
+    "request_hash": "942cf9fd929aad850695952bae5fa07d52f4d841d12e15a89ef483c33689478f",
+    "transition": "new",
+    "coverage_changed": true,
+    "label": "Travel",
+    "intent": "check_availability",
+    "topic": "Travel",
+    "scope": "topic",
+    "coverage_quality": "full",
+    "scope_kind": "topic",
+    "focus_entities": [],
+    "entity_identities": [],
+    "focus_keys": [],
+    "supporting_contexts": [],
+    "attributes": [
+      {
+        "key": "city",
+        "value": "new york",
+        "kind": "constraint",
+        "source_message": 10218,
+        "quote": "new york"
+      },
+      {
+        "key": "star_rating",
+        "value": "5 star",
+        "kind": "constraint",
+        "source_message": 10218,
+        "quote": "5 star"
+      },
+      {
+        "key": "adults",
+        "value": "2 people",
+        "kind": "constraint",
+        "source_message": 10218,
+        "quote": "2 people"
+      },
+      {
+        "key": "rooms",
+        "value": "1 room",
+        "kind": "constraint",
+        "source_message": 10218,
+        "quote": "1 room"
+      },
+      {
+        "key": "check_in",
+        "value": "dec 21st",
+        "kind": "constraint",
+        "source_message": 10218,
+        "quote": "dec 21st"
+      },
+      {
+        "key": "check_out",
+        "value": "dec 30th",
+        "kind": "constraint",
+        "source_message": 10218,
+        "quote": "dec 30th"
+      }
+    ],
+    "memory_needs": [
+      "travel hotel flight trip marriott beachfront vacation airline cabin"
+    ],
+    "memory_signature": "5342e7a642cb1424712057c0374fc0b7da8a4a31086ed9102408faeb0475e3fd",
+    "retrieval_query": "Travel\ntravel hotel flight trip marriott beachfront vacation airline cabin",
+    "method": "gliner",
+    "reason": "Source-checked field-level classification; canonical context reuse is validated by the resolver.",
+    "standalone": true,
+    "resolution_attempts": 0,
+    "validation_errors": [],
+    "timing": {
+      "queue_ms": 0,
+      "attempts": [],
+      "total_ms": 11.7
+    },
+    "attribute_warnings": [],
+    "routing_adjustment": null,
+    "source_message_ids": [
+      10218
+    ],
+    "confidence": 0.9999765157699585,
+    "resolved_at": 1797523967.09312,
+    "failure": null,
+    "session_context_label": "SC1",
+    "context_namespace": "session",
+    "turn_number": 1,
+    "turn_label": "T1",
+    "durable_context_ids": [
+      "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f"
+    ],
+    "durable_context_labels": [
+      "C5"
+    ],
+    "durable_context_id": "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+    "durable_context_label": "C5"
+  },
+  "cache": {
+    "backend": "redis",
+    "cache_hit": true,
+    "lookup_result": "hit",
+    "cache_key": "aster:harness:79ff229a8667e517ed3c11372aca7f67:long_term_context",
+    "head_version": 45,
+    "created_at": 1797523937.7260501,
+    "publication_created_at": 1797500625.611518,
+    "last_publication_read": {
+      "materialized_context_ids": [],
+      "reused_context_ids": [
+        "2f6374c9b58f176c68a8b6216f7ae5684eccae61a24164ce31ce79100939321b",
+        "55336fbbd80dc1693d054e872ca2cf135e199b339979adc901b68b8ba7ab39da",
+        "92be161af89027a2b23fb2df72217dfe93581ff58f83c81ff8bcca71c76da057",
+        "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+        "c02bcb82d7922486fd3054e44910d9476982364956a7fab2c11b783d263551c0",
+        "f1554a111155c4048d81ac1ee55856f66eaa86d0e5841b3667de0fc968fe5aa6",
+        "4fb7242324de46ee99c3942793a446ead042294f17eb0a0438922ad34ff724f6",
+        "cdad2f6af6d25dff271eb5ee0076da33b4e50fcebdf17dc201a086a0d2633af2",
+        "09a982debbdf95873aea73618076d623316fca5e8bfb3434ec7adfaa9a5a7f85"
+      ],
+      "attempts": [],
+      "generation_retries": 0,
+      "publication_race_retries": 0,
+      "total_ms": 16.49
+    },
+    "expires_at": 1797524297.7260501,
+    "contexts": [
+      {
+        "context_id": "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+        "context_namespace": "long_term",
+        "version": 45,
+        "context_label": "C5",
+        "label": "Travel",
+        "role": "primary",
+        "cache_hit": true,
+        "cache_key": "aster:harness:79ff229a8667e517ed3c11372aca7f67:long_term_context",
+        "expires_at": 1797524297.7260501,
+        "refresh_pending": false,
+        "content_status": "available",
+        "id": "3c58f82f3b4f4f1a8be002d2420193cd",
+        "watermarks": {
+          "4ffe5e3d7c94864d4950e99f0f54a791": {
+            "through_event_sequence": 2511,
+            "through_turn": 9,
+            "through_message_id": 10044
+          },
+          "7309cece433cd004a2c7a9266de90e02": {
+            "through_event_sequence": 2515,
+            "through_turn": 1,
+            "through_message_id": 10047
+          },
+          "02a4978da22da78059042c033ce6adca": {
+            "through_event_sequence": 2520,
+            "through_turn": 1,
+            "through_message_id": 10048
+          },
+          "87ede94b106e212b46f504080c80be28": {
+            "through_event_sequence": 2523,
+            "through_turn": 1,
+            "through_message_id": 10051
+          },
+          "15eb7b8401a8783451c7c88fd3484802": {
+            "through_event_sequence": 2526,
+            "through_turn": 1,
+            "through_message_id": 10053
+          },
+          "50916802fdb0844cedf97f0a531ec89c": {
+            "through_event_sequence": 2529,
+            "through_turn": 1,
+            "through_message_id": 10055
+          },
+          "db636eadb6a80788bcd1f0315689a8e8": {
+            "through_event_sequence": 2532,
+            "through_turn": 1,
+            "through_message_id": 10057
+          },
+          "99feb6c9a7976df294af7eea3492771a": {
+            "through_event_sequence": 2535,
+            "through_turn": 1,
+            "through_message_id": 10059
+          },
+          "bfa5f6763a5cacbc908da095555d007b": {
+            "through_event_sequence": 2553,
+            "through_turn": 5,
+            "through_message_id": 10068
+          },
+          "4808e92946550001187d4e35ff285789": {
+            "through_event_sequence": 2571,
+            "through_turn": 3,
+            "through_message_id": 10078
+          },
+          "48c612b9fe4e57b4c27d46504644f65a": {
+            "through_event_sequence": 2671,
+            "through_turn": 1,
+            "through_message_id": 10145
+          },
+          "3d7b19021a7e293cfb577d989dece2a3": {
+            "through_event_sequence": 2675,
+            "through_turn": 1,
+            "through_message_id": 10146
+          },
+          "f16dcd0d1605dd0c6e45701262163a10": {
+            "through_event_sequence": 2679,
+            "through_turn": 1,
+            "through_message_id": 10148
+          },
+          "4525b07b7cc4c8e409435d2500a15bfc": {
+            "through_event_sequence": 2683,
+            "through_turn": 1,
+            "through_message_id": 10150
+          },
+          "77fdc0d66f79b11419d0e4e538727c3d": {
+            "through_event_sequence": 2687,
+            "through_turn": 1,
+            "through_message_id": 10152
+          },
+          "b69e30f1f28cd6a65f3ac2adf26a29cf": {
+            "through_event_sequence": 2691,
+            "through_turn": 1,
+            "through_message_id": 10154
+          },
+          "e5f2c493e10bb0175f4a6b2daf0356cb": {
+            "through_event_sequence": 2695,
+            "through_turn": 1,
+            "through_message_id": 10156
+          },
+          "4ed9c1690e444bf76b0a1c20f3be2d0c": {
+            "through_event_sequence": 2699,
+            "through_turn": 1,
+            "through_message_id": 10158
+          },
+          "defc35ada6a52be671eb01990c3537ba": {
+            "through_event_sequence": 2703,
+            "through_turn": 1,
+            "through_message_id": 10160
+          },
+          "85faa042a7608bf224c30585276fe641": {
+            "through_event_sequence": 2707,
+            "through_turn": 1,
+            "through_message_id": 10162
+          },
+          "9465a55068cb0a40772c3d4318603066": {
+            "through_event_sequence": 2711,
+            "through_turn": 1,
+            "through_message_id": 10164
+          },
+          "d4df02fbdb6816cc25c19e2feb1fdd4c": {
+            "through_event_sequence": 2723,
+            "through_turn": 1,
+            "through_message_id": 10170
+          },
+          "091514227655d202220dfb4f9529a4cb": {
+            "through_event_sequence": 2727,
+            "through_turn": 1,
+            "through_message_id": 10172
+          },
+          "f0af2a84457e052ce6fd386b189a60d4": {
+            "through_event_sequence": 2731,
+            "through_turn": 1,
+            "through_message_id": 10174
+          },
+          "07c266cf26588b83460719381d5dabfc": {
+            "through_event_sequence": 2735,
+            "through_turn": 1,
+            "through_message_id": 10176
+          },
+          "76dda5bc1d146cbf502bd208f369391e": {
+            "through_event_sequence": 2739,
+            "through_turn": 1,
+            "through_message_id": 10178
+          },
+          "8f6e1f486e0eda694e9f720b4a06890a": {
+            "through_event_sequence": 2743,
+            "through_turn": 1,
+            "through_message_id": 10180
+          },
+          "c99f1923d2a1b6b9dc6c286495c1abb7": {
+            "through_event_sequence": 2747,
+            "through_turn": 1,
+            "through_message_id": 10183
+          },
+          "9dd7b07d6c6a5a3c9b8fae7b455db99d": {
+            "through_event_sequence": 2759,
+            "through_turn": 3,
+            "through_message_id": 10188
+          }
+        }
+      }
+    ],
+    "overlay_events": 4,
+    "overlay_omitted": 33,
+    "deferred_contexts": {},
+    "id": "739586c9944d41c9b2940529742bfa33",
+    "status": "captured"
+  },
+  "inspection_source": "context_capture",
+  "context": {
+    "_eval_capture_version": 2,
+    "shared_memory": {
+      "profile": "User prefers nonstop flights, premium economy, relaxed travel itineraries and local food or art experiences.\nUser lists Kyoto, Lisbon and Honolulu as travel wishes and enjoys warm coastal breaks and cultural city trips.\nUser prefers upscale hotel stays, especially five-star Marriott properties, romantic sea-view rooms, easy beach access, a private balcony, fast Wi‑Fi, a quiet lounge, and flexible hotel cancellation.\nObserved: Repeatedly asks for 5-star New York hotel searches for two people, especially for Dec 21–30, sometimes with added pool requirements.\nObserved: Frequently asks for dining recommendations near the first hotel suggested, indicating a habit of pairing hotel selection with nearby restaurant planning.\nObserved: Repeatedly requests flights and hotel options together for long-haul trips, especially LA to Paris with business class and two travelers.\nObserved: Often asks for trip plans with detailed dining and entertainment guidance, including day-by-day recommendations for Dubai.",
+      "notes": [
+        {
+          "id": "fact:111",
+          "text": "User prefers five-star Marriott hotels, romantic sea-view rooms and easy beach access.",
+          "kind": "preference",
+          "memory_key": "preference.travel.hotels",
+          "session_id": null,
+          "source_message": 4192,
+          "source_fact": 111,
+          "confidence": 0.99,
+          "scope": "durable"
+        },
+        {
+          "id": "fact:124",
+          "text": "User prefers flexible hotel cancellation for travel.",
+          "kind": "preference",
+          "memory_key": "preference.travel.booking_terms",
+          "session_id": null,
+          "source_message": 4218,
+          "source_fact": 124,
+          "confidence": 0.99,
+          "scope": "durable"
+        },
+        {
+          "id": "fact:751",
+          "text": "User prefers a romantic hotel.",
+          "kind": "preference",
+          "memory_key": "preference.hotel.romantic",
+          "session_id": null,
+          "source_message": 4150,
+          "source_fact": 751,
+          "confidence": 1.0,
+          "scope": "durable"
+        },
+        {
+          "id": "fact:112",
+          "text": "User prefers nonstop flights, premium economy, relaxed travel itineraries and local food or art experiences.",
+          "kind": "preference",
+          "memory_key": "preference.travel.style",
+          "session_id": null,
+          "source_message": 4194,
+          "source_fact": 112,
+          "confidence": 0.99,
+          "scope": "durable"
+        }
+      ],
+      "graph": [],
+      "dependency_note_ids": [
+        "fact:111",
+        "fact:112",
+        "fact:113",
+        "fact:114",
+        "fact:115",
+        "fact:124",
+        "fact:751",
+        "note:07919150294e477772f6419b6466c8374bf7ebe7174d7796e0c330272c9b13bc",
+        "note:0d01323d4df96528a5e127b0b3e1228c6dcde0735c6ecfbe380acde1901fdf76",
+        "note:1a6e26c3849b2acccae532bc0928fc46660a027d13ffb2f481f978be92e1392f",
+        "note:1b0a633e2bf0ee7fac730cfa44a212ab907eeed8cbff1c71d70b1d638a2d0223",
+        "note:3a2fadddb779c5728858aa10eb1a4979d7f5a8312e7afdca903e1543c805b1dd",
+        "note:3df452e1bced7a76d7336f2a32c0e31cf696d41cbba880854a01a9a7c1c6cf7e",
+        "note:4db9d71a4c37598942ff33d0dbcf133ec62d0ad593143540868d84638f4495fb",
+        "note:5d62ac235da881d2bfa64ff64743842bcd5a588c9a7653139b3943b749fad375",
+        "note:630d3a2ed5a3039c800ac30a02153ae40ed5e35c419051135ee40e756d1583d6",
+        "note:69c8de40761969b701bb973a999999a00825025c71f604b9ede38454f2807f49",
+        "note:6fa02272aa821e2a169a7187376114a2abbf27d2cd28c75c528a5088ca89d1eb",
+        "note:709addacfe9e06952546ef2abf301c1a5dff61a3d1335280cf74e9326d524abc",
+        "note:775e8f1e516c0bbc9d5146d316cc73278e9c3c3038a7cec47fc7d7f4c9f7d29a",
+        "note:8f93e5aad73b52adcd3b607c83a39c5b3171fa1ebb9ba36eb3215d147b45c586",
+        "note:9023d0738ba716a81b4cca2e388571c2b2d622902fe6afac7201d462174432c3",
+        "note:91c848dddef4a6d3543d5a15c0df88754059af2b2661b3a9c5c51c76edabba02",
+        "note:a1494a5eed5c79935406568ca12770594d4ef5b89c71dd63b99307ecd458e8ee",
+        "note:a5fd86010236a7cd07a72caa02855c98ca2a87bfe41552790e61d79120591485",
+        "note:caa581c56dfed2430b0bbfd05838fe5066b3faa9e0db37b65c5f2cb5101c1410",
+        "note:d19ffea63ecd15d388e5f7ae69a9daba306cd9a3c2630da0346facbbaaefa46f",
+        "note:d66682817882e87184f9ca6fa51eedc36c9e74db0e497f89564ff8deee3131da",
+        "note:ea7ee93fdb9947aff964943b4af62ffee023e9432121f6565d8be0c813b87265"
+      ],
+      "ontology_version": 3,
+      "token_count": 3980,
+      "selection": {
+        "mode": "llm",
+        "reason": "context_pressure",
+        "candidate_notes": 21
+      }
+    },
+    "conversation": [],
+    "conversation_truncated": false,
+    "request_focus": "show me hotels in new york 5 star for 2 people and 1 room, check in dec 21st and checkout dec 30th",
+    "task_context": {
+      "clock": {
+        "timezone": "America/Phoenix",
+        "local_datetime": "2026-12-17T09:12:47-07:00",
+        "date": "2026-12-17",
+        "weekday": "Thursday",
+        "utc_datetime": "2026-12-17T16:12:47+00:00",
+        "tomorrow": "2026-12-18"
+      },
+      "travel_draft": null,
+      "spending_task": null,
+      "travel_date_resolution": {
+        "status": "resolved",
+        "span": {
+          "start": "2026-12-21",
+          "end": "",
+          "explicit_year": false,
+          "month": 12,
+          "day": 21,
+          "end_month": null,
+          "end_day": null
+        },
+        "source_message": 10218,
+        "confirmation_message": 10218,
+        "source_message_ids": [
+          10218
+        ]
+      }
+    },
+    "memory_snapshot_version": 1,
+    "delivery": "initial",
+    "supplied_to_harness": true,
+    "short_term": {
+      "current_user_message": {
+        "id": 10218,
+        "role": "user",
+        "content": "show me hotels in new york 5 star for 2 people and 1 room, check in dec 21st and checkout dec 30th"
+      },
+      "summary": "",
+      "covered_through_message": 0,
+      "latest_summary_coverage": 0,
+      "recent_messages": [],
+      "unsummarized_messages": [],
+      "active_request_messages": [
+        {
+          "id": 10218,
+          "role": "user",
+          "content": "show me hotels in new york 5 star for 2 people and 1 room, check in dec 21st and checkout dec 30th"
+        }
+      ],
+      "combined_user_request": "show me hotels in new york 5 star for 2 people and 1 room, check in dec 21st and checkout dec 30th"
+    },
+    "legacy_facts": [
+      {
+        "id": 111,
+        "text": "User prefers five-star Marriott hotels, romantic sea-view rooms and easy beach access.",
+        "source_message": 4192
+      },
+      {
+        "id": 124,
+        "text": "User prefers flexible hotel cancellation for travel.",
+        "source_message": 4218
+      },
+      {
+        "id": 751,
+        "text": "User prefers a romantic hotel.",
+        "source_message": 4150
+      },
+      {
+        "id": 112,
+        "text": "User prefers nonstop flights, premium economy, relaxed travel itineraries and local food or art experiences.",
+        "source_message": 4194
+      }
+    ],
+    "legacy_profile": null,
+    "session_recall": null,
+    "resolved_context": {
+      "policy": "active_context_v4",
+      "context_id": "33bb2080f3dce80bf2440608f3545090",
+      "context_label": "SC1",
+      "revision": 1,
+      "message_id": 10218,
+      "request_hash": "942cf9fd929aad850695952bae5fa07d52f4d841d12e15a89ef483c33689478f",
+      "transition": "new",
+      "coverage_changed": true,
+      "label": "Travel",
+      "intent": "check_availability",
+      "topic": "Travel",
+      "scope": "topic",
+      "coverage_quality": "full",
+      "scope_kind": "topic",
+      "focus_entities": [],
+      "entity_identities": [],
+      "focus_keys": [],
+      "supporting_contexts": [],
+      "attributes": [
+        {
+          "key": "city",
+          "value": "new york",
+          "kind": "constraint",
+          "source_message": 10218,
+          "quote": "new york"
+        },
+        {
+          "key": "star_rating",
+          "value": "5 star",
+          "kind": "constraint",
+          "source_message": 10218,
+          "quote": "5 star"
+        },
+        {
+          "key": "adults",
+          "value": "2 people",
+          "kind": "constraint",
+          "source_message": 10218,
+          "quote": "2 people"
+        },
+        {
+          "key": "rooms",
+          "value": "1 room",
+          "kind": "constraint",
+          "source_message": 10218,
+          "quote": "1 room"
+        },
+        {
+          "key": "check_in",
+          "value": "dec 21st",
+          "kind": "constraint",
+          "source_message": 10218,
+          "quote": "dec 21st"
+        },
+        {
+          "key": "check_out",
+          "value": "dec 30th",
+          "kind": "constraint",
+          "source_message": 10218,
+          "quote": "dec 30th"
+        }
+      ],
+      "memory_needs": [
+        "travel hotel flight trip marriott beachfront vacation airline cabin"
+      ],
+      "memory_signature": "5342e7a642cb1424712057c0374fc0b7da8a4a31086ed9102408faeb0475e3fd",
+      "retrieval_query": "Travel\ntravel hotel flight trip marriott beachfront vacation airline cabin",
+      "method": "gliner",
+      "reason": "Source-checked field-level classification; canonical context reuse is validated by the resolver.",
+      "standalone": true,
+      "resolution_attempts": 0,
+      "validation_errors": [],
+      "timing": {
+        "queue_ms": 0,
+        "attempts": [],
+        "total_ms": 11.7
+      },
+      "attribute_warnings": [],
+      "routing_adjustment": null,
+      "source_message_ids": [
+        10218
+      ],
+      "confidence": 0.9999765157699585,
+      "resolved_at": 1797523967.09312,
+      "failure": null,
+      "session_context_label": "SC1",
+      "context_namespace": "session",
+      "turn_number": 1,
+      "turn_label": "T1",
+      "durable_context_ids": [
+        "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f"
+      ],
+      "durable_context_labels": [
+        "C5"
+      ],
+      "durable_context_id": "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+      "durable_context_label": "C5"
+    },
+    "memory_publication": {
+      "backend": "redis",
+      "cache_hit": true,
+      "lookup_result": "hit",
+      "cache_key": "aster:harness:79ff229a8667e517ed3c11372aca7f67:long_term_context",
+      "head_version": 45,
+      "created_at": 1797523937.7260501,
+      "publication_created_at": 1797500625.611518,
+      "last_publication_read": {
+        "materialized_context_ids": [],
+        "reused_context_ids": [
+          "2f6374c9b58f176c68a8b6216f7ae5684eccae61a24164ce31ce79100939321b",
+          "55336fbbd80dc1693d054e872ca2cf135e199b339979adc901b68b8ba7ab39da",
+          "92be161af89027a2b23fb2df72217dfe93581ff58f83c81ff8bcca71c76da057",
+          "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+          "c02bcb82d7922486fd3054e44910d9476982364956a7fab2c11b783d263551c0",
+          "f1554a111155c4048d81ac1ee55856f66eaa86d0e5841b3667de0fc968fe5aa6",
+          "4fb7242324de46ee99c3942793a446ead042294f17eb0a0438922ad34ff724f6",
+          "cdad2f6af6d25dff271eb5ee0076da33b4e50fcebdf17dc201a086a0d2633af2",
+          "09a982debbdf95873aea73618076d623316fca5e8bfb3434ec7adfaa9a5a7f85"
+        ],
+        "attempts": [],
+        "generation_retries": 0,
+        "publication_race_retries": 0,
+        "total_ms": 16.49
+      },
+      "expires_at": 1797524297.7260501,
+      "contexts": [
+        {
+          "context_id": "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+          "context_namespace": "long_term",
+          "version": 45,
+          "context_label": "C5",
+          "label": "Travel",
+          "role": "primary",
+          "cache_hit": true,
+          "cache_key": "aster:harness:79ff229a8667e517ed3c11372aca7f67:long_term_context",
+          "expires_at": 1797524297.7260501,
+          "refresh_pending": false,
+          "content_status": "available",
+          "id": "3c58f82f3b4f4f1a8be002d2420193cd",
+          "watermarks": {
+            "4ffe5e3d7c94864d4950e99f0f54a791": {
+              "through_event_sequence": 2511,
+              "through_turn": 9,
+              "through_message_id": 10044
+            },
+            "7309cece433cd004a2c7a9266de90e02": {
+              "through_event_sequence": 2515,
+              "through_turn": 1,
+              "through_message_id": 10047
+            },
+            "02a4978da22da78059042c033ce6adca": {
+              "through_event_sequence": 2520,
+              "through_turn": 1,
+              "through_message_id": 10048
+            },
+            "87ede94b106e212b46f504080c80be28": {
+              "through_event_sequence": 2523,
+              "through_turn": 1,
+              "through_message_id": 10051
+            },
+            "15eb7b8401a8783451c7c88fd3484802": {
+              "through_event_sequence": 2526,
+              "through_turn": 1,
+              "through_message_id": 10053
+            },
+            "50916802fdb0844cedf97f0a531ec89c": {
+              "through_event_sequence": 2529,
+              "through_turn": 1,
+              "through_message_id": 10055
+            },
+            "db636eadb6a80788bcd1f0315689a8e8": {
+              "through_event_sequence": 2532,
+              "through_turn": 1,
+              "through_message_id": 10057
+            },
+            "99feb6c9a7976df294af7eea3492771a": {
+              "through_event_sequence": 2535,
+              "through_turn": 1,
+              "through_message_id": 10059
+            },
+            "bfa5f6763a5cacbc908da095555d007b": {
+              "through_event_sequence": 2553,
+              "through_turn": 5,
+              "through_message_id": 10068
+            },
+            "4808e92946550001187d4e35ff285789": {
+              "through_event_sequence": 2571,
+              "through_turn": 3,
+              "through_message_id": 10078
+            },
+            "48c612b9fe4e57b4c27d46504644f65a": {
+              "through_event_sequence": 2671,
+              "through_turn": 1,
+              "through_message_id": 10145
+            },
+            "3d7b19021a7e293cfb577d989dece2a3": {
+              "through_event_sequence": 2675,
+              "through_turn": 1,
+              "through_message_id": 10146
+            },
+            "f16dcd0d1605dd0c6e45701262163a10": {
+              "through_event_sequence": 2679,
+              "through_turn": 1,
+              "through_message_id": 10148
+            },
+            "4525b07b7cc4c8e409435d2500a15bfc": {
+              "through_event_sequence": 2683,
+              "through_turn": 1,
+              "through_message_id": 10150
+            },
+            "77fdc0d66f79b11419d0e4e538727c3d": {
+              "through_event_sequence": 2687,
+              "through_turn": 1,
+              "through_message_id": 10152
+            },
+            "b69e30f1f28cd6a65f3ac2adf26a29cf": {
+              "through_event_sequence": 2691,
+              "through_turn": 1,
+              "through_message_id": 10154
+            },
+            "e5f2c493e10bb0175f4a6b2daf0356cb": {
+              "through_event_sequence": 2695,
+              "through_turn": 1,
+              "through_message_id": 10156
+            },
+            "4ed9c1690e444bf76b0a1c20f3be2d0c": {
+              "through_event_sequence": 2699,
+              "through_turn": 1,
+              "through_message_id": 10158
+            },
+            "defc35ada6a52be671eb01990c3537ba": {
+              "through_event_sequence": 2703,
+              "through_turn": 1,
+              "through_message_id": 10160
+            },
+            "85faa042a7608bf224c30585276fe641": {
+              "through_event_sequence": 2707,
+              "through_turn": 1,
+              "through_message_id": 10162
+            },
+            "9465a55068cb0a40772c3d4318603066": {
+              "through_event_sequence": 2711,
+              "through_turn": 1,
+              "through_message_id": 10164
+            },
+            "d4df02fbdb6816cc25c19e2feb1fdd4c": {
+              "through_event_sequence": 2723,
+              "through_turn": 1,
+              "through_message_id": 10170
+            },
+            "091514227655d202220dfb4f9529a4cb": {
+              "through_event_sequence": 2727,
+              "through_turn": 1,
+              "through_message_id": 10172
+            },
+            "f0af2a84457e052ce6fd386b189a60d4": {
+              "through_event_sequence": 2731,
+              "through_turn": 1,
+              "through_message_id": 10174
+            },
+            "07c266cf26588b83460719381d5dabfc": {
+              "through_event_sequence": 2735,
+              "through_turn": 1,
+              "through_message_id": 10176
+            },
+            "76dda5bc1d146cbf502bd208f369391e": {
+              "through_event_sequence": 2739,
+              "through_turn": 1,
+              "through_message_id": 10178
+            },
+            "8f6e1f486e0eda694e9f720b4a06890a": {
+              "through_event_sequence": 2743,
+              "through_turn": 1,
+              "through_message_id": 10180
+            },
+            "c99f1923d2a1b6b9dc6c286495c1abb7": {
+              "through_event_sequence": 2747,
+              "through_turn": 1,
+              "through_message_id": 10183
+            },
+            "9dd7b07d6c6a5a3c9b8fae7b455db99d": {
+              "through_event_sequence": 2759,
+              "through_turn": 3,
+              "through_message_id": 10188
+            }
+          }
+        }
+      ],
+      "overlay_events": 4,
+      "overlay_omitted": 33,
+      "deferred_contexts": {},
+      "id": "739586c9944d41c9b2940529742bfa33",
+      "status": "captured"
+    },
+    "uncovered_memory_events": [
+      {
+        "user_id": "79ff229a8667e517ed3c11372aca7f67",
+        "context_id": "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+        "conversation_id": "83e71e8398d5367fdc93b6b7c4ea6867",
+        "event_sequence": 2795,
+        "episode_id": 11135,
+        "message_id": 10215,
+        "turn": 1,
+        "kind": "message",
+        "payload": {
+          "role": "assistant",
+          "text": "**Local demonstration catalog — availability and prices are simulated.**\n\n- **[Ritz-Carlton New York Downtown 33](https://aster.localhost:55468/api/catalog/records/806d2eedb54282157233da28)** — city: New York; neighborhood: Downtown; brand: Ritz-Carlton; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Ritz-Carlton hotel in Downtown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[Marriott New York Market District 15](https://aster.localhost:55468/api/catalog/records/8c9fcc40dc0187440255678e)** — city: New York; neighborhood: Market District; brand: Marriott; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Marriott hotel in Market District, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[Marriott New York Downtown 57](https://aster.localhost:55468/api/catalog/records/a5ef6e9d14d1db01e01a2719)** — city: New York; neighborhood: Downtown; brand: Marriott; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3231 USD Local demonstration record: 5-star Marriott hotel in Downtown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[The Ritz-Carlton New York, NoMad](https://aster.localhost:55468/api/catalog/records/354f646029512de78674a2b3)** — city: New York; neighborhood: Uptown; brand: Ritz-Carlton; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Ritz-Carlton hotel in Uptown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[Westin New York Historic Center 24](https://aster.localhost:55468/api/catalog/records/392bc35c88cde306c81d4aa0)** — city: New York; neighborhood: Historic Center; brand: Westin; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Westin hotel in Historic Center, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples."
+        },
+        "provenance": "historical_conversation",
+        "instruction_authority": "historical_evidence_only"
+      },
+      {
+        "user_id": "79ff229a8667e517ed3c11372aca7f67",
+        "context_id": "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+        "conversation_id": "39af62909da8d8a54fc043ed41e75da2",
+        "event_sequence": 2796,
+        "episode_id": 11136,
+        "message_id": 10216,
+        "turn": 1,
+        "kind": "message",
+        "payload": {
+          "role": "user",
+          "text": "show me hotels in new york 5 star for 2 people and 1 room, check in dec 21st and checkout dec 30th"
+        },
+        "provenance": "historical_conversation",
+        "instruction_authority": "historical_evidence_only"
+      },
+      {
+        "user_id": "79ff229a8667e517ed3c11372aca7f67",
+        "context_id": "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+        "conversation_id": "39af62909da8d8a54fc043ed41e75da2",
+        "event_sequence": 2797,
+        "episode_id": 11137,
+        "message_id": 10217,
+        "turn": 1,
+        "kind": "message",
+        "payload": {
+          "role": "assistant",
+          "text": "**Local demonstration catalog — availability and prices are simulated.**\n\n- **[Ritz-Carlton New York Downtown 33](https://aster.localhost:55468/api/catalog/records/806d2eedb54282157233da28)** — city: New York; neighborhood: Downtown; brand: Ritz-Carlton; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Ritz-Carlton hotel in Downtown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[Marriott New York Market District 15](https://aster.localhost:55468/api/catalog/records/8c9fcc40dc0187440255678e)** — city: New York; neighborhood: Market District; brand: Marriott; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Marriott hotel in Market District, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[Marriott New York Downtown 57](https://aster.localhost:55468/api/catalog/records/a5ef6e9d14d1db01e01a2719)** — city: New York; neighborhood: Downtown; brand: Marriott; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3231 USD Local demonstration record: 5-star Marriott hotel in Downtown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[The Ritz-Carlton New York, NoMad](https://aster.localhost:55468/api/catalog/records/354f646029512de78674a2b3)** — city: New York; neighborhood: Uptown; brand: Ritz-Carlton; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Ritz-Carlton hotel in Uptown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[Westin New York Historic Center 24](https://aster.localhost:55468/api/catalog/records/392bc35c88cde306c81d4aa0)** — city: New York; neighborhood: Historic Center; brand: Westin; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Westin hotel in Historic Center, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples."
+        },
+        "provenance": "historical_conversation",
+        "instruction_authority": "historical_evidence_only"
+      },
+      {
+        "user_id": "79ff229a8667e517ed3c11372aca7f67",
+        "context_id": "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+        "conversation_id": "465db398ca35294a5d2af7b190a729e7",
+        "event_sequence": 2798,
+        "episode_id": 11138,
+        "message_id": 10218,
+        "turn": 1,
+        "kind": "message",
+        "payload": {
+          "role": "user",
+          "text": "show me hotels in new york 5 star for 2 people and 1 room, check in dec 21st and checkout dec 30th"
+        },
+        "provenance": "current_conversation",
+        "instruction_authority": "current_request_only"
+      }
+    ],
+    "_eval_trace": {
+      "backend": "redis",
+      "cache_hit": true,
+      "lookup_result": "hit",
+      "cache_key": "aster:harness:79ff229a8667e517ed3c11372aca7f67:long_term_context",
+      "head_version": 45,
+      "created_at": 1797523937.7260501,
+      "publication_created_at": 1797500625.611518,
+      "last_publication_read": {
+        "materialized_context_ids": [],
+        "reused_context_ids": [
+          "2f6374c9b58f176c68a8b6216f7ae5684eccae61a24164ce31ce79100939321b",
+          "55336fbbd80dc1693d054e872ca2cf135e199b339979adc901b68b8ba7ab39da",
+          "92be161af89027a2b23fb2df72217dfe93581ff58f83c81ff8bcca71c76da057",
+          "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+          "c02bcb82d7922486fd3054e44910d9476982364956a7fab2c11b783d263551c0",
+          "f1554a111155c4048d81ac1ee55856f66eaa86d0e5841b3667de0fc968fe5aa6",
+          "4fb7242324de46ee99c3942793a446ead042294f17eb0a0438922ad34ff724f6",
+          "cdad2f6af6d25dff271eb5ee0076da33b4e50fcebdf17dc201a086a0d2633af2",
+          "09a982debbdf95873aea73618076d623316fca5e8bfb3434ec7adfaa9a5a7f85"
+        ],
+        "attempts": [],
+        "generation_retries": 0,
+        "publication_race_retries": 0,
+        "total_ms": 16.49
+      },
+      "expires_at": 1797524297.7260501,
+      "contexts": [
+        {
+          "context_id": "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+          "context_namespace": "long_term",
+          "version": 45,
+          "context_label": "C5",
+          "label": "Travel",
+          "role": "primary",
+          "cache_hit": true,
+          "cache_key": "aster:harness:79ff229a8667e517ed3c11372aca7f67:long_term_context",
+          "expires_at": 1797524297.7260501,
+          "refresh_pending": false,
+          "content_status": "available",
+          "id": "3c58f82f3b4f4f1a8be002d2420193cd",
+          "watermarks": {
+            "4ffe5e3d7c94864d4950e99f0f54a791": {
+              "through_event_sequence": 2511,
+              "through_turn": 9,
+              "through_message_id": 10044
+            },
+            "7309cece433cd004a2c7a9266de90e02": {
+              "through_event_sequence": 2515,
+              "through_turn": 1,
+              "through_message_id": 10047
+            },
+            "02a4978da22da78059042c033ce6adca": {
+              "through_event_sequence": 2520,
+              "through_turn": 1,
+              "through_message_id": 10048
+            },
+            "87ede94b106e212b46f504080c80be28": {
+              "through_event_sequence": 2523,
+              "through_turn": 1,
+              "through_message_id": 10051
+            },
+            "15eb7b8401a8783451c7c88fd3484802": {
+              "through_event_sequence": 2526,
+              "through_turn": 1,
+              "through_message_id": 10053
+            },
+            "50916802fdb0844cedf97f0a531ec89c": {
+              "through_event_sequence": 2529,
+              "through_turn": 1,
+              "through_message_id": 10055
+            },
+            "db636eadb6a80788bcd1f0315689a8e8": {
+              "through_event_sequence": 2532,
+              "through_turn": 1,
+              "through_message_id": 10057
+            },
+            "99feb6c9a7976df294af7eea3492771a": {
+              "through_event_sequence": 2535,
+              "through_turn": 1,
+              "through_message_id": 10059
+            },
+            "bfa5f6763a5cacbc908da095555d007b": {
+              "through_event_sequence": 2553,
+              "through_turn": 5,
+              "through_message_id": 10068
+            },
+            "4808e92946550001187d4e35ff285789": {
+              "through_event_sequence": 2571,
+              "through_turn": 3,
+              "through_message_id": 10078
+            },
+            "48c612b9fe4e57b4c27d46504644f65a": {
+              "through_event_sequence": 2671,
+              "through_turn": 1,
+              "through_message_id": 10145
+            },
+            "3d7b19021a7e293cfb577d989dece2a3": {
+              "through_event_sequence": 2675,
+              "through_turn": 1,
+              "through_message_id": 10146
+            },
+            "f16dcd0d1605dd0c6e45701262163a10": {
+              "through_event_sequence": 2679,
+              "through_turn": 1,
+              "through_message_id": 10148
+            },
+            "4525b07b7cc4c8e409435d2500a15bfc": {
+              "through_event_sequence": 2683,
+              "through_turn": 1,
+              "through_message_id": 10150
+            },
+            "77fdc0d66f79b11419d0e4e538727c3d": {
+              "through_event_sequence": 2687,
+              "through_turn": 1,
+              "through_message_id": 10152
+            },
+            "b69e30f1f28cd6a65f3ac2adf26a29cf": {
+              "through_event_sequence": 2691,
+              "through_turn": 1,
+              "through_message_id": 10154
+            },
+            "e5f2c493e10bb0175f4a6b2daf0356cb": {
+              "through_event_sequence": 2695,
+              "through_turn": 1,
+              "through_message_id": 10156
+            },
+            "4ed9c1690e444bf76b0a1c20f3be2d0c": {
+              "through_event_sequence": 2699,
+              "through_turn": 1,
+              "through_message_id": 10158
+            },
+            "defc35ada6a52be671eb01990c3537ba": {
+              "through_event_sequence": 2703,
+              "through_turn": 1,
+              "through_message_id": 10160
+            },
+            "85faa042a7608bf224c30585276fe641": {
+              "through_event_sequence": 2707,
+              "through_turn": 1,
+              "through_message_id": 10162
+            },
+            "9465a55068cb0a40772c3d4318603066": {
+              "through_event_sequence": 2711,
+              "through_turn": 1,
+              "through_message_id": 10164
+            },
+            "d4df02fbdb6816cc25c19e2feb1fdd4c": {
+              "through_event_sequence": 2723,
+              "through_turn": 1,
+              "through_message_id": 10170
+            },
+            "091514227655d202220dfb4f9529a4cb": {
+              "through_event_sequence": 2727,
+              "through_turn": 1,
+              "through_message_id": 10172
+            },
+            "f0af2a84457e052ce6fd386b189a60d4": {
+              "through_event_sequence": 2731,
+              "through_turn": 1,
+              "through_message_id": 10174
+            },
+            "07c266cf26588b83460719381d5dabfc": {
+              "through_event_sequence": 2735,
+              "through_turn": 1,
+              "through_message_id": 10176
+            },
+            "76dda5bc1d146cbf502bd208f369391e": {
+              "through_event_sequence": 2739,
+              "through_turn": 1,
+              "through_message_id": 10178
+            },
+            "8f6e1f486e0eda694e9f720b4a06890a": {
+              "through_event_sequence": 2743,
+              "through_turn": 1,
+              "through_message_id": 10180
+            },
+            "c99f1923d2a1b6b9dc6c286495c1abb7": {
+              "through_event_sequence": 2747,
+              "through_turn": 1,
+              "through_message_id": 10183
+            },
+            "9dd7b07d6c6a5a3c9b8fae7b455db99d": {
+              "through_event_sequence": 2759,
+              "through_turn": 3,
+              "through_message_id": 10188
+            }
+          }
+        }
+      ],
+      "overlay_events": 4,
+      "overlay_omitted": 33,
+      "deferred_contexts": {},
+      "id": "739586c9944d41c9b2940529742bfa33",
+      "status": "captured"
+    }
+  },
+  "answer": {
+    "id": 10219,
+    "session_id": "465db398ca35294a5d2af7b190a729e7",
+    "role": "assistant",
+    "content": "**Local demonstration catalog — availability and prices are simulated.**\n\n- **[Ritz-Carlton New York Downtown 33](https://aster.localhost:55468/api/catalog/records/806d2eedb54282157233da28)** — city: New York; neighborhood: Downtown; brand: Ritz-Carlton; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Ritz-Carlton hotel in Downtown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[Marriott New York Market District 15](https://aster.localhost:55468/api/catalog/records/8c9fcc40dc0187440255678e)** — city: New York; neighborhood: Market District; brand: Marriott; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Marriott hotel in Market District, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[Marriott New York Downtown 57](https://aster.localhost:55468/api/catalog/records/a5ef6e9d14d1db01e01a2719)** — city: New York; neighborhood: Downtown; brand: Marriott; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3231 USD Local demonstration record: 5-star Marriott hotel in Downtown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[The Ritz-Carlton New York, NoMad](https://aster.localhost:55468/api/catalog/records/354f646029512de78674a2b3)** — city: New York; neighborhood: Uptown; brand: Ritz-Carlton; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Ritz-Carlton hotel in Uptown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[Westin New York Historic Center 24](https://aster.localhost:55468/api/catalog/records/392bc35c88cde306c81d4aa0)** — city: New York; neighborhood: Historic Center; brand: Westin; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Westin hotel in Historic Center, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.",
+    "created": 1797523967.313684
+  },
+  "events": [
+    {
+      "id": 126223,
+      "run_id": "378560b0d79d41f1c7a38747ab6f3436",
+      "kind": "request_message",
+      "payload": {
+        "message_id": 10218
+      }
+    },
+    {
+      "id": 126224,
+      "run_id": "378560b0d79d41f1c7a38747ab6f3436",
+      "kind": "travel_date_resolution",
+      "payload": {
+        "status": "resolved",
+        "span": {
+          "start": "2026-12-21",
+          "end": "",
+          "explicit_year": false,
+          "month": 12,
+          "day": 21,
+          "end_month": null,
+          "end_day": null
+        },
+        "source_message": 10218,
+        "confirmation_message": 10218,
+        "source_message_ids": [
+          10218
+        ]
+      }
+    },
+    {
+      "id": 126225,
+      "run_id": "378560b0d79d41f1c7a38747ab6f3436",
+      "kind": "system1_gate",
+      "payload": {
+        "route": "direct_tool",
+        "reason": "Known read-only workflow with supported parameters",
+        "tool": "travel_search_rooms",
+        "domain": "hotels",
+        "parameters": {
+          "check_in": "2026-12-21",
+          "check_out": "2026-12-30",
+          "destination": "new york",
+          "guests": 2,
+          "rooms": 1,
+          "stars": 5,
+          "preferences": [
+            {
+              "text": "User prefers five-star Marriott hotels, romantic sea-view rooms and easy beach access.",
+              "memory_key": "preference.travel.hotels"
+            },
+            {
+              "text": "User prefers flexible hotel cancellation for travel.",
+              "memory_key": "preference.travel.booking_terms"
+            },
+            {
+              "text": "User prefers a romantic hotel.",
+              "memory_key": "preference.hotel.romantic"
+            },
+            {
+              "text": "User prefers nonstop flights, premium economy, relaxed travel itineraries and local food or art experiences.",
+              "memory_key": "preference.travel.style"
+            }
+          ]
+        },
+        "source_message_ids": [
+          10218
+        ],
+        "field_evidence": [
+          {
+            "field": "location",
+            "source_message_id": 10218,
+            "quote": "new york"
+          },
+          {
+            "field": "check_in",
+            "source_message_id": 10218,
+            "quote": "dec 21st"
+          },
+          {
+            "field": "check_out",
+            "source_message_id": 10218,
+            "quote": "dec 30th"
+          }
+        ],
+        "deepagent_required": false,
+        "memory_contexts": [
+          {
+            "context_id": "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+            "context_namespace": "long_term",
+            "version": 45,
+            "context_label": "C5",
+            "label": "Travel",
+            "role": "primary",
+            "cache_hit": true,
+            "cache_key": "aster:harness:79ff229a8667e517ed3c11372aca7f67:long_term_context",
+            "expires_at": 1797524297.7260501,
+            "refresh_pending": false,
+            "content_status": "available",
+            "id": "3c58f82f3b4f4f1a8be002d2420193cd",
+            "watermarks": {
+              "4ffe5e3d7c94864d4950e99f0f54a791": {
+                "through_event_sequence": 2511,
+                "through_turn": 9,
+                "through_message_id": 10044
+              },
+              "7309cece433cd004a2c7a9266de90e02": {
+                "through_event_sequence": 2515,
+                "through_turn": 1,
+                "through_message_id": 10047
+              },
+              "02a4978da22da78059042c033ce6adca": {
+                "through_event_sequence": 2520,
+                "through_turn": 1,
+                "through_message_id": 10048
+              },
+              "87ede94b106e212b46f504080c80be28": {
+                "through_event_sequence": 2523,
+                "through_turn": 1,
+                "through_message_id": 10051
+              },
+              "15eb7b8401a8783451c7c88fd3484802": {
+                "through_event_sequence": 2526,
+                "through_turn": 1,
+                "through_message_id": 10053
+              },
+              "50916802fdb0844cedf97f0a531ec89c": {
+                "through_event_sequence": 2529,
+                "through_turn": 1,
+                "through_message_id": 10055
+              },
+              "db636eadb6a80788bcd1f0315689a8e8": {
+                "through_event_sequence": 2532,
+                "through_turn": 1,
+                "through_message_id": 10057
+              },
+              "99feb6c9a7976df294af7eea3492771a": {
+                "through_event_sequence": 2535,
+                "through_turn": 1,
+                "through_message_id": 10059
+              },
+              "bfa5f6763a5cacbc908da095555d007b": {
+                "through_event_sequence": 2553,
+                "through_turn": 5,
+                "through_message_id": 10068
+              },
+              "4808e92946550001187d4e35ff285789": {
+                "through_event_sequence": 2571,
+                "through_turn": 3,
+                "through_message_id": 10078
+              },
+              "48c612b9fe4e57b4c27d46504644f65a": {
+                "through_event_sequence": 2671,
+                "through_turn": 1,
+                "through_message_id": 10145
+              },
+              "3d7b19021a7e293cfb577d989dece2a3": {
+                "through_event_sequence": 2675,
+                "through_turn": 1,
+                "through_message_id": 10146
+              },
+              "f16dcd0d1605dd0c6e45701262163a10": {
+                "through_event_sequence": 2679,
+                "through_turn": 1,
+                "through_message_id": 10148
+              },
+              "4525b07b7cc4c8e409435d2500a15bfc": {
+                "through_event_sequence": 2683,
+                "through_turn": 1,
+                "through_message_id": 10150
+              },
+              "77fdc0d66f79b11419d0e4e538727c3d": {
+                "through_event_sequence": 2687,
+                "through_turn": 1,
+                "through_message_id": 10152
+              },
+              "b69e30f1f28cd6a65f3ac2adf26a29cf": {
+                "through_event_sequence": 2691,
+                "through_turn": 1,
+                "through_message_id": 10154
+              },
+              "e5f2c493e10bb0175f4a6b2daf0356cb": {
+                "through_event_sequence": 2695,
+                "through_turn": 1,
+                "through_message_id": 10156
+              },
+              "4ed9c1690e444bf76b0a1c20f3be2d0c": {
+                "through_event_sequence": 2699,
+                "through_turn": 1,
+                "through_message_id": 10158
+              },
+              "defc35ada6a52be671eb01990c3537ba": {
+                "through_event_sequence": 2703,
+                "through_turn": 1,
+                "through_message_id": 10160
+              },
+              "85faa042a7608bf224c30585276fe641": {
+                "through_event_sequence": 2707,
+                "through_turn": 1,
+                "through_message_id": 10162
+              },
+              "9465a55068cb0a40772c3d4318603066": {
+                "through_event_sequence": 2711,
+                "through_turn": 1,
+                "through_message_id": 10164
+              },
+              "d4df02fbdb6816cc25c19e2feb1fdd4c": {
+                "through_event_sequence": 2723,
+                "through_turn": 1,
+                "through_message_id": 10170
+              },
+              "091514227655d202220dfb4f9529a4cb": {
+                "through_event_sequence": 2727,
+                "through_turn": 1,
+                "through_message_id": 10172
+              },
+              "f0af2a84457e052ce6fd386b189a60d4": {
+                "through_event_sequence": 2731,
+                "through_turn": 1,
+                "through_message_id": 10174
+              },
+              "07c266cf26588b83460719381d5dabfc": {
+                "through_event_sequence": 2735,
+                "through_turn": 1,
+                "through_message_id": 10176
+              },
+              "76dda5bc1d146cbf502bd208f369391e": {
+                "through_event_sequence": 2739,
+                "through_turn": 1,
+                "through_message_id": 10178
+              },
+              "8f6e1f486e0eda694e9f720b4a06890a": {
+                "through_event_sequence": 2743,
+                "through_turn": 1,
+                "through_message_id": 10180
+              },
+              "c99f1923d2a1b6b9dc6c286495c1abb7": {
+                "through_event_sequence": 2747,
+                "through_turn": 1,
+                "through_message_id": 10183
+              },
+              "9dd7b07d6c6a5a3c9b8fae7b455db99d": {
+                "through_event_sequence": 2759,
+                "through_turn": 3,
+                "through_message_id": 10188
+              }
+            }
+          }
+        ],
+        "task_contract": {
+          "action": "travel_search_rooms",
+          "required_parameters": [
+            "destination",
+            "check_in",
+            "check_out",
+            "guests",
+            "rooms"
+          ],
+          "missing_parameters": [],
+          "parameter_evidence": [
+            {
+              "field": "location",
+              "source_message_id": 10218,
+              "quote": "new york"
+            },
+            {
+              "field": "check_in",
+              "source_message_id": 10218,
+              "quote": "dec 21st"
+            },
+            {
+              "field": "check_out",
+              "source_message_id": 10218,
+              "quote": "dec 30th"
+            }
+          ],
+          "route_authority": "capability_registry"
+        },
+        "source_message_id": 10218,
+        "context_id": "33bb2080f3dce80bf2440608f3545090",
+        "analysis_mode": "auto"
+      }
+    },
+    {
+      "id": 126226,
+      "run_id": "378560b0d79d41f1c7a38747ab6f3436",
+      "kind": "system1_execution",
+      "payload": {
+        "tool": "travel_search_rooms",
+        "domain": "hotels",
+        "parameters": {
+          "check_in": "2026-12-21",
+          "check_out": "2026-12-30",
+          "destination": "new york",
+          "guests": 2,
+          "rooms": 1,
+          "stars": 5,
+          "preferences": [
+            {
+              "text": "User prefers five-star Marriott hotels, romantic sea-view rooms and easy beach access.",
+              "memory_key": "preference.travel.hotels"
+            },
+            {
+              "text": "User prefers flexible hotel cancellation for travel.",
+              "memory_key": "preference.travel.booking_terms"
+            },
+            {
+              "text": "User prefers a romantic hotel.",
+              "memory_key": "preference.hotel.romantic"
+            },
+            {
+              "text": "User prefers nonstop flights, premium economy, relaxed travel itineraries and local food or art experiences.",
+              "memory_key": "preference.travel.style"
+            }
+          ]
+        },
+        "result": {
+          "status": "completed",
+          "tool": "travel_search_rooms",
+          "records": [
+            {
+              "name": "Ritz-Carlton New York Downtown 33",
+              "brand": "Ritz-Carlton",
+              "stars": 5,
+              "amenities": [
+                "swimming_pool",
+                "gym",
+                "restaurant",
+                "beach_access",
+                "sea_view",
+                "accessible_rooms",
+                "airport_transfer",
+                "romantic",
+                "parking"
+              ],
+              "vibes": [
+                "romantic"
+              ],
+              "nightly_rate": 425,
+              "currency": "USD",
+              "rating": 4.6,
+              "room_types": [
+                "King room",
+                "Twin room",
+                "Suite",
+                "Family room"
+              ],
+              "accessibility": [
+                "accessible rooms",
+                "step-free entry"
+              ],
+              "description": "Local demonstration record: 5-star Ritz-Carlton hotel in Downtown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.",
+              "id": "806d2eedb54282157233da28",
+              "city": "New York",
+              "country": "United States",
+              "neighborhood": "Downtown",
+              "data_mode": "local_demo",
+              "generated": true,
+              "provider": "Aster Local Catalog",
+              "catalog_version": "local-catalog-v1",
+              "source_urls": [
+                "https://aster.localhost:55468/api/catalog/records/806d2eedb54282157233da28"
+              ],
+              "check_in": "2026-12-21",
+              "check_out": "2026-12-30",
+              "guests": 2,
+              "rooms": 1,
+              "room_type": "King room",
+              "total_price": 3825,
+              "available": true,
+              "cancellation_policy": "Local demo: cancellation terms are generated and do not create a real booking.",
+              "rate_id": "af9546e283ad6e294b8bbb8d"
+            },
+            {
+              "name": "Marriott New York Market District 15",
+              "brand": "Marriott",
+              "stars": 5,
+              "amenities": [
+                "swimming_pool",
+                "gym",
+                "restaurant",
+                "beach_access",
+                "sea_view",
+                "accessible_rooms",
+                "airport_transfer",
+                "romantic",
+                "parking"
+              ],
+              "vibes": [
+                "tasting menu"
+              ],
+              "nightly_rate": 425,
+              "currency": "USD",
+              "rating": 4.0,
+              "room_types": [
+                "King room",
+                "Twin room",
+                "Suite",
+                "Family room"
+              ],
+              "accessibility": [
+                "accessible rooms",
+                "step-free entry"
+              ],
+              "description": "Local demonstration record: 5-star Marriott hotel in Market District, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.",
+              "id": "8c9fcc40dc0187440255678e",
+              "city": "New York",
+              "country": "United States",
+              "neighborhood": "Market District",
+              "data_mode": "local_demo",
+              "generated": true,
+              "provider": "Aster Local Catalog",
+              "catalog_version": "local-catalog-v1",
+              "source_urls": [
+                "https://aster.localhost:55468/api/catalog/records/8c9fcc40dc0187440255678e"
+              ],
+              "check_in": "2026-12-21",
+              "check_out": "2026-12-30",
+              "guests": 2,
+              "rooms": 1,
+              "room_type": "King room",
+              "total_price": 3825,
+              "available": true,
+              "cancellation_policy": "Local demo: cancellation terms are generated and do not create a real booking.",
+              "rate_id": "ff4340d7a9668b13855e90f4"
+            },
+            {
+              "name": "Marriott New York Downtown 57",
+              "brand": "Marriott",
+              "stars": 5,
+              "amenities": [
+                "swimming_pool",
+                "gym",
+                "restaurant",
+                "beach_access",
+                "sea_view",
+                "accessible_rooms",
+                "airport_transfer",
+                "romantic",
+                "parking"
+              ],
+              "vibes": [
+                "casual"
+              ],
+              "nightly_rate": 359,
+              "currency": "USD",
+              "rating": 4.6,
+              "room_types": [
+                "King room",
+                "Twin room",
+                "Suite",
+                "Family room"
+              ],
+              "accessibility": [
+                "accessible rooms",
+                "step-free entry"
+              ],
+              "description": "Local demonstration record: 5-star Marriott hotel in Downtown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.",
+              "id": "a5ef6e9d14d1db01e01a2719",
+              "city": "New York",
+              "country": "United States",
+              "neighborhood": "Downtown",
+              "data_mode": "local_demo",
+              "generated": true,
+              "provider": "Aster Local Catalog",
+              "catalog_version": "local-catalog-v1",
+              "source_urls": [
+                "https://aster.localhost:55468/api/catalog/records/a5ef6e9d14d1db01e01a2719"
+              ],
+              "check_in": "2026-12-21",
+              "check_out": "2026-12-30",
+              "guests": 2,
+              "rooms": 1,
+              "room_type": "King room",
+              "total_price": 3231,
+              "available": true,
+              "cancellation_policy": "Local demo: cancellation terms are generated and do not create a real booking.",
+              "rate_id": "fb884fdb4ef409da7b05d79b"
+            },
+            {
+              "name": "The Ritz-Carlton New York, NoMad",
+              "brand": "Ritz-Carlton",
+              "stars": 5,
+              "amenities": [
+                "swimming_pool",
+                "gym",
+                "restaurant",
+                "beach_access",
+                "sea_view",
+                "accessible_rooms",
+                "airport_transfer",
+                "romantic",
+                "parking"
+              ],
+              "vibes": [
+                "waterfront"
+              ],
+              "nightly_rate": 425,
+              "currency": "USD",
+              "rating": 4.3,
+              "room_types": [
+                "King room",
+                "Twin room",
+                "Suite",
+                "Family room"
+              ],
+              "accessibility": [
+                "accessible rooms",
+                "step-free entry"
+              ],
+              "description": "Local demonstration record: 5-star Ritz-Carlton hotel in Uptown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.",
+              "id": "354f646029512de78674a2b3",
+              "city": "New York",
+              "country": "United States",
+              "neighborhood": "Uptown",
+              "data_mode": "local_demo",
+              "generated": true,
+              "provider": "Aster Local Catalog",
+              "catalog_version": "local-catalog-v1",
+              "source_urls": [
+                "https://aster.localhost:55468/api/catalog/records/354f646029512de78674a2b3"
+              ],
+              "check_in": "2026-12-21",
+              "check_out": "2026-12-30",
+              "guests": 2,
+              "rooms": 1,
+              "room_type": "King room",
+              "total_price": 3825,
+              "available": true,
+              "cancellation_policy": "Local demo: cancellation terms are generated and do not create a real booking.",
+              "rate_id": "6fb48a9d9194a2e5893bfa36"
+            },
+            {
+              "name": "Westin New York Historic Center 24",
+              "brand": "Westin",
+              "stars": 5,
+              "amenities": [
+                "swimming_pool",
+                "gym",
+                "restaurant",
+                "beach_access",
+                "sea_view",
+                "accessible_rooms",
+                "airport_transfer",
+                "romantic",
+                "parking"
+              ],
+              "vibes": [
+                "modern"
+              ],
+              "nightly_rate": 425,
+              "currency": "USD",
+              "rating": 4.9,
+              "room_types": [
+                "King room",
+                "Twin room",
+                "Suite",
+                "Family room"
+              ],
+              "accessibility": [
+                "accessible rooms",
+                "step-free entry"
+              ],
+              "description": "Local demonstration record: 5-star Westin hotel in Historic Center, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.",
+              "id": "392bc35c88cde306c81d4aa0",
+              "city": "New York",
+              "country": "United States",
+              "neighborhood": "Historic Center",
+              "data_mode": "local_demo",
+              "generated": true,
+              "provider": "Aster Local Catalog",
+              "catalog_version": "local-catalog-v1",
+              "source_urls": [
+                "https://aster.localhost:55468/api/catalog/records/392bc35c88cde306c81d4aa0"
+              ],
+              "check_in": "2026-12-21",
+              "check_out": "2026-12-30",
+              "guests": 2,
+              "rooms": 1,
+              "room_type": "King room",
+              "total_price": 3825,
+              "available": true,
+              "cancellation_policy": "Local demo: cancellation terms are generated and do not create a real booking.",
+              "rate_id": "511ec4ee0fa8c8af346098f3"
+            }
+          ],
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "provenance": "local_catalog",
+          "catalog_version": "local-catalog-v1",
+          "sources": [
+            {
+              "url": "https://aster.localhost:55468/api/catalog/records/806d2eedb54282157233da28",
+              "title": "Ritz-Carlton New York Downtown 33"
+            },
+            {
+              "url": "https://aster.localhost:55468/api/catalog/records/8c9fcc40dc0187440255678e",
+              "title": "Marriott New York Market District 15"
+            },
+            {
+              "url": "https://aster.localhost:55468/api/catalog/records/a5ef6e9d14d1db01e01a2719",
+              "title": "Marriott New York Downtown 57"
+            },
+            {
+              "url": "https://aster.localhost:55468/api/catalog/records/354f646029512de78674a2b3",
+              "title": "The Ritz-Carlton New York, NoMad"
+            },
+            {
+              "url": "https://aster.localhost:55468/api/catalog/records/392bc35c88cde306c81d4aa0",
+              "title": "Westin New York Historic Center 24"
+            }
+          ],
+          "message": "Local demonstration data; availability and prices are simulated.",
+          "available": true
+        },
+        "source_message_id": 10218,
+        "source_message_ids": [
+          10218
+        ],
+        "context_id": "33bb2080f3dce80bf2440608f3545090",
+        "duration_ms": 130.28,
+        "deepagent_model_calls": 0,
+        "selected_entity": null
+      }
+    },
+    {
+      "id": 126227,
+      "run_id": "378560b0d79d41f1c7a38747ab6f3436",
+      "kind": "sources",
+      "payload": [
+        {
+          "url": "https://aster.localhost:55468/api/catalog/records/806d2eedb54282157233da28",
+          "title": "Ritz-Carlton New York Downtown 33"
+        },
+        {
+          "url": "https://aster.localhost:55468/api/catalog/records/8c9fcc40dc0187440255678e",
+          "title": "Marriott New York Market District 15"
+        },
+        {
+          "url": "https://aster.localhost:55468/api/catalog/records/a5ef6e9d14d1db01e01a2719",
+          "title": "Marriott New York Downtown 57"
+        },
+        {
+          "url": "https://aster.localhost:55468/api/catalog/records/354f646029512de78674a2b3",
+          "title": "The Ritz-Carlton New York, NoMad"
+        },
+        {
+          "url": "https://aster.localhost:55468/api/catalog/records/392bc35c88cde306c81d4aa0",
+          "title": "Westin New York Historic Center 24"
+        }
+      ]
+    },
+    {
+      "id": 126228,
+      "run_id": "378560b0d79d41f1c7a38747ab6f3436",
+      "kind": "token",
+      "payload": "**Local demonstration catalog — availability and prices are simulated.**\n\n- **[Ritz-Carlton New York Downtown 33](https://aster.localhost:55468/api/catalog/records/806d2eedb54282157233da28)** — city: New York; neighborhood: Downtown; brand: Ritz-Carlton; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Ritz-Carlton hotel in Downtown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[Marriott New York Market District 15](https://aster.localhost:55468/api/catalog/records/8c9fcc40dc0187440255678e)** — city: New York; neighborhood: Market District; brand: Marriott; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Marriott hotel in Market District, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[Marriott New York Downtown 57](https://aster.localhost:55468/api/catalog/records/a5ef6e9d14d1db01e01a2719)** — city: New York; neighborhood: Downtown; brand: Marriott; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3231 USD Local demonstration record: 5-star Marriott hotel in Downtown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[The Ritz-Carlton New York, NoMad](https://aster.localhost:55468/api/catalog/records/354f646029512de78674a2b3)** — city: New York; neighborhood: Uptown; brand: Ritz-Carlton; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Ritz-Carlton hotel in Uptown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[Westin New York Historic Center 24](https://aster.localhost:55468/api/catalog/records/392bc35c88cde306c81d4aa0)** — city: New York; neighborhood: Historic Center; brand: Westin; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Westin hotel in Historic Center, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples."
+    },
+    {
+      "id": 126229,
+      "run_id": "378560b0d79d41f1c7a38747ab6f3436",
+      "kind": "answer",
+      "payload": "**Local demonstration catalog — availability and prices are simulated.**\n\n- **[Ritz-Carlton New York Downtown 33](https://aster.localhost:55468/api/catalog/records/806d2eedb54282157233da28)** — city: New York; neighborhood: Downtown; brand: Ritz-Carlton; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Ritz-Carlton hotel in Downtown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[Marriott New York Market District 15](https://aster.localhost:55468/api/catalog/records/8c9fcc40dc0187440255678e)** — city: New York; neighborhood: Market District; brand: Marriott; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Marriott hotel in Market District, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[Marriott New York Downtown 57](https://aster.localhost:55468/api/catalog/records/a5ef6e9d14d1db01e01a2719)** — city: New York; neighborhood: Downtown; brand: Marriott; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3231 USD Local demonstration record: 5-star Marriott hotel in Downtown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[The Ritz-Carlton New York, NoMad](https://aster.localhost:55468/api/catalog/records/354f646029512de78674a2b3)** — city: New York; neighborhood: Uptown; brand: Ritz-Carlton; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Ritz-Carlton hotel in Uptown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.\n\n- **[Westin New York Historic Center 24](https://aster.localhost:55468/api/catalog/records/392bc35c88cde306c81d4aa0)** — city: New York; neighborhood: Historic Center; brand: Westin; stars: 5; check in: 2026-12-21; check out: 2026-12-30; room type: King room; amenities: swimming pool, gym, restaurant, beach access, sea view, accessible rooms, airport transfer, romantic, parking; total price: 3825 USD Local demonstration record: 5-star Westin hotel in Historic Center, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples."
+    },
+    {
+      "id": 126230,
+      "run_id": "378560b0d79d41f1c7a38747ab6f3436",
+      "kind": "progress",
+      "payload": "Saving session summary and evaluating lasting personal memory…"
+    },
+    {
+      "id": 126231,
+      "run_id": "378560b0d79d41f1c7a38747ab6f3436",
+      "kind": "done",
+      "payload": {
+        "status": "completed"
+      }
+    }
+  ],
+  "trace_events": [
+    {
+      "id": 49117,
+      "run_id": "378560b0d79d41f1c7a38747ab6f3436",
+      "user_id": "79ff229a8667e517ed3c11372aca7f67",
+      "kind": "trace_begin",
+      "payload": {
+        "message_id": 10218
+      },
+      "created": 1797523967.159302
+    },
+    {
+      "id": 49118,
+      "run_id": "378560b0d79d41f1c7a38747ab6f3436",
+      "user_id": "79ff229a8667e517ed3c11372aca7f67",
+      "kind": "system1_gate",
+      "payload": {
+        "route": "direct_tool",
+        "reason": "Known read-only workflow with supported parameters",
+        "tool": "travel_search_rooms",
+        "domain": "hotels",
+        "parameters": {
+          "check_in": "2026-12-21",
+          "check_out": "2026-12-30",
+          "destination": "new york",
+          "guests": 2,
+          "rooms": 1,
+          "stars": 5,
+          "preferences": [
+            {
+              "text": "User prefers five-star Marriott hotels, romantic sea-view rooms and easy beach access.",
+              "memory_key": "preference.travel.hotels"
+            },
+            {
+              "text": "User prefers flexible hotel cancellation for travel.",
+              "memory_key": "preference.travel.booking_terms"
+            },
+            {
+              "text": "User prefers a romantic hotel.",
+              "memory_key": "preference.hotel.romantic"
+            },
+            {
+              "text": "User prefers nonstop flights, premium economy, relaxed travel itineraries and local food or art experiences.",
+              "memory_key": "preference.travel.style"
+            }
+          ]
+        },
+        "source_message_ids": [
+          10218
+        ],
+        "field_evidence": [
+          {
+            "field": "location",
+            "source_message_id": 10218,
+            "quote": "new york"
+          },
+          {
+            "field": "check_in",
+            "source_message_id": 10218,
+            "quote": "dec 21st"
+          },
+          {
+            "field": "check_out",
+            "source_message_id": 10218,
+            "quote": "dec 30th"
+          }
+        ],
+        "deepagent_required": false,
+        "memory_contexts": [
+          {
+            "context_id": "2cd127b8660e59701df57e1b1a0aba1fccd79734138efca59c9936ea09b09f5f",
+            "context_namespace": "long_term",
+            "version": 45,
+            "context_label": "C5",
+            "label": "Travel",
+            "role": "primary",
+            "cache_hit": true,
+            "cache_key": "aster:harness:79ff229a8667e517ed3c11372aca7f67:long_term_context",
+            "expires_at": 1797524297.7260501,
+            "refresh_pending": false,
+            "content_status": "available",
+            "id": "3c58f82f3b4f4f1a8be002d2420193cd",
+            "watermarks": {
+              "4ffe5e3d7c94864d4950e99f0f54a791": {
+                "through_event_sequence": 2511,
+                "through_turn": 9,
+                "through_message_id": 10044
+              },
+              "7309cece433cd004a2c7a9266de90e02": {
+                "through_event_sequence": 2515,
+                "through_turn": 1,
+                "through_message_id": 10047
+              },
+              "02a4978da22da78059042c033ce6adca": {
+                "through_event_sequence": 2520,
+                "through_turn": 1,
+                "through_message_id": 10048
+              },
+              "87ede94b106e212b46f504080c80be28": {
+                "through_event_sequence": 2523,
+                "through_turn": 1,
+                "through_message_id": 10051
+              },
+              "15eb7b8401a8783451c7c88fd3484802": {
+                "through_event_sequence": 2526,
+                "through_turn": 1,
+                "through_message_id": 10053
+              },
+              "50916802fdb0844cedf97f0a531ec89c": {
+                "through_event_sequence": 2529,
+                "through_turn": 1,
+                "through_message_id": 10055
+              },
+              "db636eadb6a80788bcd1f0315689a8e8": {
+                "through_event_sequence": 2532,
+                "through_turn": 1,
+                "through_message_id": 10057
+              },
+              "99feb6c9a7976df294af7eea3492771a": {
+                "through_event_sequence": 2535,
+                "through_turn": 1,
+                "through_message_id": 10059
+              },
+              "bfa5f6763a5cacbc908da095555d007b": {
+                "through_event_sequence": 2553,
+                "through_turn": 5,
+                "through_message_id": 10068
+              },
+              "4808e92946550001187d4e35ff285789": {
+                "through_event_sequence": 2571,
+                "through_turn": 3,
+                "through_message_id": 10078
+              },
+              "48c612b9fe4e57b4c27d46504644f65a": {
+                "through_event_sequence": 2671,
+                "through_turn": 1,
+                "through_message_id": 10145
+              },
+              "3d7b19021a7e293cfb577d989dece2a3": {
+                "through_event_sequence": 2675,
+                "through_turn": 1,
+                "through_message_id": 10146
+              },
+              "f16dcd0d1605dd0c6e45701262163a10": {
+                "through_event_sequence": 2679,
+                "through_turn": 1,
+                "through_message_id": 10148
+              },
+              "4525b07b7cc4c8e409435d2500a15bfc": {
+                "through_event_sequence": 2683,
+                "through_turn": 1,
+                "through_message_id": 10150
+              },
+              "77fdc0d66f79b11419d0e4e538727c3d": {
+                "through_event_sequence": 2687,
+                "through_turn": 1,
+                "through_message_id": 10152
+              },
+              "b69e30f1f28cd6a65f3ac2adf26a29cf": {
+                "through_event_sequence": 2691,
+                "through_turn": 1,
+                "through_message_id": 10154
+              },
+              "e5f2c493e10bb0175f4a6b2daf0356cb": {
+                "through_event_sequence": 2695,
+                "through_turn": 1,
+                "through_message_id": 10156
+              },
+              "4ed9c1690e444bf76b0a1c20f3be2d0c": {
+                "through_event_sequence": 2699,
+                "through_turn": 1,
+                "through_message_id": 10158
+              },
+              "defc35ada6a52be671eb01990c3537ba": {
+                "through_event_sequence": 2703,
+                "through_turn": 1,
+                "through_message_id": 10160
+              },
+              "85faa042a7608bf224c30585276fe641": {
+                "through_event_sequence": 2707,
+                "through_turn": 1,
+                "through_message_id": 10162
+              },
+              "9465a55068cb0a40772c3d4318603066": {
+                "through_event_sequence": 2711,
+                "through_turn": 1,
+                "through_message_id": 10164
+              },
+              "d4df02fbdb6816cc25c19e2feb1fdd4c": {
+                "through_event_sequence": 2723,
+                "through_turn": 1,
+                "through_message_id": 10170
+              },
+              "091514227655d202220dfb4f9529a4cb": {
+                "through_event_sequence": 2727,
+                "through_turn": 1,
+                "through_message_id": 10172
+              },
+              "f0af2a84457e052ce6fd386b189a60d4": {
+                "through_event_sequence": 2731,
+                "through_turn": 1,
+                "through_message_id": 10174
+              },
+              "07c266cf26588b83460719381d5dabfc": {
+                "through_event_sequence": 2735,
+                "through_turn": 1,
+                "through_message_id": 10176
+              },
+              "76dda5bc1d146cbf502bd208f369391e": {
+                "through_event_sequence": 2739,
+                "through_turn": 1,
+                "through_message_id": 10178
+              },
+              "8f6e1f486e0eda694e9f720b4a06890a": {
+                "through_event_sequence": 2743,
+                "through_turn": 1,
+                "through_message_id": 10180
+              },
+              "c99f1923d2a1b6b9dc6c286495c1abb7": {
+                "through_event_sequence": 2747,
+                "through_turn": 1,
+                "through_message_id": 10183
+              },
+              "9dd7b07d6c6a5a3c9b8fae7b455db99d": {
+                "through_event_sequence": 2759,
+                "through_turn": 3,
+                "through_message_id": 10188
+              }
+            }
+          }
+        ],
+        "task_contract": {
+          "action": "travel_search_rooms",
+          "required_parameters": [
+            "destination",
+            "check_in",
+            "check_out",
+            "guests",
+            "rooms"
+          ],
+          "missing_parameters": [],
+          "parameter_evidence": [
+            {
+              "field": "location",
+              "source_message_id": 10218,
+              "quote": "new york"
+            },
+            {
+              "field": "check_in",
+              "source_message_id": 10218,
+              "quote": "dec 21st"
+            },
+            {
+              "field": "check_out",
+              "source_message_id": 10218,
+              "quote": "dec 30th"
+            }
+          ],
+          "route_authority": "capability_registry"
+        },
+        "source_message_id": 10218,
+        "context_id": "33bb2080f3dce80bf2440608f3545090",
+        "analysis_mode": "auto"
+      },
+      "created": 1797523967.166316
+    },
+    {
+      "id": 49119,
+      "run_id": "378560b0d79d41f1c7a38747ab6f3436",
+      "user_id": "79ff229a8667e517ed3c11372aca7f67",
+      "kind": "tool_start",
+      "payload": {
+        "name": "travel_search_rooms",
+        "arguments": {
+          "check_in": "2026-12-21",
+          "check_out": "2026-12-30",
+          "destination": "new york",
+          "guests": 2,
+          "rooms": 1,
+          "stars": 5,
+          "preferences": [
+            {
+              "text": "User prefers five-star Marriott hotels, romantic sea-view rooms and easy beach access.",
+              "memory_key": "preference.travel.hotels"
+            },
+            {
+              "text": "User prefers flexible hotel cancellation for travel.",
+              "memory_key": "preference.travel.booking_terms"
+            },
+            {
+              "text": "User prefers a romantic hotel.",
+              "memory_key": "preference.hotel.romantic"
+            },
+            {
+              "text": "User prefers nonstop flights, premium economy, relaxed travel itineraries and local food or art experiences.",
+              "memory_key": "preference.travel.style"
+            }
+          ]
+        },
+        "call_id": "system1-10218-travel_search_rooms",
+        "executor": "system1"
+      },
+      "created": 1797523967.1764019
+    },
+    {
+      "id": 49120,
+      "run_id": "378560b0d79d41f1c7a38747ab6f3436",
+      "user_id": "79ff229a8667e517ed3c11372aca7f67",
+      "kind": "tool_end",
+      "payload": {
+        "name": "travel_search_rooms",
+        "result": {
+          "status": "completed",
+          "tool": "travel_search_rooms",
+          "records": [
+            {
+              "name": "Ritz-Carlton New York Downtown 33",
+              "brand": "Ritz-Carlton",
+              "stars": 5,
+              "amenities": [
+                "swimming_pool",
+                "gym",
+                "restaurant",
+                "beach_access",
+                "sea_view",
+                "accessible_rooms",
+                "airport_transfer",
+                "romantic",
+                "parking"
+              ],
+              "vibes": [
+                "romantic"
+              ],
+              "nightly_rate": 425,
+              "currency": "USD",
+              "rating": 4.6,
+              "room_types": [
+                "King room",
+                "Twin room",
+                "Suite",
+                "Family room"
+              ],
+              "accessibility": [
+                "accessible rooms",
+                "step-free entry"
+              ],
+              "description": "Local demonstration record: 5-star Ritz-Carlton hotel in Downtown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.",
+              "id": "806d2eedb54282157233da28",
+              "city": "New York",
+              "country": "United States",
+              "neighborhood": "Downtown",
+              "data_mode": "local_demo",
+              "generated": true,
+              "provider": "Aster Local Catalog",
+              "catalog_version": "local-catalog-v1",
+              "source_urls": [
+                "https://aster.localhost:55468/api/catalog/records/806d2eedb54282157233da28"
+              ],
+              "check_in": "2026-12-21",
+              "check_out": "2026-12-30",
+              "guests": 2,
+              "rooms": 1,
+              "room_type": "King room",
+              "total_price": 3825,
+              "available": true,
+              "cancellation_policy": "Local demo: cancellation terms are generated and do not create a real booking.",
+              "rate_id": "af9546e283ad6e294b8bbb8d"
+            },
+            {
+              "name": "Marriott New York Market District 15",
+              "brand": "Marriott",
+              "stars": 5,
+              "amenities": [
+                "swimming_pool",
+                "gym",
+                "restaurant",
+                "beach_access",
+                "sea_view",
+                "accessible_rooms",
+                "airport_transfer",
+                "romantic",
+                "parking"
+              ],
+              "vibes": [
+                "tasting menu"
+              ],
+              "nightly_rate": 425,
+              "currency": "USD",
+              "rating": 4.0,
+              "room_types": [
+                "King room",
+                "Twin room",
+                "Suite",
+                "Family room"
+              ],
+              "accessibility": [
+                "accessible rooms",
+                "step-free entry"
+              ],
+              "description": "Local demonstration record: 5-star Marriott hotel in Market District, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.",
+              "id": "8c9fcc40dc0187440255678e",
+              "city": "New York",
+              "country": "United States",
+              "neighborhood": "Market District",
+              "data_mode": "local_demo",
+              "generated": true,
+              "provider": "Aster Local Catalog",
+              "catalog_version": "local-catalog-v1",
+              "source_urls": [
+                "https://aster.localhost:55468/api/catalog/records/8c9fcc40dc0187440255678e"
+              ],
+              "check_in": "2026-12-21",
+              "check_out": "2026-12-30",
+              "guests": 2,
+              "rooms": 1,
+              "room_type": "King room",
+              "total_price": 3825,
+              "available": true,
+              "cancellation_policy": "Local demo: cancellation terms are generated and do not create a real booking.",
+              "rate_id": "ff4340d7a9668b13855e90f4"
+            },
+            {
+              "name": "Marriott New York Downtown 57",
+              "brand": "Marriott",
+              "stars": 5,
+              "amenities": [
+                "swimming_pool",
+                "gym",
+                "restaurant",
+                "beach_access",
+                "sea_view",
+                "accessible_rooms",
+                "airport_transfer",
+                "romantic",
+                "parking"
+              ],
+              "vibes": [
+                "casual"
+              ],
+              "nightly_rate": 359,
+              "currency": "USD",
+              "rating": 4.6,
+              "room_types": [
+                "King room",
+                "Twin room",
+                "Suite",
+                "Family room"
+              ],
+              "accessibility": [
+                "accessible rooms",
+                "step-free entry"
+              ],
+              "description": "Local demonstration record: 5-star Marriott hotel in Downtown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.",
+              "id": "a5ef6e9d14d1db01e01a2719",
+              "city": "New York",
+              "country": "United States",
+              "neighborhood": "Downtown",
+              "data_mode": "local_demo",
+              "generated": true,
+              "provider": "Aster Local Catalog",
+              "catalog_version": "local-catalog-v1",
+              "source_urls": [
+                "https://aster.localhost:55468/api/catalog/records/a5ef6e9d14d1db01e01a2719"
+              ],
+              "check_in": "2026-12-21",
+              "check_out": "2026-12-30",
+              "guests": 2,
+              "rooms": 1,
+              "room_type": "King room",
+              "total_price": 3231,
+              "available": true,
+              "cancellation_policy": "Local demo: cancellation terms are generated and do not create a real booking.",
+              "rate_id": "fb884fdb4ef409da7b05d79b"
+            },
+            {
+              "name": "The Ritz-Carlton New York, NoMad",
+              "brand": "Ritz-Carlton",
+              "stars": 5,
+              "amenities": [
+                "swimming_pool",
+                "gym",
+                "restaurant",
+                "beach_access",
+                "sea_view",
+                "accessible_rooms",
+                "airport_transfer",
+                "romantic",
+                "parking"
+              ],
+              "vibes": [
+                "waterfront"
+              ],
+              "nightly_rate": 425,
+              "currency": "USD",
+              "rating": 4.3,
+              "room_types": [
+                "King room",
+                "Twin room",
+                "Suite",
+                "Family room"
+              ],
+              "accessibility": [
+                "accessible rooms",
+                "step-free entry"
+              ],
+              "description": "Local demonstration record: 5-star Ritz-Carlton hotel in Uptown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.",
+              "id": "354f646029512de78674a2b3",
+              "city": "New York",
+              "country": "United States",
+              "neighborhood": "Uptown",
+              "data_mode": "local_demo",
+              "generated": true,
+              "provider": "Aster Local Catalog",
+              "catalog_version": "local-catalog-v1",
+              "source_urls": [
+                "https://aster.localhost:55468/api/catalog/records/354f646029512de78674a2b3"
+              ],
+              "check_in": "2026-12-21",
+              "check_out": "2026-12-30",
+              "guests": 2,
+              "rooms": 1,
+              "room_type": "King room",
+              "total_price": 3825,
+              "available": true,
+              "cancellation_policy": "Local demo: cancellation terms are generated and do not create a real booking.",
+              "rate_id": "6fb48a9d9194a2e5893bfa36"
+            },
+            {
+              "name": "Westin New York Historic Center 24",
+              "brand": "Westin",
+              "stars": 5,
+              "amenities": [
+                "swimming_pool",
+                "gym",
+                "restaurant",
+                "beach_access",
+                "sea_view",
+                "accessible_rooms",
+                "airport_transfer",
+                "romantic",
+                "parking"
+              ],
+              "vibes": [
+                "modern"
+              ],
+              "nightly_rate": 425,
+              "currency": "USD",
+              "rating": 4.9,
+              "room_types": [
+                "King room",
+                "Twin room",
+                "Suite",
+                "Family room"
+              ],
+              "accessibility": [
+                "accessible rooms",
+                "step-free entry"
+              ],
+              "description": "Local demonstration record: 5-star Westin hotel in Historic Center, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.",
+              "id": "392bc35c88cde306c81d4aa0",
+              "city": "New York",
+              "country": "United States",
+              "neighborhood": "Historic Center",
+              "data_mode": "local_demo",
+              "generated": true,
+              "provider": "Aster Local Catalog",
+              "catalog_version": "local-catalog-v1",
+              "source_urls": [
+                "https://aster.localhost:55468/api/catalog/records/392bc35c88cde306c81d4aa0"
+              ],
+              "check_in": "2026-12-21",
+              "check_out": "2026-12-30",
+              "guests": 2,
+              "rooms": 1,
+              "room_type": "King room",
+              "total_price": 3825,
+              "available": true,
+              "cancellation_policy": "Local demo: cancellation terms are generated and do not create a real booking.",
+              "rate_id": "511ec4ee0fa8c8af346098f3"
+            }
+          ],
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "provenance": "local_catalog",
+          "catalog_version": "local-catalog-v1",
+          "sources": [
+            {
+              "url": "https://aster.localhost:55468/api/catalog/records/806d2eedb54282157233da28",
+              "title": "Ritz-Carlton New York Downtown 33"
+            },
+            {
+              "url": "https://aster.localhost:55468/api/catalog/records/8c9fcc40dc0187440255678e",
+              "title": "Marriott New York Market District 15"
+            },
+            {
+              "url": "https://aster.localhost:55468/api/catalog/records/a5ef6e9d14d1db01e01a2719",
+              "title": "Marriott New York Downtown 57"
+            },
+            {
+              "url": "https://aster.localhost:55468/api/catalog/records/354f646029512de78674a2b3",
+              "title": "The Ritz-Carlton New York, NoMad"
+            },
+            {
+              "url": "https://aster.localhost:55468/api/catalog/records/392bc35c88cde306c81d4aa0",
+              "title": "Westin New York Historic Center 24"
+            }
+          ],
+          "message": "Local demonstration data; availability and prices are simulated.",
+          "available": true
+        },
+        "call_id": "system1-10218-travel_search_rooms",
+        "executor": "system1"
+      },
+      "created": 1797523967.30664
+    },
+    {
+      "id": 49121,
+      "run_id": "378560b0d79d41f1c7a38747ab6f3436",
+      "user_id": "79ff229a8667e517ed3c11372aca7f67",
+      "kind": "system1_execution",
+      "payload": {
+        "tool": "travel_search_rooms",
+        "domain": "hotels",
+        "parameters": {
+          "check_in": "2026-12-21",
+          "check_out": "2026-12-30",
+          "destination": "new york",
+          "guests": 2,
+          "rooms": 1,
+          "stars": 5,
+          "preferences": [
+            {
+              "text": "User prefers five-star Marriott hotels, romantic sea-view rooms and easy beach access.",
+              "memory_key": "preference.travel.hotels"
+            },
+            {
+              "text": "User prefers flexible hotel cancellation for travel.",
+              "memory_key": "preference.travel.booking_terms"
+            },
+            {
+              "text": "User prefers a romantic hotel.",
+              "memory_key": "preference.hotel.romantic"
+            },
+            {
+              "text": "User prefers nonstop flights, premium economy, relaxed travel itineraries and local food or art experiences.",
+              "memory_key": "preference.travel.style"
+            }
+          ]
+        },
+        "result": {
+          "status": "completed",
+          "tool": "travel_search_rooms",
+          "records": [
+            {
+              "name": "Ritz-Carlton New York Downtown 33",
+              "brand": "Ritz-Carlton",
+              "stars": 5,
+              "amenities": [
+                "swimming_pool",
+                "gym",
+                "restaurant",
+                "beach_access",
+                "sea_view",
+                "accessible_rooms",
+                "airport_transfer",
+                "romantic",
+                "parking"
+              ],
+              "vibes": [
+                "romantic"
+              ],
+              "nightly_rate": 425,
+              "currency": "USD",
+              "rating": 4.6,
+              "room_types": [
+                "King room",
+                "Twin room",
+                "Suite",
+                "Family room"
+              ],
+              "accessibility": [
+                "accessible rooms",
+                "step-free entry"
+              ],
+              "description": "Local demonstration record: 5-star Ritz-Carlton hotel in Downtown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.",
+              "id": "806d2eedb54282157233da28",
+              "city": "New York",
+              "country": "United States",
+              "neighborhood": "Downtown",
+              "data_mode": "local_demo",
+              "generated": true,
+              "provider": "Aster Local Catalog",
+              "catalog_version": "local-catalog-v1",
+              "source_urls": [
+                "https://aster.localhost:55468/api/catalog/records/806d2eedb54282157233da28"
+              ],
+              "check_in": "2026-12-21",
+              "check_out": "2026-12-30",
+              "guests": 2,
+              "rooms": 1,
+              "room_type": "King room",
+              "total_price": 3825,
+              "available": true,
+              "cancellation_policy": "Local demo: cancellation terms are generated and do not create a real booking.",
+              "rate_id": "af9546e283ad6e294b8bbb8d"
+            },
+            {
+              "name": "Marriott New York Market District 15",
+              "brand": "Marriott",
+              "stars": 5,
+              "amenities": [
+                "swimming_pool",
+                "gym",
+                "restaurant",
+                "beach_access",
+                "sea_view",
+                "accessible_rooms",
+                "airport_transfer",
+                "romantic",
+                "parking"
+              ],
+              "vibes": [
+                "tasting menu"
+              ],
+              "nightly_rate": 425,
+              "currency": "USD",
+              "rating": 4.0,
+              "room_types": [
+                "King room",
+                "Twin room",
+                "Suite",
+                "Family room"
+              ],
+              "accessibility": [
+                "accessible rooms",
+                "step-free entry"
+              ],
+              "description": "Local demonstration record: 5-star Marriott hotel in Market District, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.",
+              "id": "8c9fcc40dc0187440255678e",
+              "city": "New York",
+              "country": "United States",
+              "neighborhood": "Market District",
+              "data_mode": "local_demo",
+              "generated": true,
+              "provider": "Aster Local Catalog",
+              "catalog_version": "local-catalog-v1",
+              "source_urls": [
+                "https://aster.localhost:55468/api/catalog/records/8c9fcc40dc0187440255678e"
+              ],
+              "check_in": "2026-12-21",
+              "check_out": "2026-12-30",
+              "guests": 2,
+              "rooms": 1,
+              "room_type": "King room",
+              "total_price": 3825,
+              "available": true,
+              "cancellation_policy": "Local demo: cancellation terms are generated and do not create a real booking.",
+              "rate_id": "ff4340d7a9668b13855e90f4"
+            },
+            {
+              "name": "Marriott New York Downtown 57",
+              "brand": "Marriott",
+              "stars": 5,
+              "amenities": [
+                "swimming_pool",
+                "gym",
+                "restaurant",
+                "beach_access",
+                "sea_view",
+                "accessible_rooms",
+                "airport_transfer",
+                "romantic",
+                "parking"
+              ],
+              "vibes": [
+                "casual"
+              ],
+              "nightly_rate": 359,
+              "currency": "USD",
+              "rating": 4.6,
+              "room_types": [
+                "King room",
+                "Twin room",
+                "Suite",
+                "Family room"
+              ],
+              "accessibility": [
+                "accessible rooms",
+                "step-free entry"
+              ],
+              "description": "Local demonstration record: 5-star Marriott hotel in Downtown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.",
+              "id": "a5ef6e9d14d1db01e01a2719",
+              "city": "New York",
+              "country": "United States",
+              "neighborhood": "Downtown",
+              "data_mode": "local_demo",
+              "generated": true,
+              "provider": "Aster Local Catalog",
+              "catalog_version": "local-catalog-v1",
+              "source_urls": [
+                "https://aster.localhost:55468/api/catalog/records/a5ef6e9d14d1db01e01a2719"
+              ],
+              "check_in": "2026-12-21",
+              "check_out": "2026-12-30",
+              "guests": 2,
+              "rooms": 1,
+              "room_type": "King room",
+              "total_price": 3231,
+              "available": true,
+              "cancellation_policy": "Local demo: cancellation terms are generated and do not create a real booking.",
+              "rate_id": "fb884fdb4ef409da7b05d79b"
+            },
+            {
+              "name": "The Ritz-Carlton New York, NoMad",
+              "brand": "Ritz-Carlton",
+              "stars": 5,
+              "amenities": [
+                "swimming_pool",
+                "gym",
+                "restaurant",
+                "beach_access",
+                "sea_view",
+                "accessible_rooms",
+                "airport_transfer",
+                "romantic",
+                "parking"
+              ],
+              "vibes": [
+                "waterfront"
+              ],
+              "nightly_rate": 425,
+              "currency": "USD",
+              "rating": 4.3,
+              "room_types": [
+                "King room",
+                "Twin room",
+                "Suite",
+                "Family room"
+              ],
+              "accessibility": [
+                "accessible rooms",
+                "step-free entry"
+              ],
+              "description": "Local demonstration record: 5-star Ritz-Carlton hotel in Uptown, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.",
+              "id": "354f646029512de78674a2b3",
+              "city": "New York",
+              "country": "United States",
+              "neighborhood": "Uptown",
+              "data_mode": "local_demo",
+              "generated": true,
+              "provider": "Aster Local Catalog",
+              "catalog_version": "local-catalog-v1",
+              "source_urls": [
+                "https://aster.localhost:55468/api/catalog/records/354f646029512de78674a2b3"
+              ],
+              "check_in": "2026-12-21",
+              "check_out": "2026-12-30",
+              "guests": 2,
+              "rooms": 1,
+              "room_type": "King room",
+              "total_price": 3825,
+              "available": true,
+              "cancellation_policy": "Local demo: cancellation terms are generated and do not create a real booking.",
+              "rate_id": "6fb48a9d9194a2e5893bfa36"
+            },
+            {
+              "name": "Westin New York Historic Center 24",
+              "brand": "Westin",
+              "stars": 5,
+              "amenities": [
+                "swimming_pool",
+                "gym",
+                "restaurant",
+                "beach_access",
+                "sea_view",
+                "accessible_rooms",
+                "airport_transfer",
+                "romantic",
+                "parking"
+              ],
+              "vibes": [
+                "modern"
+              ],
+              "nightly_rate": 425,
+              "currency": "USD",
+              "rating": 4.9,
+              "room_types": [
+                "King room",
+                "Twin room",
+                "Suite",
+                "Family room"
+              ],
+              "accessibility": [
+                "accessible rooms",
+                "step-free entry"
+              ],
+              "description": "Local demonstration record: 5-star Westin hotel in Historic Center, with swimming pool, gym, restaurant, beach access, sea view. Facilities and rates are generated examples.",
+              "id": "392bc35c88cde306c81d4aa0",
+              "city": "New York",
+              "country": "United States",
+              "neighborhood": "Historic Center",
+              "data_mode": "local_demo",
+              "generated": true,
+              "provider": "Aster Local Catalog",
+              "catalog_version": "local-catalog-v1",
+              "source_urls": [
+                "https://aster.localhost:55468/api/catalog/records/392bc35c88cde306c81d4aa0"
+              ],
+              "check_in": "2026-12-21",
+              "check_out": "2026-12-30",
+              "guests": 2,
+              "rooms": 1,
+              "room_type": "King room",
+              "total_price": 3825,
+              "available": true,
+              "cancellation_policy": "Local demo: cancellation terms are generated and do not create a real booking.",
+              "rate_id": "511ec4ee0fa8c8af346098f3"
+            }
+          ],
+          "data_mode": "local_demo",
+          "generated": true,
+          "provider": "Aster Local Catalog",
+          "provenance": "local_catalog",
+          "catalog_version": "local-catalog-v1",
+          "sources": [
+            {
+              "url": "https://aster.localhost:55468/api/catalog/records/806d2eedb54282157233da28",
+              "title": "Ritz-Carlton New York Downtown 33"
+            },
+            {
+              "url": "https://aster.localhost:55468/api/catalog/records/8c9fcc40dc0187440255678e",
+              "title": "Marriott New York Market District 15"
+            },
+            {
+              "url": "https://aster.localhost:55468/api/catalog/records/a5ef6e9d14d1db01e01a2719",
+              "title": "Marriott New York Downtown 57"
+            },
+            {
+              "url": "https://aster.localhost:55468/api/catalog/records/354f646029512de78674a2b3",
+              "title": "The Ritz-Carlton New York, NoMad"
+            },
+            {
+              "url": "https://aster.localhost:55468/api/catalog/records/392bc35c88cde306c81d4aa0",
+              "title": "Westin New York Historic Center 24"
+            }
+          ],
+          "message": "Local demonstration data; availability and prices are simulated.",
+          "available": true
+        },
+        "source_message_id": 10218,
+        "source_message_ids": [
+          10218
+        ],
+        "context_id": "33bb2080f3dce80bf2440608f3545090",
+        "duration_ms": 130.28,
+        "deepagent_model_calls": 0,
+        "selected_entity": null
+      },
+      "created": 1797523967.308653
+    },
+    {
+      "id": 49122,
+      "run_id": "378560b0d79d41f1c7a38747ab6f3436",
+      "user_id": "79ff229a8667e517ed3c11372aca7f67",
+      "kind": "system1_response",
+      "payload": {
+        "message_id": 10219,
+        "deepagent_invoked": false,
+        "model_calls": 0,
+        "memory_note_ids": [
+          "fact:111",
+          "fact:112",
+          "fact:113",
+          "fact:114",
+          "fact:115",
+          "fact:124",
+          "fact:751",
+          "note:07919150294e477772f6419b6466c8374bf7ebe7174d7796e0c330272c9b13bc",
+          "note:0d01323d4df96528a5e127b0b3e1228c6dcde0735c6ecfbe380acde1901fdf76",
+          "note:1a6e26c3849b2acccae532bc0928fc46660a027d13ffb2f481f978be92e1392f",
+          "note:1b0a633e2bf0ee7fac730cfa44a212ab907eeed8cbff1c71d70b1d638a2d0223",
+          "note:3a2fadddb779c5728858aa10eb1a4979d7f5a8312e7afdca903e1543c805b1dd",
+          "note:3df452e1bced7a76d7336f2a32c0e31cf696d41cbba880854a01a9a7c1c6cf7e",
+          "note:4db9d71a4c37598942ff33d0dbcf133ec62d0ad593143540868d84638f4495fb",
+          "note:5d62ac235da881d2bfa64ff64743842bcd5a588c9a7653139b3943b749fad375",
+          "note:630d3a2ed5a3039c800ac30a02153ae40ed5e35c419051135ee40e756d1583d6",
+          "note:69c8de40761969b701bb973a999999a00825025c71f604b9ede38454f2807f49",
+          "note:6fa02272aa821e2a169a7187376114a2abbf27d2cd28c75c528a5088ca89d1eb",
+          "note:709addacfe9e06952546ef2abf301c1a5dff61a3d1335280cf74e9326d524abc",
+          "note:775e8f1e516c0bbc9d5146d316cc73278e9c3c3038a7cec47fc7d7f4c9f7d29a",
+          "note:8f93e5aad73b52adcd3b607c83a39c5b3171fa1ebb9ba36eb3215d147b45c586",
+          "note:9023d0738ba716a81b4cca2e388571c2b2d622902fe6afac7201d462174432c3",
+          "note:91c848dddef4a6d3543d5a15c0df88754059af2b2661b3a9c5c51c76edabba02",
+          "note:a1494a5eed5c79935406568ca12770594d4ef5b89c71dd63b99307ecd458e8ee",
+          "note:a5fd86010236a7cd07a72caa02855c98ca2a87bfe41552790e61d79120591485",
+          "note:caa581c56dfed2430b0bbfd05838fe5066b3faa9e0db37b65c5f2cb5101c1410",
+          "note:d19ffea63ecd15d388e5f7ae69a9daba306cd9a3c2630da0346facbbaaefa46f",
+          "note:d66682817882e87184f9ca6fa51eedc36c9e74db0e497f89564ff8deee3131da",
+          "note:ea7ee93fdb9947aff964943b4af62ffee023e9432121f6565d8be0c813b87265"
+        ]
+      },
+      "created": 1797523967.347331
+    },
+    {
+      "id": 49123,
+      "run_id": "378560b0d79d41f1c7a38747ab6f3436",
+      "user_id": "79ff229a8667e517ed3c11372aca7f67",
+      "kind": "trace_end",
+      "payload": {
+        "status": "completed",
+        "capture_incomplete": false
+      },
+      "created": 1797523969.4985092
+    }
+  ],
+  "subagent_calls": [],
+  "timings": {
+    "classification_seconds": 0.08062000000000001,
+    "persisted_answer_seconds": 0.4447197914123535,
+    "trace_end_seconds": 2.629544973373413
+  }
+}

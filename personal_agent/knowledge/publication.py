@@ -308,10 +308,10 @@ async def run_snapshot(agent,user,stage,job,episode_ids=None,note_ids=None,throu
                     day=datetime.now(ZoneInfo(settings['timezone'] if settings else config.TIMEZONE)).date().isoformat()
                     ledger=Transactions(shadow);ledger.ensure_ontology();ledger._publish_memories(user,day)
             from .engine import KnowledgeService
-            from .versions import build_payloads
+            from .versions import build_learning_payloads
             version_kernel=KnowledgeService(shadow,client=agent.client,identity_model=getattr(agent,'identity_model',None),
                 selector_model=getattr(agent,'selector_model',None))
-            payloads,deferred=await build_payloads(version_kernel,user,with_status=True)
+            payloads,deferred=await build_learning_payloads(version_kernel,user)
             worker_lease.set((job,lease))
             def commit():
                 with shadow.connect() as snapshot:publish(db,snapshot,user,job,baseline,lease,payloads,deferred)
@@ -326,7 +326,8 @@ async def run_snapshot(agent,user,stage,job,episode_ids=None,note_ids=None,throu
             'Dreaming model-call budget exhausted':'model_call_budget',
             'Graph review made no progress after four repair attempts':'graph_review_stalled',
             'Extraction coverage incomplete; omitted sources remain pending':'extraction_coverage',
-            'Dreaming agent did not finish its review':'review_incomplete'}
+            'Dreaming agent did not finish its review':'review_incomplete',
+            'Memory snapshots incomplete; retry learning publication':'snapshot_incomplete'}
         code=controlled.get(str(exc),type(exc).__name__)
         worker_lease.set((job,lease));storage.release_failed(user,job,lease,code)
         raise

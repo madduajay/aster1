@@ -1,0 +1,47 @@
+{
+  "laya": {
+    "prompt_id": 10178,
+    "total_seconds": 54.42240500450134,
+    "post_travel_seconds": 4.9103779792785645,
+    "composition": [
+      {
+        "method": "selected_excerpts",
+        "parts": 2,
+        "llm_used": true,
+        "duration_seconds": 1.206681
+      }
+    ],
+    "direct_finish": [],
+    "accepted_hotels": 0
+  },
+  "auto": {
+    "prompt_id": 10180,
+    "total_seconds": 51.29646110534668,
+    "post_travel_seconds": 4.602909088134766,
+    "composition": [
+      {
+        "method": "selected_excerpts",
+        "parts": 1,
+        "llm_used": true,
+        "duration_seconds": 1.456204
+      }
+    ],
+    "direct_finish": [],
+    "accepted_hotels": 0
+  },
+  "llm": {
+    "prompt_id": 10182,
+    "total_seconds": 62.041791915893555,
+    "post_travel_seconds": 6.5857062339782715,
+    "composition": [
+      {
+        "method": "selected_excerpts",
+        "parts": 1,
+        "llm_used": true,
+        "duration_seconds": 1.618827
+      }
+    ],
+    "direct_finish": [],
+    "accepted_hotels": 0
+  }
+}

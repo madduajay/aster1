@@ -1,0 +1,71 @@
+{
+  "laya": {
+    "parts": {
+      "Main prompt analysis": 3.65774,
+      "Main context resolver": 1.8793499999999999,
+      "Memory/session setup residual": 0.20051581016540543,
+      "Main research routing and preference planning": 3.7649359703063965,
+      "Main planning, brief and dispatch": 4.626497030258179,
+      "Dining brief reuse": 0.0,
+      "Dining planning": 3.8758,
+      "Dining JSON web research": 13.0312,
+      "Post-research extraction": 0,
+      "Dining validation and other overhead": 0.0836821250915527,
+      "Result return": 0.03219413757324219,
+      "Main final continuation and composition": 3.778981924057007
+    },
+    "dining_total": 16.990682125091553,
+    "answer_total": 34.93089699745178,
+    "post_answer_summary": 1.6624419689178467,
+    "trace_total": 36.59333896636963,
+    "gliner_seconds": 0.0,
+    "laya_seconds": 1.63043,
+    "classification_llm_seconds": 2.02731
+  },
+  "auto": {
+    "parts": {
+      "Main prompt analysis": 1.57151,
+      "Main context resolver": 0.01173,
+      "Memory/session setup residual": 0.18651798606872563,
+      "Main research routing and preference planning": 0.04304099082946777,
+      "Main planning, brief and dispatch": 4.850414037704468,
+      "Dining brief reuse": 0.0,
+      "Dining planning": 2.0787,
+      "Dining JSON web research": 11.6792,
+      "Post-research extraction": 0,
+      "Dining validation and other overhead": 0.055863141632080726,
+      "Result return": 0.02681875228881836,
+      "Main final continuation and composition": 3.5202622413635254
+    },
+    "dining_total": 13.81376314163208,
+    "answer_total": 24.024057149887085,
+    "post_answer_summary": 1.7132470607757568,
+    "trace_total": 25.737304210662842,
+    "gliner_seconds": 0.48349000000000003,
+    "laya_seconds": 0.0,
+    "classification_llm_seconds": 1.08802
+  },
+  "llm": {
+    "parts": {
+      "Main prompt analysis": 2.13926,
+      "Main context resolver": 1.8240699999999999,
+      "Memory/session setup residual": 0.21001580421447752,
+      "Main research routing and preference planning": 3.431689977645874,
+      "Main planning, brief and dispatch": 4.648255348205566,
+      "Dining brief reuse": 0.0,
+      "Dining planning": 3.1296,
+      "Dining JSON web research": 15.1355,
+      "Post-research extraction": 0,
+      "Dining validation and other overhead": 0.05271983375549283,
+      "Result return": 0.029273033142089844,
+      "Main final continuation and composition": 3.6662209033966064
+    },
+    "dining_total": 18.317819833755493,
+    "answer_total": 34.26660490036011,
+    "post_answer_summary": 1.3991589546203613,
+    "trace_total": 35.66576385498047,
+    "gliner_seconds": 0.0,
+    "laya_seconds": 0.0,
+    "classification_llm_seconds": 2.13926
+  }
+}

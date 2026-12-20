@@ -148,10 +148,12 @@ async def test_nearby_extraction_requires_quoted_proximity_citations_and_off_pro
 async def test_research_instructions_search_the_hotel_neighborhood_without_restricting_to_hotel_domain():
     from availability.research import search
     candidate=dining_candidate('Garden Table');quote=candidate['evidence_quote'];url=candidate['source_urls'][0]
-    web=SimpleNamespace(output_text=quote,output=[SimpleNamespace(type='message',content=[
+    direct={k:v for k,v in candidate.items() if k not in {'stars','connections','route_verified','evidence_quote','proximity_evidence'}}
+    direct['description']='Nearby dining.'
+    direct['description']=quote+' Nearby dining. [Source]('+url+')'
+    web=SimpleNamespace(output_text=json.dumps({'candidates':[direct]}),output=[SimpleNamespace(type='message',content=[
         SimpleNamespace(annotations=[SimpleNamespace(type='url_citation',url=url,title='Garden Table')])])])
-    client=SimpleNamespace(responses=SimpleNamespace(create=AsyncMock(side_effect=[web,
-        SimpleNamespace(output_text=json.dumps({'candidates':[candidate]}))])))
+    client=SimpleNamespace(responses=SimpleNamespace(create=AsyncMock(return_value=web)))
     result=await search(client,'dining',{'location':'Dublin','_hotel_anchor':{'name':'Harbor Hotel'},'_placement':'nearby'})
     args=client.responses.create.call_args_list[0].kwargs
     assert 'OUTSIDE the hotel' in args['input'] and 'Harbor Hotel' in args['input']

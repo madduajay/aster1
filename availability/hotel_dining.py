@@ -38,7 +38,12 @@ async def complete(client,task,response,preference_context=None,*,timeout=45,res
     if client is None or timeout<=0:
         section['message']='Dining research for this hotel was unavailable.'
         return
-    from .research import search
+    from .discovery import MCPDiscovery
+    if isinstance(client,MCPDiscovery):
+        async def search(client,domain,criteria,**kwargs):
+            return await client.search(domain,criteria,user=task.user_id,**kwargs)
+    else:
+        from .research import search
     try:
         if research_observer:research_observer(preference_context)
         async with asyncio.timeout(timeout):

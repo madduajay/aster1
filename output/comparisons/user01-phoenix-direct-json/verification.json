@@ -1,0 +1,65 @@
+{
+  "auto": {
+    "prompt_id": 10106,
+    "run_id": "c4ce48b732aa423cf28e1924727b58a1",
+    "session_id": "c6f56a9326b376b2ceb931c6c55caa19",
+    "one_research_call": true,
+    "research_record_gliner_calls": 0,
+    "post_research_extraction_calls": 0,
+    "rendered_names_equal_validated_names": true,
+    "accepted_names": [
+      "Thai E-San",
+      "BangRak",
+      "City of Spice",
+      "Lemon Restaurant & Lounge",
+      "Pita Bistro Mediterranean Kitchen"
+    ],
+    "accepted_count": 5,
+    "rejected": [
+      {
+        "name": "Avanti Restaurant & Caterers of Distinction",
+        "reason": "Candidate name is absent from the research prose"
+      },
+      {
+        "name": "Christo's Ristorante",
+        "reason": "Candidate name is absent from the research prose"
+      },
+      {
+        "name": "Urban Fraîche Restaurant",
+        "reason": "Candidate name is absent from the research prose"
+      }
+    ],
+    "mode_inherited_and_enforced": true,
+    "task_llm_calls": 0,
+    "task_reuse_attribution": "validated_main_query_reuse_not_gliner",
+    "output_policy": "direct-json-candidates-v4"
+  },
+  "llm": {
+    "prompt_id": 10108,
+    "run_id": "b6d6cae55cfce83281e952176448b414",
+    "session_id": "616b47cc77f7464769faa6c637628880",
+    "one_research_call": true,
+    "research_record_gliner_calls": 0,
+    "post_research_extraction_calls": 0,
+    "rendered_names_equal_validated_names": true,
+    "accepted_names": [
+      "INDIBAR",
+      "NADU",
+      "City of Spice",
+      "Nook Kitchen",
+      "Lom Wong",
+      "Thai E-San"
+    ],
+    "accepted_count": 6,
+    "rejected": [
+      {
+        "name": "Sogno Toscano - Arcadia",
+        "reason": "Candidate name is absent from the research prose"
+      }
+    ],
+    "mode_inherited_and_enforced": true,
+    "task_llm_calls": 0,
+    "task_reuse_attribution": "validated_main_query_reuse_not_gliner",
+    "output_policy": "direct-json-candidates-v4"
+  }
+}

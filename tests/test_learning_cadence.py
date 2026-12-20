@@ -173,7 +173,8 @@ def test_exhausted_d1_recovery_is_per_user_bounded_and_preserves_pending_sources
 def test_completed_job_identity_does_not_consume_newly_pending_replay(database,users):
     from personal_agent.knowledge.cadence import retry_job
     uid=users[0]['id'];sid=database.new_session(uid);database.message(uid,sid,'user','I prefer quiet hotels')
-    service=MemoryService(database,None);job=service.due()[0]
+    # A new user's first D1 becomes due five minutes after activity.
+    service=MemoryService(database,None);job=service.due(time.time()+301)[0]
     service.store.snapshot(uid,'D1',job['job_id'])
     database.execute("UPDATE memory_dream_runs SET state='completed',completed=? WHERE id=?",(time.time(),job['job_id']))
     assert pending_through(database,uid,job['through_sequence'])
@@ -183,7 +184,7 @@ def test_completed_job_identity_does_not_consume_newly_pending_replay(database,u
 def test_graceful_shutdown_resumes_without_model_failure_cooldown(database,users):
     from personal_agent.knowledge.cadence import retry_job
     uid=users[0]['id'];sid=database.new_session(uid);database.message(uid,sid,'user','I prefer quiet hotels')
-    service=MemoryService(database,None);job=service.due()[0]
+    service=MemoryService(database,None);job=service.due(time.time()+301)[0]
     service.store.snapshot(uid,'D1',job['job_id']);now=time.time()
     database.execute("UPDATE memory_dream_runs SET state='failed',attempts=1,error='CancelledError',completed=? WHERE id=?",(now,job['job_id']))
     assert retry_job(database,job['job_id'],now+1)==job['job_id']

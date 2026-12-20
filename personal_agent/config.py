@@ -5,6 +5,20 @@ import json
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNTIME = Path(os.environ.get("PERSONAL_AGENT_RUNTIME", ROOT / ".runtime"))
+NLU_ENABLED = os.environ.get('ASTER_NLU_ENABLED','true').lower() == 'true'
+SYSTEM1_ENABLED = os.environ.get('ASTER_SYSTEM1_ENABLED','true').lower() == 'true'
+DINING_TRAVEL_MCP_URL = os.environ.get('ASTER_DINING_TRAVEL_MCP_URL','http://127.0.0.1:55475/mcp/')
+NLU_DEFAULT_MODE = os.environ.get('ASTER_NLU_MODE','auto')
+if NLU_DEFAULT_MODE not in {'auto','laya','llm'}:raise ValueError('ASTER_NLU_MODE must be auto, laya or llm')
+NLU_MODEL_PATH = Path(os.environ.get('ASTER_NLU_MODEL_PATH',RUNTIME / 'models/gliner2.5-base-v1'))
+NLU_CONFIDENCE = float(os.environ.get('ASTER_NLU_CONFIDENCE','.85'))
+if not .5 <= NLU_CONFIDENCE <= 1:raise ValueError('ASTER_NLU_CONFIDENCE must be between .5 and 1')
+NLU_TIMEOUT = float(os.environ.get('ASTER_NLU_TIMEOUT','8'))
+LAYA_ENABLED = os.environ.get('ASTER_LAYA_ENABLED','true').lower() == 'true'
+LAYA_MODEL_PATH = Path(os.environ.get('ASTER_LAYA_MODEL_PATH',RUNTIME / 'models/laya'))
+LAYA_CONFIDENCE = float(os.environ.get('ASTER_LAYA_CONFIDENCE','.85'))
+if not .5 <= LAYA_CONFIDENCE <= 1:raise ValueError('ASTER_LAYA_CONFIDENCE must be between .5 and 1')
+LAYA_TIMEOUT = float(os.environ.get('ASTER_LAYA_TIMEOUT','12'))
 ORIGIN = "https://aster.localhost:55468"
 MODEL = "gpt-5.4-mini"
 SEARCH_MODEL = "gpt-5.4-mini"

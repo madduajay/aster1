@@ -131,11 +131,13 @@ class HarnessMemory:
     async def _refresh(self,user,required,force,preload=False):
         with self.db.connect() as c:epoch=privacy_guard(c,user)
         cached=await asyncio.to_thread(self.cache.get,user,'long_term_context')
-        valid=(cached and cached.get('complete',True) and cached.get('materialization_policy',MATERIALIZATION_POLICY)==MATERIALIZATION_POLICY and cached.get('guard')==epoch and cached.get('next_check_at',0)>self.clock()
-            and not set(required).intersection(cached.get('deferred_contexts',{}))
-            and set(required)<=set(cached.get('catalog_ids',[])))
+        available={row['context_id'] for row in (cached or {}).get('contexts',[])
+            if row.get('valid_until',float('inf'))>self.clock()}
+        valid=(cached and cached.get('publication_valid',cached.get('complete',True)) and cached.get('materialization_policy',MATERIALIZATION_POLICY)==MATERIALIZATION_POLICY and cached.get('guard')==epoch and cached.get('next_check_at',0)>self.clock()
+            and set(required)<=available)
         if valid and not force:return cached,True
-        result=await self.gateway.acall('memory_peek' if preload else 'memory_view',user,known_version=cached.get('head_version') if cached else None)
+        result=await self.gateway.acall('memory_peek' if preload else 'memory_view',user,
+            known_version=cached.get('head_version') if cached else None,required_contexts=list(required))
         if result['user_id']!=user:raise PermissionError('Foreign memory publication')
         with self.db.connect() as c:
             if result['guard']!=privacy_guard(c,user):raise ValueError('Memory visibility changed during refresh')
@@ -143,9 +145,10 @@ class HarnessMemory:
         if not accepted:result=await asyncio.to_thread(self.cache.get,user,'long_term_context')
         return result,False
 
-    async def resolve(self,user,session,message):
+    async def resolve(self,user,session,message,analysis=None):
         self.db.owned_session(user,session)
-        response=await self.gateway.acall('resolve_context',user,session,message)
+        options={'turn_analysis':analysis,'analysis_mode':analysis.get('requested_mode','auto')} if analysis else {}
+        response=await self.gateway.acall('resolve_context',user,session,message,**options)
         resolution=response['resolved_context']
         await asyncio.to_thread(self.record_message,user,session,message,resolution)
         selected=[s for s in [resolution,*resolution.get('supporting_contexts',[])] if s.get('durable_context_id')]
@@ -189,6 +192,7 @@ class HarnessMemory:
         cache={'backend':self.cache.backend,'cache_hit':hit,'lookup_result':'hit' if hit else 'miss',
             'cache_key':self.cache.key(user,'long_term_context'),'head_version':view['head_version'],
             'created_at':view.get('checked_at',view.get('created_at')),'publication_created_at':view.get('created_at'),
+            'last_publication_read':view.get('refresh'),
             'expires_at':view['next_check_at'],
             'contexts':[{'context_id':cid,'context_namespace':'long_term','version':contexts.get(cid,{}).get('version'),
                 'context_label':contexts.get(cid,{}).get('context_label') or next((s['durable_context_label'] for s in selected if cid in s.get('durable_context_ids',[s['durable_context_id']])),None),
@@ -196,7 +200,8 @@ class HarnessMemory:
                 'role':'primary' if cid in resolution.get('durable_context_ids',[resolution.get('durable_context_id')]) else 'supporting',
                 'cache_hit':hit,'cache_key':self.cache.key(user,'long_term_context'),
                 'expires_at':view['next_check_at'],
-                'content_status':'deferred' if cid in view.get('deferred_contexts',{}) else 'available'
+                'refresh_pending':cid in view.get('deferred_contexts',{}),
+                'content_status':'deferred' if cid not in contexts and cid in view.get('deferred_contexts',{}) else 'available'
                     if any(contexts.get(cid,{}).get('memory',{}).get(k) for k in ('profile','notes','graph')) else 'empty',
                 'id':contexts.get(cid,{}).get('memory',{}).get('_eval_trace_ref'),
                 'watermarks':contexts.get(cid,{}).get('watermarks',{})} for cid in ids],

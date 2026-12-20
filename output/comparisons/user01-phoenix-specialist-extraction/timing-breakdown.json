@@ -1,0 +1,46 @@
+{
+  "auto": {
+    "parts": {
+      "Main classification / entities": 2.28592,
+      "Context resolution": 0.01192,
+      "Memory/session setup and scheduling residual": 0.19715702453613287,
+      "Research routing / preference plan": 0.10649704933166504,
+      "Main planning / tool selection": 0.7141251564025879,
+      "Task brief / dispatch": 1.3826239109039307,
+      "Dining task entity extraction": 6.524,
+      "Dining planning": 2.1315,
+      "Dining web research": 13.0639,
+      "Dining candidate GLiNER / local-call overhead": 0.47246,
+      "Dining candidate LLM evidence extraction": 5.0519,
+      "Dining other overhead": 0.08828889297485354,
+      "Result return": 0.027582883834838867,
+      "Main continuation / composition / answer persistence": 4.512361288070679
+    },
+    "dining_total": 27.332048892974854,
+    "answer_total": 36.57023620605469,
+    "post_answer_summary": 1.96651291847229,
+    "trace_total": 38.53674912452698
+  },
+  "llm": {
+    "parts": {
+      "Main classification / entities": 2.45136,
+      "Context resolution": 1.60444,
+      "Memory/session setup and scheduling residual": 0.2122330276489255,
+      "Research routing / preference plan": 3.699223041534424,
+      "Main planning / tool selection": 1.0122318267822266,
+      "Task brief / dispatch": 2.5506911277770996,
+      "Dining task entity extraction": 11.8688,
+      "Dining planning": 3.6250999999999998,
+      "Dining web research": 15.4108,
+      "Dining candidate GLiNER / local-call overhead": 1e-05,
+      "Dining candidate LLM evidence extraction": 3.9713499999999997,
+      "Dining other overhead": 0.06782794898986877,
+      "Result return": 0.02899909019470215,
+      "Main continuation / composition / answer persistence": 10.154383897781372
+    },
+    "dining_total": 34.94388794898987,
+    "answer_total": 56.65744996070862,
+    "post_answer_summary": 2.7083730697631836,
+    "trace_total": 59.3658230304718
+  }
+}
