@@ -1,0 +1,29 @@
+[
+  {
+    "variant": "stay_roles",
+    "result": {
+      "action": {
+        "label": "dated hotel search",
+        "confidence": 0.9442935585975647
+      }
+    }
+  },
+  {
+    "variant": "explicit_dates",
+    "result": {
+      "action": {
+        "label": "hotel search with check-in and check-out dates",
+        "confidence": 0.6296020150184631
+      }
+    }
+  },
+  {
+    "variant": "hotel_availability",
+    "result": {
+      "action": {
+        "label": "search hotel availability",
+        "confidence": 0.6335699558258057
+      }
+    }
+  }
+]

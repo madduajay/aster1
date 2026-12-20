@@ -1,0 +1,88 @@
+{
+  "checks": [
+    {
+      "message_id": 10453,
+      "mode": "auto",
+      "completed": true,
+      "analysis_accepted": true,
+      "exact_request_parameters": true,
+      "fresh_hotel_calls": 1,
+      "record_ids": [
+        "b8e70d99cf8ea36010d18442",
+        "6cf34abf1209987a319ed18a",
+        "25ded533dce362761e72fe28"
+      ],
+      "record_count": 3,
+      "all_records_match": true,
+      "response_cites_all_records": true,
+      "cache_contexts": [
+        {
+          "context_label": "C5",
+          "version": 56,
+          "cache_hit": true
+        }
+      ],
+      "cache_head": 57,
+      "raw_prompt_l0_copies": 1,
+      "context_resolution_failed": false,
+      "recovery_needed": false
+    },
+    {
+      "message_id": 10455,
+      "mode": "laya",
+      "completed": true,
+      "analysis_accepted": true,
+      "exact_request_parameters": true,
+      "fresh_hotel_calls": 1,
+      "record_ids": [
+        "b8e70d99cf8ea36010d18442",
+        "6cf34abf1209987a319ed18a",
+        "25ded533dce362761e72fe28"
+      ],
+      "record_count": 3,
+      "all_records_match": true,
+      "response_cites_all_records": true,
+      "cache_contexts": [
+        {
+          "context_label": "C5",
+          "version": 56,
+          "cache_hit": true
+        }
+      ],
+      "cache_head": 57,
+      "raw_prompt_l0_copies": 1,
+      "context_resolution_failed": false,
+      "recovery_needed": false
+    },
+    {
+      "message_id": 10457,
+      "mode": "llm",
+      "completed": true,
+      "analysis_accepted": true,
+      "exact_request_parameters": true,
+      "fresh_hotel_calls": 1,
+      "record_ids": [
+        "b8e70d99cf8ea36010d18442",
+        "6cf34abf1209987a319ed18a",
+        "25ded533dce362761e72fe28"
+      ],
+      "record_count": 3,
+      "all_records_match": true,
+      "response_cites_all_records": true,
+      "cache_contexts": [
+        {
+          "context_label": "C5",
+          "version": 56,
+          "cache_hit": true
+        }
+      ],
+      "cache_head": 57,
+      "raw_prompt_l0_copies": 1,
+      "context_resolution_failed": false,
+      "recovery_needed": false
+    }
+  ],
+  "first_attempt_success_all_modes": true,
+  "gliner_zero_foreground_llm": true,
+  "same_records_across_modes": true
+}

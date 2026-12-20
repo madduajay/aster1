@@ -1,0 +1,1799 @@
+[
+  {
+    "text": "Find four 4-star hotels in Tokyo for three guests and two rooms, check in March 10 and check out March 14.",
+    "expected_action": "travel_search_rooms",
+    "prediction": {
+      "action": "travel_search_rooms",
+      "topics": [
+        "Travel"
+      ],
+      "intents": [
+        "recommend",
+        "answer_question"
+      ],
+      "complexity": "low",
+      "memory_required": true,
+      "memory_scopes": [
+        "user_context"
+      ],
+      "subagents": [],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "action": 0.9975634813308716,
+        "topics": 0.9801225066184998,
+        "intents": 0.5236532092094421,
+        "complexity": 0.9920353293418884,
+        "dialogue_act": 0.9335629343986511,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": [
+        {
+          "type": "city",
+          "text": "Tokyo",
+          "source_message": 1,
+          "start": 27,
+          "end": 32,
+          "confidence": 0.9987070560455322,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_in",
+          "text": "March 10",
+          "source_message": 1,
+          "start": 74,
+          "end": 82,
+          "confidence": 0.9981610178947449,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_out",
+          "text": "March 14",
+          "source_message": 1,
+          "start": 97,
+          "end": 105,
+          "confidence": 0.9981132745742798,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "quantity",
+          "text": "four",
+          "source_message": 1,
+          "start": 5,
+          "end": 9,
+          "confidence": 0.6903876066207886,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "quantity",
+          "text": "three",
+          "source_message": 1,
+          "start": 37,
+          "end": 42,
+          "confidence": 0.7824323773384094,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "star_rating",
+          "text": "4-star",
+          "source_message": 1,
+          "start": 10,
+          "end": 16,
+          "confidence": 0.9787090420722961,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "adults",
+          "text": "three",
+          "source_message": 1,
+          "start": 37,
+          "end": 42,
+          "confidence": 0.971595823764801,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "rooms",
+          "text": "two",
+          "source_message": 1,
+          "start": 54,
+          "end": 57,
+          "confidence": 0.884003221988678,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "Travel",
+          "confidence": 0.9801225066184998
+        }
+      ],
+      "intents": [
+        {
+          "label": "recommend",
+          "confidence": 0.9149888753890991
+        },
+        {
+          "label": "answer_question",
+          "confidence": 0.5236532092094421
+        }
+      ],
+      "complexity": {
+        "label": "low",
+        "confidence": 0.9920353293418884
+      },
+      "dialogue_act": {
+        "label": "standalone_request",
+        "confidence": 0.9335629343986511
+      },
+      "_model_complexity": {
+        "label": "single_lookup",
+        "confidence": 0.9920353293418884
+      },
+      "_conversation_context": false,
+      "_inference_timings_ms": {
+        "classification": 476.21,
+        "entities": 200.78,
+        "parameters": 40.47,
+        "action": 491.59
+      },
+      "_structured_parameters": {
+        "request_parameters": [
+          {
+            "quantity": [
+              {
+                "text": "four",
+                "confidence": 0.6903876066207886,
+                "start": 5,
+                "end": 9
+              }
+            ],
+            "star_rating": [
+              {
+                "text": "4-star",
+                "confidence": 0.9787090420722961,
+                "start": 10,
+                "end": 16
+              }
+            ],
+            "adults": [
+              {
+                "text": "three",
+                "confidence": 0.971595823764801,
+                "start": 37,
+                "end": 42
+              }
+            ],
+            "rooms": [
+              {
+                "text": "two",
+                "confidence": 0.884003221988678,
+                "start": 54,
+                "end": 57
+              }
+            ]
+          }
+        ]
+      },
+      "_parameter_ner_candidates": {
+        "quantity": [
+          {
+            "text": "three",
+            "confidence": 0.7824323773384094,
+            "start": 37,
+            "end": 42
+          }
+        ],
+        "star_rating": [
+          {
+            "text": "4-star",
+            "confidence": 0.8980730175971985,
+            "start": 10,
+            "end": 16
+          }
+        ],
+        "adults": [
+          {
+            "text": "three",
+            "confidence": 0.824452817440033,
+            "start": 37,
+            "end": 42
+          }
+        ],
+        "rooms": [
+          {
+            "text": "two",
+            "confidence": 0.9590199589729309,
+            "start": 54,
+            "end": 57
+          }
+        ]
+      },
+      "_model_action": {
+        "label": "dated hotel search",
+        "confidence": 0.9975634813308716
+      },
+      "action": {
+        "label": "travel_search_rooms",
+        "confidence": 0.9975634813308716
+      },
+      "_subsumed_entity_spans": [],
+      "_action_classification_skipped": false,
+      "_semantic_schema_version": "aster_gliner_semantic_v4",
+      "_classification_input_scope": "current_prompt_only",
+      "_dialogue_input_scope": "current_prompt_only",
+      "_entity_review_required": false,
+      "memory_scopes": [
+        {
+          "label": "user_context",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "yes",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate",
+      "_derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      }
+    },
+    "pending": {
+      "intents": "uncertain_labels",
+      "entities": "uncertain_or_uncovered_entity_spans"
+    },
+    "unexpected_confident_action": false,
+    "seconds": 1.2101219580508769
+  },
+  {
+    "text": "Show me two five-star hotels in Boston for four people and two rooms, checking in July 12 and checking out July 16.",
+    "expected_action": "travel_search_rooms",
+    "prediction": {
+      "action": "travel_search_rooms",
+      "topics": [
+        "Travel"
+      ],
+      "intents": [
+        "recommend",
+        "answer_question"
+      ],
+      "complexity": "low",
+      "memory_required": true,
+      "memory_scopes": [
+        "user_context"
+      ],
+      "subagents": [],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "action": 0.9986147880554199,
+        "topics": 0.982898473739624,
+        "intents": 0.5224012732505798,
+        "complexity": 0.9744094610214233,
+        "dialogue_act": 0.9435953497886658,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": [
+        {
+          "type": "city",
+          "text": "Boston",
+          "source_message": 2,
+          "start": 32,
+          "end": 38,
+          "confidence": 0.9993714690208435,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_in",
+          "text": "July 12",
+          "source_message": 2,
+          "start": 82,
+          "end": 89,
+          "confidence": 0.9978708028793335,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_out",
+          "text": "July 16",
+          "source_message": 2,
+          "start": 107,
+          "end": 114,
+          "confidence": 0.998598039150238,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "quantity",
+          "text": "two",
+          "source_message": 2,
+          "start": 8,
+          "end": 11,
+          "confidence": 0.9464549422264099,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "quantity",
+          "text": "two",
+          "source_message": 2,
+          "start": 59,
+          "end": 62,
+          "confidence": 0.8687432408332825,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "star_rating",
+          "text": "five-star",
+          "source_message": 2,
+          "start": 12,
+          "end": 21,
+          "confidence": 0.9751272201538086,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "adults",
+          "text": "four",
+          "source_message": 2,
+          "start": 43,
+          "end": 47,
+          "confidence": 0.9823059439659119,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "rooms",
+          "text": "two",
+          "source_message": 2,
+          "start": 8,
+          "end": 11,
+          "confidence": 0.990884006023407,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "rooms",
+          "text": "two",
+          "source_message": 2,
+          "start": 59,
+          "end": 62,
+          "confidence": 0.9899486303329468,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "Travel",
+          "confidence": 0.982898473739624
+        }
+      ],
+      "intents": [
+        {
+          "label": "recommend",
+          "confidence": 0.874992847442627
+        },
+        {
+          "label": "answer_question",
+          "confidence": 0.5224012732505798
+        }
+      ],
+      "complexity": {
+        "label": "low",
+        "confidence": 0.9744094610214233
+      },
+      "dialogue_act": {
+        "label": "standalone_request",
+        "confidence": 0.9435953497886658
+      },
+      "_model_complexity": {
+        "label": "single_lookup",
+        "confidence": 0.9744094610214233
+      },
+      "_conversation_context": false,
+      "_inference_timings_ms": {
+        "classification": 433.42,
+        "entities": 189.35,
+        "parameters": 40.14,
+        "action": 447.61
+      },
+      "_structured_parameters": {
+        "request_parameters": [
+          {
+            "quantity": [
+              {
+                "text": "two",
+                "confidence": 0.9464549422264099,
+                "start": 8,
+                "end": 11
+              },
+              {
+                "text": "two",
+                "confidence": 0.8687432408332825,
+                "start": 59,
+                "end": 62
+              }
+            ],
+            "star_rating": [
+              {
+                "text": "five-star",
+                "confidence": 0.9751272201538086,
+                "start": 12,
+                "end": 21
+              }
+            ],
+            "adults": [
+              {
+                "text": "four",
+                "confidence": 0.9823059439659119,
+                "start": 43,
+                "end": 47
+              }
+            ],
+            "rooms": [
+              {
+                "text": "two",
+                "confidence": 0.990884006023407,
+                "start": 8,
+                "end": 11
+              },
+              {
+                "text": "two",
+                "confidence": 0.9899486303329468,
+                "start": 59,
+                "end": 62
+              }
+            ]
+          }
+        ]
+      },
+      "_parameter_ner_candidates": {
+        "quantity": [
+          {
+            "text": "two",
+            "confidence": 0.9029801487922668,
+            "start": 59,
+            "end": 62
+          },
+          {
+            "text": "two",
+            "confidence": 0.868828535079956,
+            "start": 8,
+            "end": 11
+          }
+        ],
+        "star_rating": [
+          {
+            "text": "five-star",
+            "confidence": 0.7372388243675232,
+            "start": 12,
+            "end": 21
+          }
+        ],
+        "adults": [
+          {
+            "text": "four people",
+            "confidence": 0.885002613067627,
+            "start": 43,
+            "end": 54
+          }
+        ],
+        "rooms": [
+          {
+            "text": "two",
+            "confidence": 0.9765941500663757,
+            "start": 59,
+            "end": 62
+          },
+          {
+            "text": "two",
+            "confidence": 0.9681323170661926,
+            "start": 8,
+            "end": 11
+          }
+        ]
+      },
+      "_model_action": {
+        "label": "dated hotel search",
+        "confidence": 0.9986147880554199
+      },
+      "action": {
+        "label": "travel_search_rooms",
+        "confidence": 0.9986147880554199
+      },
+      "_subsumed_entity_spans": [
+        {
+          "type": "date",
+          "text": "July 12",
+          "source_message": 2,
+          "start": 82,
+          "end": 89,
+          "confidence": 0.5069810748100281,
+          "condition": "stated",
+          "name": null
+        }
+      ],
+      "_action_classification_skipped": false,
+      "_semantic_schema_version": "aster_gliner_semantic_v4",
+      "_classification_input_scope": "current_prompt_only",
+      "_dialogue_input_scope": "current_prompt_only",
+      "_entity_review_required": false,
+      "memory_scopes": [
+        {
+          "label": "user_context",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "yes",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate",
+      "_derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      }
+    },
+    "pending": {
+      "intents": "uncertain_labels",
+      "entities": "uncertain_or_uncovered_entity_spans"
+    },
+    "unexpected_confident_action": false,
+    "seconds": 1.1107739582657814
+  },
+  {
+    "text": "Recommend hotels in Paris with a spa.",
+    "expected_action": "travel_search_hotels",
+    "prediction": {
+      "action": "travel_get_hotel_amenities",
+      "topics": [
+        "Travel"
+      ],
+      "intents": [
+        "recommend"
+      ],
+      "complexity": "low",
+      "memory_required": true,
+      "memory_scopes": [
+        "user_context"
+      ],
+      "subagents": [],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "action": 0.9793645739555359,
+        "topics": 0.9307761788368225,
+        "intents": 0.9727150201797485,
+        "complexity": 0.8488214612007141,
+        "dialogue_act": 0.8433864712715149,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": [
+        {
+          "type": "city",
+          "text": "Paris",
+          "source_message": 3,
+          "start": 20,
+          "end": 25,
+          "confidence": 0.9995952248573303,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "amenity",
+          "text": "spa",
+          "source_message": 3,
+          "start": 33,
+          "end": 36,
+          "confidence": 0.9983773231506348,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "Travel",
+          "confidence": 0.9307761788368225
+        }
+      ],
+      "intents": [
+        {
+          "label": "recommend",
+          "confidence": 0.9727150201797485
+        }
+      ],
+      "complexity": {
+        "label": "low",
+        "confidence": 0.8488214612007141
+      },
+      "dialogue_act": {
+        "label": "standalone_request",
+        "confidence": 0.8433864712715149
+      },
+      "_model_complexity": {
+        "label": "single_lookup",
+        "confidence": 0.8488214612007141
+      },
+      "_conversation_context": false,
+      "_inference_timings_ms": {
+        "classification": 415.2,
+        "entities": 176.32,
+        "parameters": 35.99,
+        "action": 446.09
+      },
+      "_structured_parameters": {},
+      "_parameter_ner_candidates": {},
+      "_model_action": {
+        "label": "travel_get_hotel_amenities",
+        "confidence": 0.9793645739555359
+      },
+      "action": {
+        "label": "travel_get_hotel_amenities",
+        "confidence": 0.9793645739555359
+      },
+      "_subsumed_entity_spans": [],
+      "_action_classification_skipped": false,
+      "_semantic_schema_version": "aster_gliner_semantic_v4",
+      "_classification_input_scope": "current_prompt_only",
+      "_dialogue_input_scope": "current_prompt_only",
+      "_entity_review_required": false,
+      "memory_scopes": [
+        {
+          "label": "user_context",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "yes",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate",
+      "_derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      }
+    },
+    "pending": {},
+    "unexpected_confident_action": true,
+    "seconds": 1.0737732499837875
+  },
+  {
+    "text": "Show me some hotels in Lisbon.",
+    "expected_action": "travel_search_hotels",
+    "prediction": {
+      "action": "catalog_search_cities",
+      "topics": [
+        "Travel"
+      ],
+      "intents": [
+        "recommend"
+      ],
+      "complexity": "low",
+      "memory_required": true,
+      "memory_scopes": [
+        "user_context"
+      ],
+      "subagents": [],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "action": 0.5756250023841858,
+        "topics": 0.9850102066993713,
+        "intents": 0.9725217819213867,
+        "complexity": 0.9752205014228821,
+        "dialogue_act": 0.9416362643241882,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": [
+        {
+          "type": "city",
+          "text": "Lisbon",
+          "source_message": 4,
+          "start": 23,
+          "end": 29,
+          "confidence": 0.9988920092582703,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "Travel",
+          "confidence": 0.9850102066993713
+        }
+      ],
+      "intents": [
+        {
+          "label": "recommend",
+          "confidence": 0.9725217819213867
+        }
+      ],
+      "complexity": {
+        "label": "low",
+        "confidence": 0.9752205014228821
+      },
+      "dialogue_act": {
+        "label": "standalone_request",
+        "confidence": 0.9416362643241882
+      },
+      "_model_complexity": {
+        "label": "single_lookup",
+        "confidence": 0.9752205014228821
+      },
+      "_conversation_context": false,
+      "_inference_timings_ms": {
+        "classification": 432.16,
+        "entities": 179.93,
+        "parameters": 37.18,
+        "action": 443.48
+      },
+      "_structured_parameters": {},
+      "_parameter_ner_candidates": {},
+      "_model_action": {
+        "label": "catalog_search_cities",
+        "confidence": 0.5756250023841858
+      },
+      "action": {
+        "label": "catalog_search_cities",
+        "confidence": 0.5756250023841858
+      },
+      "_subsumed_entity_spans": [],
+      "_action_classification_skipped": false,
+      "_semantic_schema_version": "aster_gliner_semantic_v4",
+      "_classification_input_scope": "current_prompt_only",
+      "_dialogue_input_scope": "current_prompt_only",
+      "_entity_review_required": false,
+      "memory_scopes": [
+        {
+          "label": "user_context",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "yes",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate",
+      "_derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      }
+    },
+    "pending": {
+      "action": "low_confidence"
+    },
+    "unexpected_confident_action": false,
+    "seconds": 1.0929165831767023
+  },
+  {
+    "text": "What amenities does the Park Hyatt have?",
+    "expected_action": "travel_get_hotel_amenities",
+    "prediction": {
+      "action": "travel_get_hotel_amenities",
+      "topics": [
+        "Unknown"
+      ],
+      "intents": [
+        "answer_question"
+      ],
+      "complexity": "low",
+      "memory_required": false,
+      "memory_scopes": [],
+      "subagents": [],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "action": 0.9987232089042664,
+        "topics": 0.6250165104866028,
+        "intents": 0.8668352365493774,
+        "complexity": 0.8152925968170166,
+        "dialogue_act": 0.6556166410446167,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": [
+        {
+          "type": "landmark",
+          "text": "Park Hyatt",
+          "source_message": 5,
+          "start": 24,
+          "end": 34,
+          "confidence": 0.9790359139442444,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "Unknown",
+          "confidence": 0.6250165104866028
+        }
+      ],
+      "intents": [
+        {
+          "label": "answer_question",
+          "confidence": 0.8668352365493774
+        }
+      ],
+      "complexity": {
+        "label": "low",
+        "confidence": 0.8152925968170166
+      },
+      "dialogue_act": {
+        "label": "standalone_request",
+        "confidence": 0.6556166410446167
+      },
+      "_model_complexity": {
+        "label": "single_lookup",
+        "confidence": 0.8152925968170166
+      },
+      "_conversation_context": false,
+      "_inference_timings_ms": {
+        "classification": 431.54,
+        "entities": 76.07,
+        "action": 508.21
+      },
+      "_model_action": {
+        "label": "travel_get_hotel_amenities",
+        "confidence": 0.9987232089042664
+      },
+      "action": {
+        "label": "travel_get_hotel_amenities",
+        "confidence": 0.9987232089042664
+      },
+      "_subsumed_entity_spans": [],
+      "_action_classification_skipped": false,
+      "_semantic_schema_version": "aster_gliner_semantic_v4",
+      "_classification_input_scope": "current_prompt_only",
+      "_dialogue_input_scope": "current_prompt_only",
+      "_entity_review_required": false,
+      "memory_scopes": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "no",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate",
+      "_derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      }
+    },
+    "pending": {
+      "topics": "uncertain_labels",
+      "dialogue_act": "low_confidence",
+      "entities": "uncertain_or_uncovered_entity_spans"
+    },
+    "unexpected_confident_action": false,
+    "seconds": 1.015975708141923
+  },
+  {
+    "text": "Find flights from Boston to Rome on July 12 for two passengers in economy.",
+    "expected_action": "travel_search_flights",
+    "prediction": {
+      "action": "travel_search_flights",
+      "topics": [
+        "Travel"
+      ],
+      "intents": [
+        "recommend",
+        "answer_question"
+      ],
+      "complexity": "low",
+      "memory_required": true,
+      "memory_scopes": [
+        "user_context"
+      ],
+      "subagents": [],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "action": 0.9954726099967957,
+        "topics": 0.9737083911895752,
+        "intents": 0.56083083152771,
+        "complexity": 0.9781777858734131,
+        "dialogue_act": 0.9421908855438232,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": [
+        {
+          "type": "city",
+          "text": "Boston",
+          "source_message": 6,
+          "start": 18,
+          "end": 24,
+          "confidence": 0.8649176359176636,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "city",
+          "text": "Rome",
+          "source_message": 6,
+          "start": 28,
+          "end": 32,
+          "confidence": 0.6446223258972168,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "quantity",
+          "text": "two",
+          "source_message": 6,
+          "start": 48,
+          "end": 51,
+          "confidence": 0.8391422629356384,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "adults",
+          "text": "two",
+          "source_message": 6,
+          "start": 48,
+          "end": 51,
+          "confidence": 0.5023613572120667,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "origin",
+          "text": "Boston",
+          "source_message": 6,
+          "start": 18,
+          "end": 24,
+          "confidence": 0.9981429576873779,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "destination",
+          "text": "Rome",
+          "source_message": 6,
+          "start": 28,
+          "end": 32,
+          "confidence": 0.9969293475151062,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "departure_date",
+          "text": "July 12",
+          "source_message": 6,
+          "start": 36,
+          "end": 43,
+          "confidence": 0.951916515827179,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "passengers",
+          "text": "two",
+          "source_message": 6,
+          "start": 48,
+          "end": 51,
+          "confidence": 0.815371036529541,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "cabin",
+          "text": "economy",
+          "source_message": 6,
+          "start": 66,
+          "end": 73,
+          "confidence": 0.9979094862937927,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "Travel",
+          "confidence": 0.9737083911895752
+        }
+      ],
+      "intents": [
+        {
+          "label": "recommend",
+          "confidence": 0.7093542218208313
+        },
+        {
+          "label": "answer_question",
+          "confidence": 0.56083083152771
+        }
+      ],
+      "complexity": {
+        "label": "low",
+        "confidence": 0.9781777858734131
+      },
+      "dialogue_act": {
+        "label": "standalone_request",
+        "confidence": 0.9421908855438232
+      },
+      "_model_complexity": {
+        "label": "single_lookup",
+        "confidence": 0.9781777858734131
+      },
+      "_conversation_context": false,
+      "_inference_timings_ms": {
+        "classification": 449.86,
+        "entities": 189.49,
+        "parameters": 42.66,
+        "action": 438.59
+      },
+      "_structured_parameters": {},
+      "_parameter_ner_candidates": {},
+      "_model_action": {
+        "label": "travel_search_flights",
+        "confidence": 0.9954726099967957
+      },
+      "action": {
+        "label": "travel_search_flights",
+        "confidence": 0.9954726099967957
+      },
+      "_subsumed_entity_spans": [
+        {
+          "type": "date",
+          "text": "July 12",
+          "source_message": 6,
+          "start": 36,
+          "end": 43,
+          "confidence": 0.9883248805999756,
+          "condition": "stated",
+          "name": null
+        }
+      ],
+      "_action_classification_skipped": false,
+      "_semantic_schema_version": "aster_gliner_semantic_v4",
+      "_classification_input_scope": "current_prompt_only",
+      "_dialogue_input_scope": "current_prompt_only",
+      "_entity_review_required": false,
+      "memory_scopes": [
+        {
+          "label": "user_context",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "yes",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate",
+      "_derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      }
+    },
+    "pending": {
+      "intents": "uncertain_labels",
+      "entities": "uncertain_or_uncovered_entity_spans"
+    },
+    "unexpected_confident_action": false,
+    "seconds": 1.1208134577609599
+  },
+  {
+    "text": "Show me vegan restaurants in Phoenix.",
+    "expected_action": "dining_search_venues",
+    "prediction": {
+      "action": "dining_search_venues",
+      "topics": [
+        "Dining"
+      ],
+      "intents": [
+        "recommend"
+      ],
+      "complexity": "low",
+      "memory_required": true,
+      "memory_scopes": [
+        "user_context"
+      ],
+      "subagents": [],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "action": 0.5651989579200745,
+        "topics": 0.956977367401123,
+        "intents": 0.9228775501251221,
+        "complexity": 0.9768770337104797,
+        "dialogue_act": 0.9700455069541931,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": [
+        {
+          "type": "city",
+          "text": "Phoenix",
+          "source_message": 7,
+          "start": 29,
+          "end": 36,
+          "confidence": 0.999528169631958,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "dietary_requirement",
+          "text": "vegan",
+          "source_message": 7,
+          "start": 8,
+          "end": 13,
+          "confidence": 0.9877734780311584,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "Dining",
+          "confidence": 0.956977367401123
+        }
+      ],
+      "intents": [
+        {
+          "label": "recommend",
+          "confidence": 0.9228775501251221
+        }
+      ],
+      "complexity": {
+        "label": "low",
+        "confidence": 0.9768770337104797
+      },
+      "dialogue_act": {
+        "label": "standalone_request",
+        "confidence": 0.9700455069541931
+      },
+      "_model_complexity": {
+        "label": "single_lookup",
+        "confidence": 0.9768770337104797
+      },
+      "_conversation_context": false,
+      "_inference_timings_ms": {
+        "classification": 436.84,
+        "entities": 113.36,
+        "action": 471.77
+      },
+      "_model_action": {
+        "label": "dining_search_venues",
+        "confidence": 0.5651989579200745
+      },
+      "action": {
+        "label": "dining_search_venues",
+        "confidence": 0.5651989579200745
+      },
+      "_subsumed_entity_spans": [],
+      "_action_classification_skipped": false,
+      "_semantic_schema_version": "aster_gliner_semantic_v4",
+      "_classification_input_scope": "current_prompt_only",
+      "_dialogue_input_scope": "current_prompt_only",
+      "_entity_review_required": false,
+      "memory_scopes": [
+        {
+          "label": "user_context",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "yes",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate",
+      "_derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      }
+    },
+    "pending": {
+      "action": "low_confidence"
+    },
+    "unexpected_confident_action": false,
+    "seconds": 1.0221406249329448
+  },
+  {
+    "text": "Compare the hotels and build an itinerary with restaurants nearby.",
+    "expected_action": "planning_or_reasoning",
+    "prediction": {
+      "action": "planning_or_reasoning",
+      "topics": [
+        "Travel",
+        "Dining"
+      ],
+      "intents": [
+        "compare",
+        "recommend",
+        "plan"
+      ],
+      "complexity": "high",
+      "memory_required": true,
+      "memory_scopes": [
+        "entity_context"
+      ],
+      "subagents": [],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "action": 1.0,
+        "topics": 0.8127154111862183,
+        "intents": 0.6670202612876892,
+        "complexity": 0.9992602467536926,
+        "dialogue_act": 0.7388495206832886,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": [
+        {
+          "type": "neighborhood",
+          "text": "nearby",
+          "source_message": 8,
+          "start": 59,
+          "end": 65,
+          "confidence": 0.5623776912689209,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "hotel",
+          "text": "hotels",
+          "source_message": 8,
+          "start": 12,
+          "end": 18,
+          "confidence": 0.7857298254966736,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "restaurant",
+          "text": "restaurants",
+          "source_message": 8,
+          "start": 47,
+          "end": 58,
+          "confidence": 0.8651944398880005,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "Travel",
+          "confidence": 0.9846402406692505
+        },
+        {
+          "label": "Dining",
+          "confidence": 0.8127154111862183
+        }
+      ],
+      "intents": [
+        {
+          "label": "compare",
+          "confidence": 0.9919539093971252
+        },
+        {
+          "label": "recommend",
+          "confidence": 0.8336619734764099
+        },
+        {
+          "label": "plan",
+          "confidence": 0.6670202612876892
+        }
+      ],
+      "complexity": {
+        "label": "high",
+        "confidence": 0.9992602467536926
+      },
+      "dialogue_act": {
+        "label": "standalone_request",
+        "confidence": 0.7388495206832886
+      },
+      "_model_complexity": {
+        "label": "reasoning_or_planning",
+        "confidence": 0.9992602467536926
+      },
+      "_conversation_context": false,
+      "_inference_timings_ms": {
+        "classification": 452.46,
+        "entities": 241.26,
+        "parameters": 36.75,
+        "action": 0
+      },
+      "_structured_parameters": {},
+      "_parameter_ner_candidates": {},
+      "_subsumed_entity_spans": [],
+      "_action_classification_skipped": true,
+      "_semantic_schema_version": "aster_gliner_semantic_v4",
+      "_classification_input_scope": "current_prompt_only",
+      "_dialogue_input_scope": "current_prompt_only",
+      "_entity_review_required": false,
+      "action": {
+        "label": "planning_or_reasoning",
+        "confidence": 1.0
+      },
+      "_derived_fields": {
+        "action": "confident_system2_route",
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      },
+      "memory_scopes": [
+        {
+          "label": "entity_context",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "yes",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate"
+    },
+    "pending": {
+      "intents": "uncertain_labels",
+      "dialogue_act": "low_confidence",
+      "entities": "uncertain_or_uncovered_entity_spans"
+    },
+    "unexpected_confident_action": false,
+    "seconds": 0.7306696251034737
+  },
+  {
+    "text": "Book a room at the Ritz in London for next Friday.",
+    "expected_action": "travel_create_booking",
+    "prediction": {
+      "action": "travel_get_hotel",
+      "topics": [
+        "Travel"
+      ],
+      "intents": [
+        "request_booking",
+        "recommend",
+        "answer_question"
+      ],
+      "complexity": "low",
+      "memory_required": true,
+      "memory_scopes": [
+        "entity_context"
+      ],
+      "subagents": [],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "action": 0.6194929480552673,
+        "topics": 0.9461801648139954,
+        "intents": 0.5351783633232117,
+        "complexity": 0.4993765354156494,
+        "dialogue_act": 0.887627124786377,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": [
+        {
+          "type": "city",
+          "text": "London",
+          "source_message": 9,
+          "start": 27,
+          "end": 33,
+          "confidence": 0.9990394711494446,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "date",
+          "text": "next Friday",
+          "source_message": 9,
+          "start": 38,
+          "end": 49,
+          "confidence": 0.9706724882125854,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "hotel",
+          "text": "Ritz",
+          "source_message": 9,
+          "start": 19,
+          "end": 23,
+          "confidence": 0.8671289682388306,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "Travel",
+          "confidence": 0.9461801648139954
+        }
+      ],
+      "intents": [
+        {
+          "label": "request_booking",
+          "confidence": 0.6709604859352112
+        },
+        {
+          "label": "recommend",
+          "confidence": 0.6474407315254211
+        },
+        {
+          "label": "answer_question",
+          "confidence": 0.5351783633232117
+        }
+      ],
+      "complexity": {
+        "label": "low",
+        "confidence": 0.4993765354156494
+      },
+      "dialogue_act": {
+        "label": "standalone_request",
+        "confidence": 0.887627124786377
+      },
+      "_model_complexity": {
+        "label": "single_lookup",
+        "confidence": 0.4993765354156494
+      },
+      "_conversation_context": false,
+      "_inference_timings_ms": {
+        "classification": 469.71,
+        "entities": 187.52,
+        "parameters": 36.51,
+        "action": 458.07
+      },
+      "_structured_parameters": {},
+      "_parameter_ner_candidates": {},
+      "_model_action": {
+        "label": "travel_get_hotel",
+        "confidence": 0.6194929480552673
+      },
+      "action": {
+        "label": "travel_get_hotel",
+        "confidence": 0.6194929480552673
+      },
+      "_subsumed_entity_spans": [],
+      "_action_classification_skipped": false,
+      "_semantic_schema_version": "aster_gliner_semantic_v4",
+      "_classification_input_scope": "current_prompt_only",
+      "_dialogue_input_scope": "current_prompt_only",
+      "_entity_review_required": false,
+      "memory_scopes": [
+        {
+          "label": "entity_context",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "yes",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate",
+      "_derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      }
+    },
+    "pending": {
+      "intents": "uncertain_labels",
+      "complexity": "low_confidence",
+      "action": "low_confidence"
+    },
+    "unexpected_confident_action": false,
+    "seconds": 1.151995750144124
+  },
+  {
+    "text": "Find 3 hotels for 2 people, but avoid five-star properties.",
+    "expected_action": "travel_search_hotels",
+    "prediction": {
+      "action": "planning_or_reasoning",
+      "topics": [
+        "Travel"
+      ],
+      "intents": [
+        "recommend"
+      ],
+      "complexity": "low",
+      "memory_required": true,
+      "memory_scopes": [
+        "entity_context"
+      ],
+      "subagents": [],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "action": 0.5975794196128845,
+        "topics": 0.9814469814300537,
+        "intents": 0.9569476842880249,
+        "complexity": 0.9611014723777771,
+        "dialogue_act": 0.9646446704864502,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": [
+        {
+          "type": "hotel",
+          "text": "3 hotels",
+          "source_message": 10,
+          "start": 5,
+          "end": 13,
+          "confidence": 0.8642334938049316,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "quantity",
+          "text": "3",
+          "source_message": 10,
+          "start": 5,
+          "end": 6,
+          "confidence": 0.9919952154159546,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "star_rating",
+          "text": "five-star",
+          "source_message": 10,
+          "start": 38,
+          "end": 47,
+          "confidence": 0.9915084838867188,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "adults",
+          "text": "2",
+          "source_message": 10,
+          "start": 18,
+          "end": 19,
+          "confidence": 0.9961435794830322,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "rooms",
+          "text": "3",
+          "source_message": 10,
+          "start": 5,
+          "end": 6,
+          "confidence": 0.6937748789787292,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "Travel",
+          "confidence": 0.9814469814300537
+        }
+      ],
+      "intents": [
+        {
+          "label": "recommend",
+          "confidence": 0.9569476842880249
+        }
+      ],
+      "complexity": {
+        "label": "low",
+        "confidence": 0.9611014723777771
+      },
+      "dialogue_act": {
+        "label": "standalone_request",
+        "confidence": 0.9646446704864502
+      },
+      "_model_complexity": {
+        "label": "single_lookup",
+        "confidence": 0.9611014723777771
+      },
+      "_conversation_context": false,
+      "_inference_timings_ms": {
+        "classification": 428.07,
+        "entities": 180.37,
+        "parameters": 36.23,
+        "action": 446.05
+      },
+      "_structured_parameters": {
+        "request_parameters": [
+          {
+            "quantity": [
+              {
+                "text": "3",
+                "confidence": 0.9919952154159546,
+                "start": 5,
+                "end": 6
+              }
+            ],
+            "star_rating": [
+              {
+                "text": "five-star",
+                "confidence": 0.9915084838867188,
+                "start": 38,
+                "end": 47
+              }
+            ],
+            "adults": [
+              {
+                "text": "2",
+                "confidence": 0.9961435794830322,
+                "start": 18,
+                "end": 19
+              }
+            ],
+            "rooms": [
+              {
+                "text": "3",
+                "confidence": 0.6937748789787292,
+                "start": 5,
+                "end": 6
+              }
+            ]
+          }
+        ]
+      },
+      "_parameter_ner_candidates": {
+        "quantity": [
+          {
+            "text": "3",
+            "confidence": 0.8663807511329651,
+            "start": 5,
+            "end": 6
+          }
+        ],
+        "star_rating": [
+          {
+            "text": "five-star",
+            "confidence": 0.9462741017341614,
+            "start": 38,
+            "end": 47
+          }
+        ],
+        "adults": [
+          {
+            "text": "2 people",
+            "confidence": 0.766352653503418,
+            "start": 18,
+            "end": 26
+          }
+        ],
+        "rooms": []
+      },
+      "_model_action": {
+        "label": "planning_or_reasoning",
+        "confidence": 0.5975794196128845
+      },
+      "action": {
+        "label": "planning_or_reasoning",
+        "confidence": 0.5975794196128845
+      },
+      "_subsumed_entity_spans": [],
+      "_action_classification_skipped": false,
+      "_semantic_schema_version": "aster_gliner_semantic_v4",
+      "_classification_input_scope": "current_prompt_only",
+      "_dialogue_input_scope": "current_prompt_only",
+      "_entity_review_required": false,
+      "memory_scopes": [
+        {
+          "label": "entity_context",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "yes",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate",
+      "_derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      }
+    },
+    "pending": {
+      "action": "low_confidence",
+      "entities": "uncertain_or_uncovered_entity_spans",
+      "entity_conditions": "entity_polarity_requires_interpretation"
+    },
+    "unexpected_confident_action": false,
+    "seconds": 1.0909433751367033
+  }
+]

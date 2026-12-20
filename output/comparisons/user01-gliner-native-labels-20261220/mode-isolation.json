@@ -1,0 +1,43 @@
+{
+  "only_changed_analyzer_method": [
+    "_extract"
+  ],
+  "protected_files": [
+    {
+      "path": "personal_agent/laya_classifier.py",
+      "unchanged": true,
+      "sha256": "2e1865a9213fe449239638276440b69f948ef56916d37894ffab67e54147266f"
+    },
+    {
+      "path": "personal_agent/config.py",
+      "unchanged": true,
+      "sha256": "20397365a621741bf9326d1777e005cfe6423f3424250ec3e7bbe2cb74778072"
+    },
+    {
+      "path": "personal_agent/nlu_merge.py",
+      "unchanged": true,
+      "sha256": "e9c2da3a4cba84bb6d2d4d13a53a5eee986ec9c64990b513730b1fa25e43dd6d"
+    },
+    {
+      "path": "personal_agent/nlu_policy.py",
+      "unchanged": true,
+      "sha256": "9cfd06773f04091e1ae5913bfe983544ff39917c8b03af267fbb3373ad6d3fac"
+    },
+    {
+      "path": "personal_agent/nlu_schema.py",
+      "unchanged": true,
+      "sha256": "ca3e3efb39e2d390fd81599c67677ce730ffc40052533e784a782bbea2d0112a"
+    },
+    {
+      "path": "personal_agent/model_tasks.py",
+      "unchanged": true,
+      "sha256": "2da3cb7e4c2cfdacb70d3aa21fea67b145e23e78afd9ff9dec56fb3f1d056a99"
+    },
+    {
+      "path": "personal_agent/native_harness.py",
+      "unchanged": true,
+      "sha256": "e694f41e07dc1d73470b6e96bec85e6d1c7ef69cf318e992a7a4fef088fe2e78"
+    }
+  ],
+  "final_rechecked": true
+}

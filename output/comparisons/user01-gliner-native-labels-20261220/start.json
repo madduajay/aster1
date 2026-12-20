@@ -1,0 +1,12 @@
+{
+  "started_at": 1797807719.919434,
+  "max_message_id": 10452,
+  "max_event_id": 127975,
+  "baseline_commit": "2010a24e20d932f93d6bc602af5e77ccc4a503f8",
+  "prompt": "Show me 3 five-star hotels in New York with a swimming pool for 2 people and 1 room, check in 2026-12-21 and check out 2026-12-30.",
+  "modes": [
+    "auto",
+    "laya",
+    "llm"
+  ]
+}

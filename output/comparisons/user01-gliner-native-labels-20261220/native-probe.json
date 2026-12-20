@@ -1,0 +1,351 @@
+[
+  {
+    "variant": "structured_roles",
+    "seconds": 0.04477945901453495,
+    "result": {
+      "hotel_search": [
+        {
+          "quantity": {
+            "text": "3",
+            "confidence": 0.9881029725074768,
+            "start": 8,
+            "end": 9
+          },
+          "star_rating": {
+            "text": "five-star",
+            "confidence": 0.9392588138580322,
+            "start": 10,
+            "end": 19
+          },
+          "adults": {
+            "text": "2",
+            "confidence": 0.9846037030220032,
+            "start": 64,
+            "end": 65
+          },
+          "rooms": {
+            "text": "1",
+            "confidence": 0.9754108190536499,
+            "start": 77,
+            "end": 78
+          }
+        }
+      ]
+    }
+  },
+  {
+    "variant": "short_descriptions",
+    "seconds": 0.1957496665418148,
+    "result": {
+      "entities": {
+        "person": [],
+        "organization": [],
+        "city": [
+          {
+            "text": "New York",
+            "confidence": 0.9994115829467773,
+            "start": 30,
+            "end": 38
+          }
+        ],
+        "country": [],
+        "neighborhood": [],
+        "address": [],
+        "landmark": [],
+        "website": [],
+        "date": [
+          {
+            "text": "2026-12-21",
+            "confidence": 0.6366955637931824,
+            "start": 94,
+            "end": 104
+          }
+        ],
+        "time": [],
+        "timezone": [],
+        "duration": [],
+        "budget": [],
+        "currency": [],
+        "occasion": [],
+        "quantity": [
+          {
+            "text": "3",
+            "confidence": 0.8527624607086182,
+            "start": 8,
+            "end": 9
+          }
+        ],
+        "other_entity": [],
+        "other_parameter": [],
+        "hotel": [],
+        "hotel_brand": [],
+        "check_in": [
+          {
+            "text": "2026-12-21",
+            "confidence": 0.9975777268409729,
+            "start": 94,
+            "end": 104
+          }
+        ],
+        "check_out": [
+          {
+            "text": "2026-12-30",
+            "confidence": 0.9975981116294861,
+            "start": 119,
+            "end": 129
+          }
+        ],
+        "number of guests": [
+          {
+            "text": "2 people",
+            "confidence": 0.707396388053894,
+            "start": 64,
+            "end": 72
+          }
+        ],
+        "number of children": [],
+        "child age": [],
+        "rooms": [
+          {
+            "text": "1",
+            "confidence": 0.9713985323905945,
+            "start": 77,
+            "end": 78
+          }
+        ],
+        "star_rating": [],
+        "room_type": [],
+        "amenity": [
+          {
+            "text": "swimming pool",
+            "confidence": 0.9905940294265747,
+            "start": 46,
+            "end": 59
+          }
+        ],
+        "airline": [],
+        "airport": [],
+        "origin": [],
+        "destination": [],
+        "departure_date": [],
+        "return_date": [],
+        "number of passengers": [],
+        "cabin": [],
+        "stops": [],
+        "baggage": []
+      }
+    }
+  },
+  {
+    "variant": "simple_names",
+    "seconds": 0.2062586252577603,
+    "result": {
+      "entities": {
+        "person": [],
+        "organization": [],
+        "city": [
+          {
+            "text": "New York",
+            "confidence": 0.9992891550064087,
+            "start": 30,
+            "end": 38
+          }
+        ],
+        "country": [],
+        "neighborhood": [],
+        "address": [],
+        "landmark": [],
+        "website": [],
+        "date": [],
+        "time": [],
+        "timezone": [],
+        "duration": [],
+        "budget": [],
+        "currency": [],
+        "occasion": [],
+        "other_entity": [],
+        "other_parameter": [],
+        "hotel": [],
+        "hotel_brand": [],
+        "check_in": [
+          {
+            "text": "2026-12-21",
+            "confidence": 0.9974149465560913,
+            "start": 94,
+            "end": 104
+          }
+        ],
+        "check_out": [
+          {
+            "text": "2026-12-30",
+            "confidence": 0.9975962042808533,
+            "start": 119,
+            "end": 129
+          }
+        ],
+        "number of guests": [
+          {
+            "text": "2 people",
+            "confidence": 0.7277494668960571,
+            "start": 64,
+            "end": 72
+          }
+        ],
+        "number of children": [],
+        "child age": [],
+        "rooms": [
+          {
+            "text": "1",
+            "confidence": 0.97331702709198,
+            "start": 77,
+            "end": 78
+          }
+        ],
+        "room_type": [],
+        "amenity": [
+          {
+            "text": "swimming pool",
+            "confidence": 0.99103844165802,
+            "start": 46,
+            "end": 59
+          }
+        ],
+        "airline": [],
+        "airport": [],
+        "origin": [],
+        "destination": [],
+        "departure_date": [],
+        "return_date": [],
+        "number of passengers": [],
+        "cabin": [],
+        "stops": [],
+        "baggage": [],
+        "number of recommendations": [],
+        "star rating": []
+      }
+    }
+  },
+  {
+    "variant": "bare_labels",
+    "seconds": 0.0546078747138381,
+    "result": {
+      "entities": {
+        "person": [],
+        "organization": [],
+        "city": [
+          {
+            "text": "New York",
+            "confidence": 0.9960640072822571,
+            "start": 30,
+            "end": 38
+          }
+        ],
+        "country": [],
+        "neighborhood": [],
+        "address": [],
+        "landmark": [],
+        "website": [],
+        "date": [],
+        "time": [],
+        "timezone": [],
+        "duration": [],
+        "budget": [],
+        "currency": [],
+        "occasion": [],
+        "quantity": [
+          {
+            "text": "3",
+            "confidence": 0.6962963342666626,
+            "start": 8,
+            "end": 9
+          }
+        ],
+        "other_entity": [],
+        "other_parameter": [],
+        "hotel": [],
+        "hotel_brand": [],
+        "check_in": [
+          {
+            "text": "2026-12-21",
+            "confidence": 0.9973912239074707,
+            "start": 94,
+            "end": 104
+          }
+        ],
+        "check_out": [
+          {
+            "text": "2026-12-30",
+            "confidence": 0.9959774613380432,
+            "start": 119,
+            "end": 129
+          }
+        ],
+        "number of guests": [
+          {
+            "text": "2",
+            "confidence": 0.6061193943023682,
+            "start": 64,
+            "end": 65
+          }
+        ],
+        "number of children": [],
+        "child age": [],
+        "rooms": [
+          {
+            "text": "1",
+            "confidence": 0.8655009865760803,
+            "start": 77,
+            "end": 78
+          }
+        ],
+        "star_rating": [
+          {
+            "text": "five-star",
+            "confidence": 0.8256434202194214,
+            "start": 10,
+            "end": 19
+          }
+        ],
+        "room_type": [],
+        "amenity": [
+          {
+            "text": "swimming pool",
+            "confidence": 0.9797697067260742,
+            "start": 46,
+            "end": 59
+          }
+        ],
+        "airline": [],
+        "airport": [],
+        "origin": [],
+        "destination": [],
+        "departure_date": [],
+        "return_date": [],
+        "number of passengers": [],
+        "cabin": [],
+        "stops": [],
+        "baggage": []
+      }
+    }
+  },
+  {
+    "variant": "focused_action",
+    "seconds": 0.3575562913902104,
+    "result": {
+      "action": {
+        "label": "travel_search_rooms",
+        "confidence": 0.64729243516922
+      }
+    }
+  },
+  {
+    "variant": "short_action",
+    "seconds": 0.4483788753859699,
+    "result": {
+      "action": {
+        "label": "travel_get_hotel_amenities",
+        "confidence": 0.54896080493927
+      }
+    }
+  }
+]

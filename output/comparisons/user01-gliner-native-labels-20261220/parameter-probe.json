@@ -1,0 +1,181 @@
+[
+  {
+    "combined": false,
+    "result": {
+      "request_parameters": [
+        {
+          "quantity": {
+            "text": "3",
+            "confidence": 0.9877060055732727,
+            "start": 8,
+            "end": 9
+          },
+          "star_rating": {
+            "text": "five-star",
+            "confidence": 0.8912739753723145,
+            "start": 10,
+            "end": 19
+          },
+          "adults": {
+            "text": "2",
+            "confidence": 0.9764401316642761,
+            "start": 64,
+            "end": 65
+          },
+          "rooms": {
+            "text": "1",
+            "confidence": 0.9295690059661865,
+            "start": 77,
+            "end": 78
+          }
+        }
+      ]
+    }
+  },
+  {
+    "combined": true,
+    "result": {
+      "request_parameters": [
+        {
+          "quantity": {
+            "text": "3",
+            "confidence": 0.5542082190513611,
+            "start": 8,
+            "end": 9
+          },
+          "star_rating": {
+            "text": "five-star",
+            "confidence": 0.9010710120201111,
+            "start": 10,
+            "end": 19
+          },
+          "adults": {
+            "text": "2",
+            "confidence": 0.9885464906692505,
+            "start": 64,
+            "end": 65
+          },
+          "rooms": {
+            "text": "1",
+            "confidence": 0.9773131608963013,
+            "start": 77,
+            "end": 78
+          }
+        }
+      ],
+      "entities": {
+        "person": [],
+        "organization": [],
+        "city": [
+          {
+            "text": "New York",
+            "confidence": 0.9994223117828369,
+            "start": 30,
+            "end": 38
+          }
+        ],
+        "country": [],
+        "neighborhood": [],
+        "address": [],
+        "landmark": [],
+        "website": [],
+        "date": [
+          {
+            "text": "2026-12-21",
+            "confidence": 0.965610146522522,
+            "start": 94,
+            "end": 104
+          }
+        ],
+        "time": [],
+        "timezone": [],
+        "duration": [],
+        "budget": [],
+        "currency": [],
+        "occasion": [],
+        "other_entity": [],
+        "other_parameter": [],
+        "hotel": [],
+        "hotel_brand": [],
+        "check_in": [
+          {
+            "text": "2026-12-21",
+            "confidence": 0.9985918402671814,
+            "start": 94,
+            "end": 104
+          }
+        ],
+        "check_out": [
+          {
+            "text": "2026-12-30",
+            "confidence": 0.9982767105102539,
+            "start": 119,
+            "end": 129
+          }
+        ],
+        "number of children": [],
+        "child age": [],
+        "room_type": [],
+        "amenity": [
+          {
+            "text": "swimming pool",
+            "confidence": 0.9951117634773254,
+            "start": 46,
+            "end": 59
+          }
+        ],
+        "airline": [],
+        "airport": [],
+        "origin": [],
+        "destination": [],
+        "departure_date": [],
+        "return_date": [],
+        "number of passengers": [],
+        "cabin": [],
+        "stops": [],
+        "baggage": []
+      }
+    }
+  },
+  {
+    "combined": "list",
+    "result": {
+      "request_parameters": [
+        {
+          "quantity": [
+            {
+              "text": "3",
+              "confidence": 0.9877060055732727,
+              "start": 8,
+              "end": 9
+            }
+          ],
+          "star_rating": [
+            {
+              "text": "five-star",
+              "confidence": 0.8912739753723145,
+              "start": 10,
+              "end": 19
+            }
+          ],
+          "adults": [
+            {
+              "text": "2",
+              "confidence": 0.9764401316642761,
+              "start": 64,
+              "end": 65
+            }
+          ],
+          "rooms": [
+            {
+              "text": "1",
+              "confidence": 0.9295690059661865,
+              "start": 77,
+              "end": 78
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

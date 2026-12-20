@@ -1,0 +1,21 @@
+{
+  "baseline_commit": "2010a24e20d932f93d6bc602af5e77ccc4a503f8",
+  "changed_files": [
+    {
+      "path": "docs/turn-analysis.md",
+      "sha256": "66df0e0ab9459ec22c33a1a681cbeb824bcc9b0791d9364797bb6126876e36e8"
+    },
+    {
+      "path": "personal_agent/gliner_schema.py",
+      "sha256": "5b256d4b68971a98eb429dde315f9fabdfd73b9099de220d58ee23a8afd8eea1"
+    },
+    {
+      "path": "personal_agent/nlu.py",
+      "sha256": "11cd92948d27947f03b9356d62618683be35f445693284e6162b7be4fabd8ef3"
+    },
+    {
+      "path": "tests/test_gliner_semantic.py",
+      "sha256": "edead1d894a82928d17341acc92bf3c8e7562583d6a1140b5800d1dc2c375ca8"
+    }
+  ]
+}

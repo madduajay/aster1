@@ -1,0 +1,51 @@
+[
+  {
+    "variant": "structured_enum",
+    "result": {
+      "user_request": [
+        {
+          "action": null,
+          "quantity": {
+            "text": "3",
+            "confidence": 0.6479696035385132,
+            "start": 8,
+            "end": 9
+          },
+          "star_rating": {
+            "text": "five-star",
+            "confidence": 0.5355274081230164,
+            "start": 10,
+            "end": 19
+          }
+        }
+      ]
+    }
+  },
+  {
+    "variant": "tool_task",
+    "result": {
+      "requested_tool": {
+        "label": "travel_search_rooms",
+        "confidence": 0.6527865529060364
+      }
+    }
+  },
+  {
+    "variant": "tool_task_examples",
+    "result": {
+      "requested_tool": {
+        "label": "travel_search_rooms",
+        "confidence": 0.6993696093559265
+      }
+    }
+  },
+  {
+    "variant": "operation_names",
+    "result": {
+      "action": {
+        "label": "hotel_room_search",
+        "confidence": 0.6908025145530701
+      }
+    }
+  }
+]

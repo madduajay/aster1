@@ -1,7 +1,7 @@
 """Semantic hints for native GLiNER schemas; no user-text parsing or routing."""
 from .nlu_schema import COMMON_ENTITIES,DOMAIN_ENTITIES,INTENTS
 
-SCHEMA_VERSION='aster_gliner_semantic_v3'
+SCHEMA_VERSION='aster_gliner_semantic_v4'
 
 TOPICS={
     'Dining':'Restaurants, cuisines, food menus, dining recommendations or table reservations',
@@ -76,6 +76,38 @@ ENTITY_NAMES={'adults':'number of guests','passengers':'number of passengers',
     'children':'number of children','child_age':'child age'}
 ENTITY_TYPES={value:key for key,value in ENTITY_NAMES.items()}
 
+# Model-facing names describe the operation; the registered tool IDs remain
+# the public contract. These labels are shared by every user and destination.
+ACTION_NAMES={'travel_search_rooms':'dated hotel search',
+    'travel_search_hotels':'undated hotel discovery'}
+ACTION_TYPES={value:key for key,value in ACTION_NAMES.items()}
+TRAVEL_PARAMETERS={
+    'quantity':'Number of requested results or items',
+    'star_rating':'Hotel star rating',
+    'adults':'Number of travelers',
+    'rooms':'Number of hotel rooms',
+}
+
+
+def canonical_action(name):
+    return ACTION_TYPES.get(name,name)
+
+
+def parameter_fields(topics):
+    return TRAVEL_PARAMETERS if 'Travel' in topics else {}
+
+
+def parameter_schema(model,topics):
+    fields=parameter_fields(topics)
+    if not fields:return None
+    schema=model.create_schema()
+    structure=schema.structure('request_parameters')
+    for name,description in fields.items():
+        # Lists preserve multiple/conflicting values for the existing guard;
+        # the adapter must not silently choose one count from a complex request.
+        structure.field(name,dtype='list',description=description)
+    return schema
+
 
 def canonical_entity_type(name):
     return ENTITY_TYPES.get(name,name)
@@ -111,9 +143,13 @@ def dialogue_schema(schema):
             ('Which of those would suit a quiet anniversary dinner?','follow_up')])
 
 
-def action_schema(model,labels):
-    return model.create_schema().classification('action',labels,
-        prompt='Choose the registered action that satisfies the entire current request. Filters alone do not make a single lookup into planning.',
-        examples=[('Find hotel rooms in Madrid for two guests arriving June 4 and leaving June 8','travel_search_rooms'),
-            ('Find Thai restaurants in Oslo','dining_search_venues'),
-            ('Compare these properties and explain the tradeoffs','planning_or_reasoning')])
+def action_schema(model,labels,*,travel=False):
+    if not travel:
+        return model.create_schema().classification('action',labels,
+            prompt='Choose the registered action that satisfies the entire current request. Filters alone do not make a single lookup into planning.',
+            examples=[('Find hotel rooms in Madrid for two guests arriving June 4 and leaving June 8','travel_search_rooms'),
+                ('Find Thai restaurants in Oslo','dining_search_venues'),
+                ('Compare these properties and explain the tradeoffs','planning_or_reasoning')])
+    return model.create_schema().classification('action',
+        {ACTION_NAMES.get(name,name):description for name,description in labels.items()},
+        prompt='Choose the operation for the complete request, including its inputs. A single search may have many filters.')

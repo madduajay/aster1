@@ -1,0 +1,264 @@
+{
+  "prediction": {
+    "action": "travel_search_rooms",
+    "topics": [
+      "Travel"
+    ],
+    "intents": [
+      "recommend"
+    ],
+    "complexity": "low",
+    "memory_required": true,
+    "memory_scopes": [
+      "user_context"
+    ],
+    "subagents": [],
+    "dialogue_act": "standalone_request",
+    "confidence": {
+      "action": 0.9442935585975647,
+      "topics": 0.9582036137580872,
+      "intents": 0.9729952216148376,
+      "complexity": 0.9989340901374817,
+      "dialogue_act": 0.9660223722457886,
+      "memory_required": 1.0,
+      "memory_scopes": 1.0,
+      "subagents": 1.0
+    },
+    "entities": [
+      {
+        "type": "city",
+        "text": "New York",
+        "source_message": 1,
+        "start": 30,
+        "end": 38,
+        "confidence": 0.9991716146469116,
+        "condition": "stated",
+        "name": null
+      },
+      {
+        "type": "check_in",
+        "text": "2026-12-21",
+        "source_message": 1,
+        "start": 94,
+        "end": 104,
+        "confidence": 0.9974019527435303,
+        "condition": "stated",
+        "name": null
+      },
+      {
+        "type": "check_out",
+        "text": "2026-12-30",
+        "source_message": 1,
+        "start": 119,
+        "end": 129,
+        "confidence": 0.9975269436836243,
+        "condition": "stated",
+        "name": null
+      },
+      {
+        "type": "amenity",
+        "text": "swimming pool",
+        "source_message": 1,
+        "start": 46,
+        "end": 59,
+        "confidence": 0.9908357858657837,
+        "condition": "stated",
+        "name": null
+      },
+      {
+        "type": "quantity",
+        "text": "3",
+        "source_message": 1,
+        "start": 8,
+        "end": 9,
+        "confidence": 0.9877060055732727,
+        "condition": "stated",
+        "name": null
+      },
+      {
+        "type": "star_rating",
+        "text": "five-star",
+        "source_message": 1,
+        "start": 10,
+        "end": 19,
+        "confidence": 0.8912739753723145,
+        "condition": "stated",
+        "name": null
+      },
+      {
+        "type": "adults",
+        "text": "2",
+        "source_message": 1,
+        "start": 64,
+        "end": 65,
+        "confidence": 0.9764401316642761,
+        "condition": "stated",
+        "name": null
+      },
+      {
+        "type": "rooms",
+        "text": "1",
+        "source_message": 1,
+        "start": 77,
+        "end": 78,
+        "confidence": 0.9295690059661865,
+        "condition": "stated",
+        "name": null
+      }
+    ]
+  },
+  "raw": {
+    "topics": [
+      {
+        "label": "Travel",
+        "confidence": 0.9582036137580872
+      }
+    ],
+    "intents": [
+      {
+        "label": "recommend",
+        "confidence": 0.9729952216148376
+      }
+    ],
+    "complexity": {
+      "label": "low",
+      "confidence": 0.9989340901374817
+    },
+    "dialogue_act": {
+      "label": "standalone_request",
+      "confidence": 0.9660223722457886
+    },
+    "_model_complexity": {
+      "label": "single_lookup",
+      "confidence": 0.9989340901374817
+    },
+    "_conversation_context": false,
+    "_inference_timings_ms": {
+      "classification": 500.28,
+      "entities": 231.17,
+      "parameters": 43.11,
+      "action": 539.75
+    },
+    "_structured_parameters": {
+      "request_parameters": [
+        {
+          "quantity": [
+            {
+              "text": "3",
+              "confidence": 0.9877060055732727,
+              "start": 8,
+              "end": 9
+            }
+          ],
+          "star_rating": [
+            {
+              "text": "five-star",
+              "confidence": 0.8912739753723145,
+              "start": 10,
+              "end": 19
+            }
+          ],
+          "adults": [
+            {
+              "text": "2",
+              "confidence": 0.9764401316642761,
+              "start": 64,
+              "end": 65
+            }
+          ],
+          "rooms": [
+            {
+              "text": "1",
+              "confidence": 0.9295690059661865,
+              "start": 77,
+              "end": 78
+            }
+          ]
+        }
+      ]
+    },
+    "_parameter_ner_candidates": {
+      "quantity": [
+        {
+          "text": "3",
+          "confidence": 0.684905469417572,
+          "start": 8,
+          "end": 9
+        }
+      ],
+      "star_rating": [
+        {
+          "text": "five-star",
+          "confidence": 0.7202596664428711,
+          "start": 10,
+          "end": 19
+        }
+      ],
+      "adults": [
+        {
+          "text": "2 people",
+          "confidence": 0.8481476902961731,
+          "start": 64,
+          "end": 72
+        }
+      ],
+      "rooms": [
+        {
+          "text": "1",
+          "confidence": 0.9609174132347107,
+          "start": 77,
+          "end": 78
+        }
+      ]
+    },
+    "_model_action": {
+      "label": "dated hotel search",
+      "confidence": 0.9442935585975647
+    },
+    "action": {
+      "label": "travel_search_rooms",
+      "confidence": 0.9442935585975647
+    },
+    "_subsumed_entity_spans": [
+      {
+        "type": "date",
+        "text": "2026-12-21",
+        "source_message": 1,
+        "start": 94,
+        "end": 104,
+        "confidence": 0.6763491630554199,
+        "condition": "stated",
+        "name": null
+      }
+    ],
+    "_action_classification_skipped": false,
+    "_semantic_schema_version": "aster_gliner_semantic_v4",
+    "_classification_input_scope": "current_prompt_only",
+    "_dialogue_input_scope": "current_prompt_only",
+    "_entity_review_required": false,
+    "memory_scopes": [
+      {
+        "label": "user_context",
+        "confidence": 1.0
+      }
+    ],
+    "memory_required": {
+      "label": "yes",
+      "confidence": 1.0
+    },
+    "subagents": [
+      {
+        "label": "none",
+        "confidence": 1.0
+      }
+    ],
+    "_route_authority": "execution_gate",
+    "_derived_fields": {
+      "memory_required": "task_context_policy",
+      "memory_scopes": "task_context_policy",
+      "subagents": "execution_gate"
+    }
+  },
+  "pending": {},
+  "uncertain": []
+}

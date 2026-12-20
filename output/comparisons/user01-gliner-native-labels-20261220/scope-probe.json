@@ -1,0 +1,241 @@
+[
+  {
+    "text": "Show me 3 five-star hotels in New York with a swimming pool for 2 people and 1 room, check in 2026-12-21 and check out 2026-12-30.",
+    "service": {
+      "service": {
+        "label": "hotels",
+        "confidence": 0.8364869356155396
+      }
+    },
+    "candidates": [
+      "travel_search_hotels",
+      "travel_get_hotel",
+      "travel_search_rooms",
+      "travel_get_hotel_amenities",
+      "travel_get_hotel_reviews",
+      "travel_get_rate_rules",
+      "travel_list_hotel_brands",
+      "travel_list_bookings",
+      "travel_get_booking",
+      "travel_create_booking",
+      "travel_modify_booking",
+      "travel_cancel_booking",
+      "travel_watch_availability",
+      "travel_cancel_watch",
+      "travel_get_watch",
+      "planning_or_reasoning",
+      "other"
+    ],
+    "result": {
+      "action": {
+        "label": "travel_search_rooms",
+        "confidence": 0.7017520666122437
+      }
+    }
+  },
+  {
+    "text": "Find four 4-star hotels in Tokyo for three guests and two rooms from March 10 to March 14.",
+    "service": {
+      "service": {
+        "label": "hotels",
+        "confidence": 0.9896671772003174
+      }
+    },
+    "candidates": [
+      "travel_search_hotels",
+      "travel_get_hotel",
+      "travel_search_rooms",
+      "travel_get_hotel_amenities",
+      "travel_get_hotel_reviews",
+      "travel_get_rate_rules",
+      "travel_list_hotel_brands",
+      "travel_list_bookings",
+      "travel_get_booking",
+      "travel_create_booking",
+      "travel_modify_booking",
+      "travel_cancel_booking",
+      "travel_watch_availability",
+      "travel_cancel_watch",
+      "travel_get_watch",
+      "planning_or_reasoning",
+      "other"
+    ],
+    "result": {
+      "action": {
+        "label": "travel_search_rooms",
+        "confidence": 0.8497782349586487
+      }
+    }
+  },
+  {
+    "text": "Recommend hotels in Paris with a spa.",
+    "service": {
+      "service": {
+        "label": "hotels",
+        "confidence": 0.9991227984428406
+      }
+    },
+    "candidates": [
+      "travel_search_hotels",
+      "travel_get_hotel",
+      "travel_search_rooms",
+      "travel_get_hotel_amenities",
+      "travel_get_hotel_reviews",
+      "travel_get_rate_rules",
+      "travel_list_hotel_brands",
+      "travel_list_bookings",
+      "travel_get_booking",
+      "travel_create_booking",
+      "travel_modify_booking",
+      "travel_cancel_booking",
+      "travel_watch_availability",
+      "travel_cancel_watch",
+      "travel_get_watch",
+      "planning_or_reasoning",
+      "other"
+    ],
+    "result": {
+      "action": {
+        "label": "travel_get_hotel_amenities",
+        "confidence": 0.9922630786895752
+      }
+    }
+  },
+  {
+    "text": "Book a room at the Ritz in London for next Friday.",
+    "service": {
+      "service": {
+        "label": "hotels",
+        "confidence": 0.8955141305923462
+      }
+    },
+    "candidates": [
+      "travel_search_hotels",
+      "travel_get_hotel",
+      "travel_search_rooms",
+      "travel_get_hotel_amenities",
+      "travel_get_hotel_reviews",
+      "travel_get_rate_rules",
+      "travel_list_hotel_brands",
+      "travel_list_bookings",
+      "travel_get_booking",
+      "travel_create_booking",
+      "travel_modify_booking",
+      "travel_cancel_booking",
+      "travel_watch_availability",
+      "travel_cancel_watch",
+      "travel_get_watch",
+      "planning_or_reasoning",
+      "other"
+    ],
+    "result": {
+      "action": {
+        "label": "travel_get_hotel",
+        "confidence": 0.5772258639335632
+      }
+    }
+  },
+  {
+    "text": "What amenities does the Park Hyatt have?",
+    "service": {
+      "service": {
+        "label": "other",
+        "confidence": 0.37135884165763855
+      }
+    },
+    "candidates": [
+      "planning_or_reasoning",
+      "other"
+    ],
+    "result": {
+      "action": {
+        "label": "planning_or_reasoning",
+        "confidence": 0.9938336610794067
+      }
+    }
+  },
+  {
+    "text": "Find flights from Boston to Rome on July 12 for two passengers in economy.",
+    "service": {
+      "service": {
+        "label": "flights",
+        "confidence": 0.9846081137657166
+      }
+    },
+    "candidates": [
+      "travel_search_flights",
+      "travel_get_flight",
+      "travel_get_fare_rules",
+      "travel_get_baggage_policy",
+      "travel_list_airports",
+      "travel_list_bookings",
+      "travel_get_booking",
+      "travel_create_booking",
+      "travel_modify_booking",
+      "travel_cancel_booking",
+      "travel_watch_availability",
+      "travel_cancel_watch",
+      "travel_get_watch",
+      "planning_or_reasoning",
+      "other"
+    ],
+    "result": {
+      "action": {
+        "label": "travel_search_flights",
+        "confidence": 0.9997909665107727
+      }
+    }
+  },
+  {
+    "text": "Show me vegan restaurants in Phoenix.",
+    "service": {
+      "service": {
+        "label": "dining",
+        "confidence": 0.9634828567504883
+      }
+    },
+    "candidates": [
+      "dining_list_cuisines",
+      "dining_list_neighborhoods",
+      "dining_search_venues",
+      "dining_get_venue",
+      "dining_get_menu",
+      "dining_check_availability",
+      "dining_list_reservations",
+      "dining_get_reservation",
+      "dining_create_reservation",
+      "dining_modify_reservation",
+      "dining_cancel_reservation",
+      "dining_watch_availability",
+      "dining_cancel_watch",
+      "dining_get_watch",
+      "planning_or_reasoning",
+      "other"
+    ],
+    "result": {
+      "action": {
+        "label": "dining_search_venues",
+        "confidence": 0.9068478941917419
+      }
+    }
+  },
+  {
+    "text": "Compare the hotels and build an itinerary with restaurants nearby.",
+    "service": {
+      "service": {
+        "label": "planning_or_reasoning",
+        "confidence": 0.9415062665939331
+      }
+    },
+    "candidates": [
+      "planning_or_reasoning",
+      "other"
+    ],
+    "result": {
+      "action": {
+        "label": "planning_or_reasoning",
+        "confidence": 0.9999083280563354
+      }
+    }
+  }
+]

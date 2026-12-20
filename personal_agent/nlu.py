@@ -93,7 +93,8 @@ class TurnAnalyzer:
         import torch
         model=self.model
         from .gliner_schema import (classification_schema,dialogue_schema,action_schema,entity_labels,
-            canonical_entity_type,COMPLEXITY_VALUES,SCHEMA_VERSION as GLINER_SCHEMA_VERSION)
+            canonical_entity_type,canonical_action,parameter_fields,parameter_schema,
+            COMPLEXITY_VALUES,SCHEMA_VERSION as GLINER_SCHEMA_VERSION)
         contextual=bool(classification_text and classification_text!=text)
         schema=classification_schema(model,topics,dialogue=not contextual)
         from .nlu_schema import ACTION_LABELS
@@ -117,15 +118,44 @@ class TurnAnalyzer:
         from .nlu_policy import reasoning_route,route_action
         core={'complexity':labels['complexity'][0],'confidence':{k:min(v['confidence'] for v in values) for k,values in heads.items()}}
         reasoning=reasoning_route(core,config.NLU_CONFIDENCE,raw)
+        fields=parameter_fields(labels['topics'])
         entity_schema=model.create_schema().entities(entity_labels(labels['topics']))
         entity_started=time.monotonic()
         with torch.inference_mode():extracted=model.extract(text,entity_schema,include_confidence=True,include_spans=True)
         raw['_inference_timings_ms']={'classification':classification_ms,'entities':round((time.monotonic()-entity_started)*1000,2)}
+        if fields:
+            parameter_started=time.monotonic()
+            with torch.inference_mode():parameters=model.extract(text,parameter_schema(model,labels['topics']),include_confidence=True,include_spans=True)
+            raw['_inference_timings_ms']['parameters']=round((time.monotonic()-parameter_started)*1000,2)
+            raw['_structured_parameters']=parameters
+            structured={kind:[] for kind in fields}
+            for record in parameters.get('request_parameters',[]):
+                for kind,values in record.items():
+                    if kind not in fields:raise ValueError('Unknown structured parameter')
+                    if values is None:continue
+                    if not isinstance(values,list):raise ValueError('Invalid structured parameter list')
+                    structured[kind].extend(values)
+            raw['_parameter_ner_candidates']={}
+            for kind,values in structured.items():
+                if not values:continue
+                # Structured fields own these semantic roles. Keep disjoint
+                # NER candidates too, so a conflicting/omitted count is still
+                # reviewed rather than hidden by a single field prediction.
+                old=[]
+                for name in list(extracted.get('entities',{})):
+                    if canonical_entity_type(name)==kind:
+                        old.extend(extracted['entities'].pop(name))
+                raw['_parameter_ner_candidates'][kind]=old
+                disjoint=[v for v in old if not any(
+                    max(v['start'],s['start'])<min(v['end'],s['end']) for s in values)]
+                extracted.setdefault('entities',{})[kind]=values+disjoint
         if not reasoning:
             action_started=time.monotonic()
-            with torch.inference_mode():action_result=model.extract(classification_text or text,action_schema(model,ACTION_LABELS),include_confidence=True)
+            with torch.inference_mode():action_result=model.extract(classification_text or text,action_schema(model,ACTION_LABELS,travel='Travel' in labels['topics']),include_confidence=True)
             raw['_inference_timings_ms']['action']=round((time.monotonic()-action_started)*1000,2)
-            raw['action']=action_result['action'];heads['action']=choices('action')
+            raw['_model_action']=dict(action_result['action'])
+            raw['action']={**action_result['action'],'label':canonical_action(action_result['action']['label'])}
+            heads['action']=choices('action')
             labels['action']=[v['label'] for v in heads['action']]
         else:
             labels['action']=['planning_or_reasoning']
@@ -139,6 +169,17 @@ class TurnAnalyzer:
                         'source_message':message,'confidence':value['confidence'],'condition':'stated'})
                     entities.append(entity.model_dump())
                 except (ValueError,TypeError,KeyError):invalid_entities+=1
+        # A generic date is redundant when the model identified the exact same
+        # span as a confident date role. Unmatched or uncertain dates remain
+        # candidates for the unchanged fallback and source/span validation.
+        date_roles={'check_in','check_out','departure_date','return_date'}
+        date_types={}
+        for entity in entities:
+            if entity['type'] in date_roles and entity['confidence']>=config.NLU_CONFIDENCE:
+                date_types.setdefault((entity['start'],entity['end']),set()).add(entity['type'])
+        covered_dates={span for span,kinds in date_types.items() if len(kinds)==1}
+        raw['_subsumed_entity_spans']=[e for e in entities if e['type']=='date' and (e['start'],e['end']) in covered_dates]
+        entities=[e for e in entities if e not in raw['_subsumed_entity_spans']]
         raw['_action_classification_skipped']=reasoning
         raw['_semantic_schema_version']=GLINER_SCHEMA_VERSION
         raw['_classification_input_scope']='current_prompt_only'

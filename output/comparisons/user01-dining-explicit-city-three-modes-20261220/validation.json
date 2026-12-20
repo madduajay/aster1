@@ -1,0 +1,55 @@
+{
+  "execution_checks": [
+    {
+      "mode": "auto",
+      "message_id": 10465,
+      "same_prompt": true,
+      "run_completed": true,
+      "runtime_error": null,
+      "analysis_accepted": true,
+      "fresh_tool_calls": 1,
+      "tool_statuses": [
+        "needs_input"
+      ],
+      "record_count": 0,
+      "request_fulfilled": false,
+      "raw_prompt_l0_copies": 1,
+      "recovery_needed": false
+    },
+    {
+      "mode": "laya",
+      "message_id": 10467,
+      "same_prompt": true,
+      "run_completed": true,
+      "runtime_error": null,
+      "analysis_accepted": true,
+      "fresh_tool_calls": 1,
+      "tool_statuses": [
+        "completed"
+      ],
+      "record_count": 0,
+      "request_fulfilled": false,
+      "raw_prompt_l0_copies": 1,
+      "recovery_needed": false
+    },
+    {
+      "mode": "llm",
+      "message_id": 10469,
+      "same_prompt": true,
+      "run_completed": true,
+      "runtime_error": null,
+      "analysis_accepted": true,
+      "fresh_tool_calls": 1,
+      "tool_statuses": [
+        "completed"
+      ],
+      "record_count": 0,
+      "request_fulfilled": false,
+      "raw_prompt_l0_copies": 1,
+      "recovery_needed": false
+    }
+  ],
+  "behavioral_success": false,
+  "tracked_files_unchanged": true,
+  "changed_tracked_files": []
+}

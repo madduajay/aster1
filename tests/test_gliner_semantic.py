@@ -81,6 +81,8 @@ def test_native_labels_map_to_canonical_fields_without_reading_user_text(databas
         def __init__(self):self.heads=[]
         def classification(self,name,*args,**kwargs):self.heads.append(name);return self
         def entities(self,*args,**kwargs):return self
+        def structure(self,name):self.heads.append(name);return self
+        def field(self,*args,**kwargs):return self
     text='Find two rooms for three guests';history='CURRENT REQUEST: '+text+'\nPRIOR CONTEXT: museums in Lisbon'
     class Model:
         def __init__(self):self.calls=[]
@@ -91,7 +93,8 @@ def test_native_labels_map_to_canonical_fields_without_reading_user_text(databas
                 'intents':[{'label':'recommend','confidence':.92}],
                 'complexity':{'label':'single_lookup','confidence':.93}}
             if 'dialogue_act' in schema.heads:return {'dialogue_act':{'label':'follow_up','confidence':.94}}
-            if 'action' in schema.heads:return {'action':{'label':'travel_search_rooms','confidence':.95}}
+            if 'action' in schema.heads:return {'action':{'label':'dated hotel search','confidence':.95}}
+            if 'request_parameters' in schema.heads:return {'request_parameters':[{'adults':[{'text':'three guests','start':19,'end':31,'confidence':.82}]}]}
             return {'entities':{'number of guests':[{'text':'three guests','start':19,'end':31,'confidence':.82}]}}
     a=TurnAnalyzer(database);a.model=Model()
     try:
@@ -103,4 +106,85 @@ def test_native_labels_map_to_canonical_fields_without_reading_user_text(databas
         assert a.model.calls[0][0]==text
         assert a.model.calls[1]==(history,['dialogue_act'])
         assert raw['_model_complexity']['label']=='single_lookup'
+        assert p.action=='travel_search_rooms' and p.confidence['action']==.95
+        assert raw['_model_action']=={'label':'dated hotel search','confidence':.95}
+    finally:a.laya.close();a.executor.shutdown(wait=False)
+
+
+@pytest.mark.parametrize('quantity_score',[.79,.8,.97])
+@pytest.mark.parametrize('conflict',[None,'structured','ner'])
+def test_native_structured_roles_keep_scores_spans_and_conflicting_counts(database,fake_tensor_runtime,quantity_score,conflict):
+    text='Find 3 five-star hotels, or 4 hotels, for 2 guests in Oslo.'
+    def span(value,score):
+        start=text.index(value)
+        return dict(text=value,start=start,end=start+len(value),confidence=score)
+    class Schema:
+        def __init__(self):self.heads=[]
+        def classification(self,name,*args,**kwargs):self.heads.append(name);return self
+        def entities(self,*args,**kwargs):return self
+        def structure(self,name):self.heads.append(name);return self
+        def field(self,*args,**kwargs):return self
+    class Model:
+        def create_schema(self):return Schema()
+        def extract(self,source,schema,**kwargs):
+            assert source==text
+            if 'complexity' in schema.heads:return {
+                'topics':[{'label':'Travel','confidence':.99}],
+                'intents':[{'label':'recommend','confidence':.99}],
+                'complexity':{'label':'single_lookup','confidence':.99},
+                'dialogue_act':{'label':'standalone_request','confidence':.99}}
+            if 'action' in schema.heads:return {'action':{'label':'dated hotel search','confidence':.94}}
+            if 'request_parameters' in schema.heads:return {'request_parameters':[{
+                'quantity':[span('3',quantity_score)]+([span('4',.95)] if conflict=='structured' else []),
+                'star_rating':[span('five-star',.91)],'adults':[span('2',.93)],'rooms':[]}]}
+            return {'entities':{'city':[span('Oslo',.99)],'quantity':[span('3',.6)]+([span('4',.95)] if conflict=='ner' else []),
+                'number of guests':[span('2 guests',.9)]}}
+    a=TurnAnalyzer(database);a.model=Model()
+    try:
+        p,raw=a._extract(text,19,['Travel'])
+        selection=select(p,raw,text,.8)
+        quantity=next(e for e in p.entities if e.type=='quantity' and e.text=='3')
+        assert quantity.confidence==quantity_score and quantity.source_message==19
+        assert text[quantity.start:quantity.end]==quantity.text
+        assert p.confidence['action']==.94 and p.action=='travel_search_rooms'
+        assert (selection['pending'].get('entities') is not None)==(quantity_score<.8 or conflict is not None)
+        if conflict:
+            assert {e.text for e in p.entities if e.type=='quantity'}=={'3','4'}
+            assert selection['entity_conflicts']
+        assert raw['_parameter_ner_candidates']['quantity'][0]['confidence']==.6
+    finally:a.laya.close();a.executor.shutdown(wait=False)
+
+
+@pytest.mark.parametrize('role_score,ambiguous,covered',[(.79,False,False),(.8,False,True),(.99,False,True),(.99,True,False)])
+def test_generic_date_deduplication_preserves_unmatched_and_ambiguous_evidence(database,fake_tensor_runtime,role_score,ambiguous,covered):
+    text='Arrive May 12 and consider May 14.'
+    def span(value,score):
+        start=text.index(value)
+        return dict(text=value,start=start,end=start+len(value),confidence=score)
+    class Schema:
+        def __init__(self):self.heads=[]
+        def classification(self,name,*args,**kwargs):self.heads.append(name);return self
+        def entities(self,*args,**kwargs):return self
+        def structure(self,name):self.heads.append(name);return self
+        def field(self,*args,**kwargs):return self
+    class Model:
+        def create_schema(self):return Schema()
+        def extract(self,source,schema,**kwargs):
+            if 'complexity' in schema.heads:return {
+                'topics':[{'label':'Travel','confidence':.99}],
+                'intents':[{'label':'recommend','confidence':.99}],
+                'complexity':{'label':'single_lookup','confidence':.99},
+                'dialogue_act':{'label':'standalone_request','confidence':.99}}
+            if 'action' in schema.heads:return {'action':{'label':'dated hotel search','confidence':.94}}
+            if 'request_parameters' in schema.heads:return {'request_parameters':[]}
+            return {'entities':{'date':[span('May 12',.6),span('May 14',.7)],
+                'check_in':[span('May 12',role_score)],'check_out':[span('May 12',.99)] if ambiguous else []}}
+    a=TurnAnalyzer(database);a.model=Model()
+    try:
+        p,raw=a._extract(text,11,['Travel'])
+        dates=[e.text for e in p.entities if e.type=='date']
+        assert ('May 12' not in dates)==covered
+        assert 'May 14' in dates
+        assert next(e for e in p.entities if e.type=='check_in').confidence==role_score
+        assert 'entities' in select(p,raw,text,.8)['pending']
     finally:a.laya.close();a.executor.shutdown(wait=False)

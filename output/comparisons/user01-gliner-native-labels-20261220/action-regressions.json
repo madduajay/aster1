@@ -1,0 +1,162 @@
+[
+  {
+    "text": "Show me 3 five-star hotels in New York with a swimming pool for 2 people and 1 room, check in 2026-12-21 and check out 2026-12-30.",
+    "variant": "baseline",
+    "result": {
+      "action": {
+        "label": "travel_search_rooms",
+        "confidence": 0.6289529800415039
+      }
+    }
+  },
+  {
+    "text": "Show me 3 five-star hotels in New York with a swimming pool for 2 people and 1 room, check in 2026-12-21 and check out 2026-12-30.",
+    "variant": "travel_search_hotels",
+    "result": {
+      "action": {
+        "label": "dated hotel search",
+        "confidence": 0.8901033401489258
+      }
+    }
+  },
+  {
+    "text": "Show me 3 five-star hotels in New York with a swimming pool for 2 people and 1 room, check in 2026-12-21 and check out 2026-12-30.",
+    "variant": "hotel search",
+    "result": {
+      "action": {
+        "label": "dated hotel search",
+        "confidence": 0.8580856323242188
+      }
+    }
+  },
+  {
+    "text": "Show me 3 five-star hotels in New York with a swimming pool for 2 people and 1 room, check in 2026-12-21 and check out 2026-12-30.",
+    "variant": "hotel recommendations",
+    "result": {
+      "action": {
+        "label": "dated hotel search",
+        "confidence": 0.9185638427734375
+      }
+    }
+  },
+  {
+    "text": "Recommend hotels in Paris with a spa.",
+    "variant": "baseline",
+    "result": {
+      "action": {
+        "label": "travel_get_hotel_amenities",
+        "confidence": 0.981172502040863
+      }
+    }
+  },
+  {
+    "text": "Recommend hotels in Paris with a spa.",
+    "variant": "travel_search_hotels",
+    "result": {
+      "action": {
+        "label": "travel_get_hotel_amenities",
+        "confidence": 0.9852286577224731
+      }
+    }
+  },
+  {
+    "text": "Recommend hotels in Paris with a spa.",
+    "variant": "hotel search",
+    "result": {
+      "action": {
+        "label": "travel_get_hotel_amenities",
+        "confidence": 0.9813917875289917
+      }
+    }
+  },
+  {
+    "text": "Recommend hotels in Paris with a spa.",
+    "variant": "hotel recommendations",
+    "result": {
+      "action": {
+        "label": "travel_get_hotel_amenities",
+        "confidence": 0.9671858549118042
+      }
+    }
+  },
+  {
+    "text": "Show me some hotels in Lisbon.",
+    "variant": "baseline",
+    "result": {
+      "action": {
+        "label": "travel_search_hotels",
+        "confidence": 0.3512910306453705
+      }
+    }
+  },
+  {
+    "text": "Show me some hotels in Lisbon.",
+    "variant": "travel_search_hotels",
+    "result": {
+      "action": {
+        "label": "catalog_search_cities",
+        "confidence": 0.6296069622039795
+      }
+    }
+  },
+  {
+    "text": "Show me some hotels in Lisbon.",
+    "variant": "hotel search",
+    "result": {
+      "action": {
+        "label": "catalog_search_cities",
+        "confidence": 0.5442173480987549
+      }
+    }
+  },
+  {
+    "text": "Show me some hotels in Lisbon.",
+    "variant": "hotel recommendations",
+    "result": {
+      "action": {
+        "label": "catalog_search_cities",
+        "confidence": 0.5126959681510925
+      }
+    }
+  },
+  {
+    "text": "What amenities does the Park Hyatt have?",
+    "variant": "baseline",
+    "result": {
+      "action": {
+        "label": "travel_get_hotel_amenities",
+        "confidence": 0.9987232089042664
+      }
+    }
+  },
+  {
+    "text": "What amenities does the Park Hyatt have?",
+    "variant": "travel_search_hotels",
+    "result": {
+      "action": {
+        "label": "travel_get_hotel_amenities",
+        "confidence": 0.9994274377822876
+      }
+    }
+  },
+  {
+    "text": "What amenities does the Park Hyatt have?",
+    "variant": "hotel search",
+    "result": {
+      "action": {
+        "label": "travel_get_hotel_amenities",
+        "confidence": 0.9992088675498962
+      }
+    }
+  },
+  {
+    "text": "What amenities does the Park Hyatt have?",
+    "variant": "hotel recommendations",
+    "result": {
+      "action": {
+        "label": "travel_get_hotel_amenities",
+        "confidence": 0.9993366599082947
+      }
+    }
+  }
+]

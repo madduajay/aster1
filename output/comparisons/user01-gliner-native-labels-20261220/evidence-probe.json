@@ -1,0 +1,38 @@
+[
+  {
+    "variant": "json_evidence",
+    "result": {
+      "action": {
+        "label": "travel_search_rooms",
+        "confidence": 0.7570586204528809
+      }
+    }
+  },
+  {
+    "variant": "named_evidence",
+    "result": {
+      "action": {
+        "label": "travel_search_rooms",
+        "confidence": 0.6928386092185974
+      }
+    }
+  },
+  {
+    "variant": "contrastive_descriptions",
+    "result": {
+      "action": {
+        "label": "travel_search_hotels",
+        "confidence": 0.8136835098266602
+      }
+    }
+  },
+  {
+    "variant": "contrastive_evidence",
+    "result": {
+      "action": {
+        "label": "travel_search_hotels",
+        "confidence": 0.4288429915904999
+      }
+    }
+  }
+]

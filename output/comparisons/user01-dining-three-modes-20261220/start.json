@@ -1,0 +1,11 @@
+{
+  "started_at": 1797807990.44555,
+  "max_message_id": 10458,
+  "max_event_id": 128026,
+  "prompt": "Show me 4 vegetarian-friendly Italian restaurants in Scottsdale with outdoor seating and a quiet atmosphere.",
+  "modes": [
+    "auto",
+    "laya",
+    "llm"
+  ]
+}
