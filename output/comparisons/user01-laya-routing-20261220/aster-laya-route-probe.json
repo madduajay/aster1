@@ -1,0 +1,839 @@
+[
+  {
+    "case": "hotel",
+    "seconds": 0.4343736250884831,
+    "model": "laya-rl-agent",
+    "answers": {
+      "work": {
+        "type": "choice",
+        "choice": "lookup",
+        "probabilities": {
+          "lookup": 0.8766,
+          "reasoning": 0.0313,
+          "change": 0.0292,
+          "other": 0.0629
+        },
+        "confidence": 0.6386,
+        "answer_confidence": 0.8766,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "complexity": {
+        "type": "choice",
+        "choice": "low",
+        "probabilities": {
+          "low": 0.8146,
+          "medium": 0.1549,
+          "high": 0.0306
+        },
+        "confidence": 0.4879,
+        "answer_confidence": 0.8146,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "intents_0": {
+        "type": "choice",
+        "choice": "recommend",
+        "probabilities": {
+          "answer_question": 0.0264,
+          "explain": 0.0021,
+          "research": 0.0037,
+          "recommend": 0.7526,
+          "compare": 0.0091,
+          "plan": 0.1069,
+          "none": 0.0992
+        },
+        "confidence": 0.5609,
+        "answer_confidence": 0.7526,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "dialogue_act": {
+        "type": "choice",
+        "choice": "standalone_request",
+        "probabilities": {
+          "standalone_request": 0.5352,
+          "follow_up": 0.0713,
+          "clarification_answer": 0.0774,
+          "correction": 0.0541,
+          "acknowledgement": 0.0522,
+          "topic_switch": 0.0909,
+          "topic_return": 0.1189
+        },
+        "confidence": 0.2271,
+        "answer_confidence": 0.5352,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "compare": {
+        "type": "choice",
+        "choice": "B",
+        "probabilities": {
+          "A": 0.2708,
+          "B": 0.7292
+        },
+        "confidence": 0.1574,
+        "answer_confidence": 0.7292,
+        "action": {
+          "act_probability": 1.0
+        }
+      }
+    },
+    "usage": {
+      "input_tokens": 505,
+      "output_tokens": 0,
+      "state_tokens": 39,
+      "state_tokens_dropped": 0,
+      "truncated": false,
+      "truncated_questions": []
+    }
+  },
+  {
+    "case": "comparison",
+    "seconds": 0.38130195811390877,
+    "model": "laya-rl-agent",
+    "answers": {
+      "work": {
+        "type": "choice",
+        "choice": "change",
+        "probabilities": {
+          "lookup": 0.2648,
+          "reasoning": 0.1458,
+          "change": 0.4813,
+          "other": 0.1082
+        },
+        "confidence": 0.1163,
+        "answer_confidence": 0.4813,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "complexity": {
+        "type": "choice",
+        "choice": "high",
+        "probabilities": {
+          "low": 0.1608,
+          "medium": 0.0819,
+          "high": 0.7572
+        },
+        "confidence": 0.3542,
+        "answer_confidence": 0.7572,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "intents_0": {
+        "type": "choice",
+        "choice": "compare",
+        "probabilities": {
+          "answer_question": 0.0007,
+          "explain": 0.0019,
+          "research": 0.0009,
+          "recommend": 0.0245,
+          "compare": 0.9684,
+          "plan": 0.0021,
+          "none": 0.0015
+        },
+        "confidence": 0.9135,
+        "answer_confidence": 0.9684,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "dialogue_act": {
+        "type": "choice",
+        "choice": "standalone_request",
+        "probabilities": {
+          "standalone_request": 0.4332,
+          "follow_up": 0.0555,
+          "clarification_answer": 0.0635,
+          "correction": 0.0387,
+          "acknowledgement": 0.0149,
+          "topic_switch": 0.2165,
+          "topic_return": 0.1778
+        },
+        "confidence": 0.2164,
+        "answer_confidence": 0.4332,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "compare": {
+        "type": "choice",
+        "choice": "A",
+        "probabilities": {
+          "A": 0.9706,
+          "B": 0.0294
+        },
+        "confidence": 0.8089,
+        "answer_confidence": 0.9706,
+        "action": {
+          "act_probability": 1.0
+        }
+      }
+    },
+    "usage": {
+      "input_tokens": 555,
+      "output_tokens": 0,
+      "state_tokens": 49,
+      "state_tokens_dropped": 0,
+      "truncated": false,
+      "truncated_questions": []
+    }
+  },
+  {
+    "case": "comparison_context",
+    "seconds": 0.6384915001690388,
+    "model": "laya-rl-agent",
+    "answers": {
+      "work": {
+        "type": "choice",
+        "choice": "lookup",
+        "probabilities": {
+          "lookup": 0.6133,
+          "reasoning": 0.1405,
+          "change": 0.14,
+          "other": 0.1061
+        },
+        "confidence": 0.2145,
+        "answer_confidence": 0.6133,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "complexity": {
+        "type": "choice",
+        "choice": "low",
+        "probabilities": {
+          "low": 0.5552,
+          "medium": 0.1444,
+          "high": 0.3004
+        },
+        "confidence": 0.1194,
+        "answer_confidence": 0.5552,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "intents_0": {
+        "type": "choice",
+        "choice": "compare",
+        "probabilities": {
+          "answer_question": 0.0956,
+          "explain": 0.0209,
+          "research": 0.0288,
+          "recommend": 0.2007,
+          "compare": 0.3766,
+          "plan": 0.0271,
+          "none": 0.2503
+        },
+        "confidence": 0.2077,
+        "answer_confidence": 0.3766,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "dialogue_act": {
+        "type": "choice",
+        "choice": "standalone_request",
+        "probabilities": {
+          "standalone_request": 0.9852,
+          "follow_up": 0.005,
+          "clarification_answer": 0.0026,
+          "correction": 0.0016,
+          "acknowledgement": 0.0012,
+          "topic_switch": 0.0015,
+          "topic_return": 0.003
+        },
+        "confidence": 0.9477,
+        "answer_confidence": 0.9852,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "compare": {
+        "type": "choice",
+        "choice": "A",
+        "probabilities": {
+          "A": 0.6838,
+          "B": 0.3162
+        },
+        "confidence": 0.0998,
+        "answer_confidence": 0.6838,
+        "action": {
+          "act_probability": 1.0
+        }
+      }
+    },
+    "usage": {
+      "input_tokens": 1055,
+      "output_tokens": 0,
+      "state_tokens": 149,
+      "state_tokens_dropped": 0,
+      "truncated": false,
+      "truncated_questions": []
+    }
+  },
+  {
+    "case": "dining",
+    "seconds": 0.28042837511748075,
+    "model": "laya-rl-agent",
+    "answers": {
+      "work": {
+        "type": "choice",
+        "choice": "lookup",
+        "probabilities": {
+          "lookup": 0.5464,
+          "reasoning": 0.0791,
+          "change": 0.1138,
+          "other": 0.2607
+        },
+        "confidence": 0.1858,
+        "answer_confidence": 0.5464,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "complexity": {
+        "type": "choice",
+        "choice": "low",
+        "probabilities": {
+          "low": 0.6531,
+          "medium": 0.281,
+          "high": 0.0658
+        },
+        "confidence": 0.2591,
+        "answer_confidence": 0.6531,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "intents_0": {
+        "type": "choice",
+        "choice": "recommend",
+        "probabilities": {
+          "answer_question": 0.0016,
+          "explain": 0.0003,
+          "research": 0.0004,
+          "recommend": 0.9913,
+          "compare": 0.0004,
+          "plan": 0.0019,
+          "none": 0.0041
+        },
+        "confidence": 0.9681,
+        "answer_confidence": 0.9913,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "dialogue_act": {
+        "type": "choice",
+        "choice": "standalone_request",
+        "probabilities": {
+          "standalone_request": 0.8637,
+          "follow_up": 0.0173,
+          "clarification_answer": 0.0227,
+          "correction": 0.0125,
+          "acknowledgement": 0.0206,
+          "topic_switch": 0.0401,
+          "topic_return": 0.023
+        },
+        "confidence": 0.6744,
+        "answer_confidence": 0.8637,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "compare": {
+        "type": "choice",
+        "choice": "B",
+        "probabilities": {
+          "A": 0.1833,
+          "B": 0.8167
+        },
+        "confidence": 0.3128,
+        "answer_confidence": 0.8167,
+        "action": {
+          "act_probability": 1.0
+        }
+      }
+    },
+    "usage": {
+      "input_tokens": 360,
+      "output_tokens": 0,
+      "state_tokens": 10,
+      "state_tokens_dropped": 0,
+      "truncated": false,
+      "truncated_questions": []
+    }
+  },
+  {
+    "case": "spending",
+    "seconds": 0.2882747920230031,
+    "model": "laya-rl-agent",
+    "answers": {
+      "work": {
+        "type": "choice",
+        "choice": "other",
+        "probabilities": {
+          "lookup": 0.3287,
+          "reasoning": 0.118,
+          "change": 0.0505,
+          "other": 0.5028
+        },
+        "confidence": 0.1961,
+        "answer_confidence": 0.5028,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "complexity": {
+        "type": "choice",
+        "choice": "low",
+        "probabilities": {
+          "low": 0.575,
+          "medium": 0.2814,
+          "high": 0.1436
+        },
+        "confidence": 0.1319,
+        "answer_confidence": 0.575,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "intents_0": {
+        "type": "choice",
+        "choice": "answer_question",
+        "probabilities": {
+          "answer_question": 0.8267,
+          "explain": 0.0029,
+          "research": 0.0944,
+          "recommend": 0.0015,
+          "compare": 0.0058,
+          "plan": 0.0017,
+          "none": 0.0671
+        },
+        "confidence": 0.6771,
+        "answer_confidence": 0.8267,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "dialogue_act": {
+        "type": "choice",
+        "choice": "clarification_answer",
+        "probabilities": {
+          "standalone_request": 0.0833,
+          "follow_up": 0.1757,
+          "clarification_answer": 0.2245,
+          "correction": 0.12,
+          "acknowledgement": 0.0971,
+          "topic_switch": 0.1027,
+          "topic_return": 0.1968
+        },
+        "confidence": 0.0327,
+        "answer_confidence": 0.2245,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "compare": {
+        "type": "choice",
+        "choice": "B",
+        "probabilities": {
+          "A": 0.3943,
+          "B": 0.6057
+        },
+        "confidence": 0.0325,
+        "answer_confidence": 0.6057,
+        "action": {
+          "act_probability": 1.0
+        }
+      }
+    },
+    "usage": {
+      "input_tokens": 365,
+      "output_tokens": 0,
+      "state_tokens": 11,
+      "state_tokens_dropped": 0,
+      "truncated": false,
+      "truncated_questions": []
+    }
+  },
+  {
+    "case": "mixed",
+    "seconds": 0.29457012517377734,
+    "model": "laya-rl-agent",
+    "answers": {
+      "work": {
+        "type": "choice",
+        "choice": "lookup",
+        "probabilities": {
+          "lookup": 0.5556,
+          "reasoning": 0.0843,
+          "change": 0.1467,
+          "other": 0.2134
+        },
+        "confidence": 0.1732,
+        "answer_confidence": 0.5556,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "complexity": {
+        "type": "choice",
+        "choice": "low",
+        "probabilities": {
+          "low": 0.6805,
+          "medium": 0.2129,
+          "high": 0.1065
+        },
+        "confidence": 0.2447,
+        "answer_confidence": 0.6805,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "intents_0": {
+        "type": "choice",
+        "choice": "plan",
+        "probabilities": {
+          "answer_question": 0.0008,
+          "explain": 0.0002,
+          "research": 0.0003,
+          "recommend": 0.2231,
+          "compare": 0.0002,
+          "plan": 0.775,
+          "none": 0.0004
+        },
+        "confidence": 0.719,
+        "answer_confidence": 0.775,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "dialogue_act": {
+        "type": "choice",
+        "choice": "standalone_request",
+        "probabilities": {
+          "standalone_request": 0.6422,
+          "follow_up": 0.0513,
+          "clarification_answer": 0.0699,
+          "correction": 0.0338,
+          "acknowledgement": 0.0436,
+          "topic_switch": 0.0843,
+          "topic_return": 0.0749
+        },
+        "confidence": 0.3441,
+        "answer_confidence": 0.6422,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "compare": {
+        "type": "choice",
+        "choice": "B",
+        "probabilities": {
+          "A": 0.3599,
+          "B": 0.6401
+        },
+        "confidence": 0.0574,
+        "answer_confidence": 0.6401,
+        "action": {
+          "act_probability": 1.0
+        }
+      }
+    },
+    "usage": {
+      "input_tokens": 390,
+      "output_tokens": 0,
+      "state_tokens": 16,
+      "state_tokens_dropped": 0,
+      "truncated": false,
+      "truncated_questions": []
+    }
+  },
+  {
+    "case": "booking",
+    "seconds": 0.28076608292758465,
+    "model": "laya-rl-agent",
+    "answers": {
+      "work": {
+        "type": "choice",
+        "choice": "change",
+        "probabilities": {
+          "lookup": 0.2061,
+          "reasoning": 0.1511,
+          "change": 0.3224,
+          "other": 0.3204
+        },
+        "confidence": 0.0329,
+        "answer_confidence": 0.3224,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "complexity": {
+        "type": "choice",
+        "choice": "medium",
+        "probabilities": {
+          "low": 0.3944,
+          "medium": 0.4172,
+          "high": 0.1883
+        },
+        "confidence": 0.0478,
+        "answer_confidence": 0.4172,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "intents_0": {
+        "type": "choice",
+        "choice": "plan",
+        "probabilities": {
+          "answer_question": 0.005,
+          "explain": 0.0006,
+          "research": 0.0006,
+          "recommend": 0.0777,
+          "compare": 0.0008,
+          "plan": 0.911,
+          "none": 0.0042
+        },
+        "confidence": 0.8213,
+        "answer_confidence": 0.911,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "dialogue_act": {
+        "type": "choice",
+        "choice": "standalone_request",
+        "probabilities": {
+          "standalone_request": 0.9479,
+          "follow_up": 0.0075,
+          "clarification_answer": 0.0106,
+          "correction": 0.0049,
+          "acknowledgement": 0.0051,
+          "topic_switch": 0.0094,
+          "topic_return": 0.0147
+        },
+        "confidence": 0.8489,
+        "answer_confidence": 0.9479,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "compare": {
+        "type": "choice",
+        "choice": "B",
+        "probabilities": {
+          "A": 0.0936,
+          "B": 0.9064
+        },
+        "confidence": 0.5517,
+        "answer_confidence": 0.9064,
+        "action": {
+          "act_probability": 1.0
+        }
+      }
+    },
+    "usage": {
+      "input_tokens": 345,
+      "output_tokens": 0,
+      "state_tokens": 7,
+      "state_tokens_dropped": 0,
+      "truncated": false,
+      "truncated_questions": []
+    }
+  },
+  {
+    "case": "general",
+    "seconds": 0.27975362492725253,
+    "model": "laya-rl-agent",
+    "answers": {
+      "work": {
+        "type": "choice",
+        "choice": "reasoning",
+        "probabilities": {
+          "lookup": 0.1556,
+          "reasoning": 0.5077,
+          "change": 0.0712,
+          "other": 0.2654
+        },
+        "confidence": 0.1532,
+        "answer_confidence": 0.5077,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "complexity": {
+        "type": "choice",
+        "choice": "high",
+        "probabilities": {
+          "low": 0.2343,
+          "medium": 0.3582,
+          "high": 0.4075
+        },
+        "confidence": 0.0228,
+        "answer_confidence": 0.4075,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "intents_0": {
+        "type": "choice",
+        "choice": "explain",
+        "probabilities": {
+          "answer_question": 0.0065,
+          "explain": 0.983,
+          "research": 0.0026,
+          "recommend": 0.0014,
+          "compare": 0.0014,
+          "plan": 0.0005,
+          "none": 0.0045
+        },
+        "confidence": 0.9424,
+        "answer_confidence": 0.983,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "dialogue_act": {
+        "type": "choice",
+        "choice": "topic_switch",
+        "probabilities": {
+          "standalone_request": 0.2289,
+          "follow_up": 0.0655,
+          "clarification_answer": 0.1763,
+          "correction": 0.0413,
+          "acknowledgement": 0.0574,
+          "topic_switch": 0.3283,
+          "topic_return": 0.1022
+        },
+        "confidence": 0.1179,
+        "answer_confidence": 0.3283,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "compare": {
+        "type": "choice",
+        "choice": "A",
+        "probabilities": {
+          "A": 0.6304,
+          "B": 0.3696
+        },
+        "confidence": 0.0496,
+        "answer_confidence": 0.6304,
+        "action": {
+          "act_probability": 1.0
+        }
+      }
+    },
+    "usage": {
+      "input_tokens": 345,
+      "output_tokens": 0,
+      "state_tokens": 7,
+      "state_tokens_dropped": 0,
+      "truncated": false,
+      "truncated_questions": []
+    }
+  },
+  {
+    "case": "correction",
+    "seconds": 0.28787970915436745,
+    "model": "laya-rl-agent",
+    "answers": {
+      "work": {
+        "type": "choice",
+        "choice": "change",
+        "probabilities": {
+          "lookup": 0.0132,
+          "reasoning": 0.0219,
+          "change": 0.9336,
+          "other": 0.0313
+        },
+        "confidence": 0.774,
+        "answer_confidence": 0.9336,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "complexity": {
+        "type": "choice",
+        "choice": "low",
+        "probabilities": {
+          "low": 0.5094,
+          "medium": 0.3534,
+          "high": 0.1372
+        },
+        "confidence": 0.1046,
+        "answer_confidence": 0.5094,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "intents_0": {
+        "type": "choice",
+        "choice": "none",
+        "probabilities": {
+          "answer_question": 0.003,
+          "explain": 0.001,
+          "research": 0.0004,
+          "recommend": 0.0003,
+          "compare": 0.0011,
+          "plan": 0.0003,
+          "none": 0.994
+        },
+        "confidence": 0.9766,
+        "answer_confidence": 0.994,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "dialogue_act": {
+        "type": "choice",
+        "choice": "standalone_request",
+        "probabilities": {
+          "standalone_request": 0.4212,
+          "follow_up": 0.0295,
+          "clarification_answer": 0.0736,
+          "correction": 0.0877,
+          "acknowledgement": 0.094,
+          "topic_switch": 0.217,
+          "topic_return": 0.0769
+        },
+        "confidence": 0.165,
+        "answer_confidence": 0.4212,
+        "action": {
+          "act_probability": 1.0
+        }
+      },
+      "compare": {
+        "type": "choice",
+        "choice": "B",
+        "probabilities": {
+          "A": 0.3578,
+          "B": 0.6422
+        },
+        "confidence": 0.0592,
+        "answer_confidence": 0.6422,
+        "action": {
+          "act_probability": 1.0
+        }
+      }
+    },
+    "usage": {
+      "input_tokens": 370,
+      "output_tokens": 0,
+      "state_tokens": 12,
+      "state_tokens_dropped": 0,
+      "truncated": false,
+      "truncated_questions": []
+    }
+  }
+]

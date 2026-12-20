@@ -1,0 +1,457 @@
+{
+  "message_id": 10359,
+  "cause": "Repair exceeded its 30 second timeout; partial analysis caused a System 2 fallback. Exact provider waiting/generation time is not separately recorded.",
+  "analysis": {
+    "schema_version": "aster_nlu_v6_checkpoint_reuse",
+    "requested_mode": "auto",
+    "accepted": false,
+    "status": "partial",
+    "backend": "gliner",
+    "prediction": {
+      "action": null,
+      "topics": [
+        "Travel"
+      ],
+      "intents": [
+        "recommend"
+      ],
+      "complexity": null,
+      "memory_required": true,
+      "memory_scopes": [
+        "user_context"
+      ],
+      "subagents": [],
+      "dialogue_act": null,
+      "confidence": {
+        "action": 0.5977855324745178,
+        "topics": 0.5787104368209839,
+        "intents": 0.7423705458641052,
+        "complexity": 0.6520005464553833,
+        "dialogue_act": 0.7020479440689087,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": [
+        {
+          "type": "city",
+          "text": "New York",
+          "source_message": 10359,
+          "start": 30,
+          "end": 38,
+          "confidence": 0.999051034450531,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_in",
+          "text": "2026-12-21",
+          "source_message": 10359,
+          "start": 94,
+          "end": 104,
+          "confidence": 0.9970952272415161,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_out",
+          "text": "2026-12-30",
+          "source_message": 10359,
+          "start": 119,
+          "end": 129,
+          "confidence": 0.9962791800498962,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "rooms",
+          "text": "1",
+          "source_message": 10359,
+          "start": 77,
+          "end": 78,
+          "confidence": 0.9428154230117798,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "amenity",
+          "text": "swimming pool",
+          "source_message": 10359,
+          "start": 46,
+          "end": 59,
+          "confidence": 0.9803153872489929,
+          "condition": "stated",
+          "name": null
+        }
+      ]
+    },
+    "gliner_attempt": {
+      "model": "fastino/gliner2.5-base-v1",
+      "revision": "07d99c0ba5d15cb3b24e0a236fa99bdd4ef87a5c",
+      "prediction": {
+        "action": "travel_search_rooms",
+        "topics": [
+          "Travel",
+          "General",
+          "Lifestyle"
+        ],
+        "intents": [
+          "recommend",
+          "answer_question"
+        ],
+        "complexity": "medium",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "action": 0.5977855324745178,
+          "topics": 0.5787104368209839,
+          "intents": 0.7423705458641052,
+          "complexity": 0.6520005464553833,
+          "dialogue_act": 0.7020479440689087,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": [
+          {
+            "type": "city",
+            "text": "New York",
+            "source_message": 10359,
+            "start": 30,
+            "end": 38,
+            "confidence": 0.999051034450531,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "quantity",
+            "text": "2",
+            "source_message": 10359,
+            "start": 64,
+            "end": 65,
+            "confidence": 0.8093680739402771,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "quantity",
+            "text": "3",
+            "source_message": 10359,
+            "start": 8,
+            "end": 9,
+            "confidence": 0.5242037773132324,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "check_in",
+            "text": "2026-12-21",
+            "source_message": 10359,
+            "start": 94,
+            "end": 104,
+            "confidence": 0.9970952272415161,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "check_out",
+            "text": "2026-12-30",
+            "source_message": 10359,
+            "start": 119,
+            "end": 129,
+            "confidence": 0.9962791800498962,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "rooms",
+            "text": "1",
+            "source_message": 10359,
+            "start": 77,
+            "end": 78,
+            "confidence": 0.9428154230117798,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "amenity",
+            "text": "swimming pool",
+            "source_message": 10359,
+            "start": 46,
+            "end": 59,
+            "confidence": 0.9803153872489929,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "inference_timings_ms": {
+        "classification": 231.52,
+        "entities": 145.64,
+        "action": 471.32
+      },
+      "action_classification_skipped": false,
+      "raw_classifications": {
+        "topics": [
+          {
+            "label": "Travel",
+            "confidence": 0.9171814918518066
+          },
+          {
+            "label": "General",
+            "confidence": 0.7293376922607422
+          },
+          {
+            "label": "Lifestyle",
+            "confidence": 0.5787104368209839
+          }
+        ],
+        "intents": [
+          {
+            "label": "recommend",
+            "confidence": 0.961875855922699
+          },
+          {
+            "label": "answer_question",
+            "confidence": 0.7423705458641052
+          }
+        ],
+        "complexity": {
+          "label": "medium",
+          "confidence": 0.6520005464553833
+        },
+        "dialogue_act": {
+          "label": "standalone_request",
+          "confidence": 0.7020479440689087
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 231.52,
+          "entities": 145.64,
+          "action": 471.32
+        },
+        "action": {
+          "label": "travel_search_rooms",
+          "confidence": 0.5977855324745178
+        },
+        "_action_classification_skipped": false,
+        "_entity_review_required": false,
+        "memory_scopes": [
+          {
+            "label": "user_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate",
+        "_derived_fields": {
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        }
+      },
+      "score_type": "model_score_uncalibrated"
+    },
+    "stages": {
+      "context_resolver": {
+        "backend": "llm",
+        "reason": null
+      },
+      "system1_gate": {
+        "backend": "system2",
+        "reason": "Classification remains unresolved"
+      }
+    },
+    "field_sources": {
+      "topics": {
+        "backend": "gliner",
+        "status": "unresolved",
+        "value_scores": {
+          "Travel": 0.9171814918518066
+        },
+        "retained_values": [
+          "Travel"
+        ]
+      },
+      "intents": {
+        "backend": "gliner",
+        "status": "unresolved",
+        "value_scores": {
+          "recommend": 0.961875855922699
+        },
+        "retained_values": [
+          "recommend"
+        ]
+      },
+      "complexity": {
+        "backend": "pending",
+        "status": "unresolved"
+      },
+      "memory_required": {
+        "backend": "capability_policy",
+        "derived_from": "task_context_policy",
+        "status": "resolved",
+        "confidence": 1.0,
+        "score_type": "derived_policy"
+      },
+      "memory_scopes": {
+        "backend": "capability_policy",
+        "derived_from": "task_context_policy",
+        "status": "resolved",
+        "confidence": 1.0,
+        "score_type": "derived_policy"
+      },
+      "subagents": {
+        "backend": "capability_policy",
+        "derived_from": "execution_gate",
+        "status": "resolved",
+        "confidence": 1.0,
+        "score_type": "derived_policy"
+      },
+      "dialogue_act": {
+        "backend": "pending",
+        "status": "unresolved"
+      },
+      "action": {
+        "backend": "pending",
+        "status": "unresolved"
+      }
+    },
+    "entity_sources": [
+      {
+        "type": "city",
+        "source_message": 10359,
+        "start": 30,
+        "end": 38,
+        "backend": "gliner",
+        "score_type": "model_score_uncalibrated",
+        "confidence": 0.999051034450531,
+        "condition_backend": "gliner"
+      },
+      {
+        "type": "check_in",
+        "source_message": 10359,
+        "start": 94,
+        "end": 104,
+        "backend": "gliner",
+        "score_type": "model_score_uncalibrated",
+        "confidence": 0.9970952272415161,
+        "condition_backend": "gliner"
+      },
+      {
+        "type": "check_out",
+        "source_message": 10359,
+        "start": 119,
+        "end": 129,
+        "backend": "gliner",
+        "score_type": "model_score_uncalibrated",
+        "confidence": 0.9962791800498962,
+        "condition_backend": "gliner"
+      },
+      {
+        "type": "rooms",
+        "source_message": 10359,
+        "start": 77,
+        "end": 78,
+        "backend": "gliner",
+        "score_type": "model_score_uncalibrated",
+        "confidence": 0.9428154230117798,
+        "condition_backend": "gliner"
+      },
+      {
+        "type": "amenity",
+        "source_message": 10359,
+        "start": 46,
+        "end": 59,
+        "backend": "gliner",
+        "score_type": "model_score_uncalibrated",
+        "confidence": 0.9803153872489929,
+        "condition_backend": "gliner"
+      }
+    ],
+    "llm_requested_fields": [
+      "topics",
+      "intents",
+      "complexity",
+      "dialogue_act",
+      "action",
+      "entities"
+    ],
+    "timings_ms": {
+      "gliner": 850.8,
+      "laya": 0,
+      "llm": 30006.86
+    },
+    "laya_attempt": null,
+    "source_hashes": {
+      "10359": "a9cf9de4f9232c5e47a030b9c2972cf0199993af1ea3e25b7cd2e378f71c81f7"
+    },
+    "checkpoint_entities": [],
+    "entity_extraction_scope": "current_prompt_only",
+    "historical_entities_reextracted": false,
+    "classification_context_source_ids": [],
+    "fallback_reason": "uncertain_fields",
+    "analysis_llm_calls": [
+      {
+        "fields": [
+          "topics",
+          "intents",
+          "complexity",
+          "dialogue_act",
+          "action",
+          "entities"
+        ],
+        "status": "failed",
+        "duration_ms": 30006.86
+      }
+    ],
+    "error": "LLM field repair failed; retained local classifier fields remain available",
+    "discarded_candidates": [
+      {
+        "field": "topics",
+        "value": "General",
+        "reason": "fallback_label_with_specific_topic",
+        "confidence": 0.7293376922607422
+      }
+    ],
+    "semantic_flags": {
+      "references": false,
+      "negation": false
+    },
+    "unresolved_fields": [
+      "topics",
+      "intents",
+      "complexity",
+      "dialogue_act",
+      "action",
+      "entities"
+    ],
+    "score_type": "per_field",
+    "interpretation_policy": "model_classification_and_entities",
+    "elapsed_ms": 30866.13,
+    "rerun_of_message_id": null,
+    "gatekeeper": {
+      "route": "system2",
+      "reason": "Classification remains unresolved",
+      "duration_ms": 0.01,
+      "deepagent_required": true,
+      "source_message_id": 10359,
+      "context_id": "58741fdbfe11adc63b95c35fddafc36f",
+      "analysis_mode": "auto"
+    }
+  },
+  "schema_fix": "Reused provider schema; current-turn source validation remains enforced after parsing. The specific provider delay is not proven."
+}

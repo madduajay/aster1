@@ -19,10 +19,35 @@ def storage_urls():
     settings=json.loads(path.read_text()) if path.exists() else {}
     short=os.environ.get('ASTER_REDIS_URL',settings.get('redis_url',''))
     return {'short_term':short,'long_term':os.environ.get('ASTER_REDIS_CONTEXT_URL',settings.get('context_redis_url',short)),
-        'checkpoints':os.environ.get('ASTER_REDIS_CHECKPOINT_URL',settings.get('checkpoint_redis_url',short))}
+        'checkpoints':os.environ.get('ASTER_REDIS_CHECKPOINT_URL',settings.get('checkpoint_redis_url',short)),
+        'legacy_checkpoints':os.environ.get('ASTER_LEGACY_REDIS_CHECKPOINT_URL',settings.get('legacy_checkpoint_redis_url',''))}
 
 
 def ensure_local_redis():
+    _ensure_short_redis()
+    urls=storage_urls()
+    if not urls['checkpoints'] or urls['checkpoints']==urls['short_term']:return
+    from redis import Redis
+    from redis.exceptions import ConnectionError as RedisConnectionError
+    from urllib.parse import urlsplit
+    from . import config
+    import shutil,subprocess
+    client=Redis.from_url(urls['checkpoints'],socket_connect_timeout=1,socket_timeout=1)
+    try:
+        try:client.ping();return
+        except RedisConnectionError:pass
+        parsed=urlsplit(urls['checkpoints']);settings=config.RUNTIME/'redis-native/redis.conf'
+        if parsed.hostname not in {'127.0.0.1','localhost'} or parsed.port!=56380 or not settings.exists():
+            raise RuntimeError('Configured native checkpoint Redis is unavailable; no fallback was selected')
+        subprocess.run([shutil.which('redis-server') or '/opt/homebrew/opt/redis/bin/redis-server',str(settings)],check=True,capture_output=True)
+        for _ in range(30):
+            try:client.ping();return
+            except RedisConnectionError:time.sleep(.1)
+        raise RuntimeError('Native checkpoint Redis readiness not confirmed')
+    finally:client.close()
+
+
+def _ensure_short_redis():
     """Start only the configured workspace-local server; never provision remote Redis."""
     import shutil
     import subprocess

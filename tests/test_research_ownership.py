@@ -52,7 +52,8 @@ async def test_research_preserves_known_fields_but_never_demands_missing_reserva
 
 @pytest.mark.parametrize('domain,role',[('dining','dining'),('hotels','travel')])
 async def test_main_delegates_domain_research_without_its_own_web_search(database,users,domain,role):
-    query={'domain':domain,'criteria':{'location':'Dublin'} if domain=='dining' else {'destination':'Dublin'}}
+    query={'domain':domain,'criteria':{'location':'Dublin'} if domain=='dining' else {'destination':'Dublin'},
+        'research_only':True,'research_goal':'Find suitable options in Dublin.'}
     service=service_for(database,[call('delegate_'+role,{'queries':[query]}),AIMessage(content='Done')])
     decision=ResearchDecision(requires_research=True,recommendation_domain='dining' if role=='dining' else 'travel',
         specialist_research=[{'domain':domain,'goal':'Find suitable options in Dublin.'}],availability_domains=[])
@@ -67,6 +68,9 @@ async def test_main_delegates_domain_research_without_its_own_web_search(databas
         return result
     service.availability.delegate=delegate
     service.engine.client.responses.create=AsyncMock(side_effect=AssertionError('Main must not repeat domain research'))
+    from model_analysis_helpers import model_prediction
+    service.engine.model.analysis_factory=lambda current:model_prediction(current['id'],current['content'],
+        action='planning_or_reasoning',topics=['Dining' if domain=='dining' else 'Travel'],intents=['recommend'],complexity='high')
     try:
         uid=users[0]['id'];await submit_agent(service,uid,database.new_session(uid),'Recommend '+domain+' in Dublin.')
         assert sent[0]['research_only'] and sent[0]['research_goal']=='Find suitable options in Dublin.'
@@ -98,10 +102,10 @@ def test_specialist_research_is_not_repeated_by_main_final_list():
 
 
 async def test_mixed_request_main_search_is_scoped_to_other_topics_and_reused(database,users):
-    query={'domain':'hotels','criteria':{'destination':'Kyoto'}}
-    request=call('web_search',{'query':'HOTEL_DISCOVERY_MUST_NOT_RUN','official_domains':['museum.example']})
+    query={'domain':'hotels','criteria':{'destination':'Kyoto'},'research_only':True,'research_goal':'Find Kyoto hotels.'}
+    request=call('web_search',{'query':'Research Kyoto museums.','official_domains':['museum.example']})
     # A model retry with a different query cannot restart the same assigned research.
-    again=call('web_search',{'query':'REPEATED_HOTEL_SEARCH','official_domains':['museum.example']})
+    again=call('web_search',{'query':'Research Kyoto museums.','official_domains':['museum.example']})
     service=service_for(database,[request,again,call('delegate_travel',{'queries':[query]}),AIMessage(content='Done')])
     decision=ResearchDecision(requires_research=True,specialist_research=[{'domain':'hotels','goal':'Find Kyoto hotels.'}],
         main_research_topics=['Research Kyoto museums.'],availability_domains=[])
@@ -161,7 +165,7 @@ async def test_gateway_calls_travel_then_dining_with_first_hotel_and_separate_au
     monkeypatch.setattr('availability.research.search',search);monkeypatch.setattr('availability.subagent.call_company',company)
     async def api(role,path,user,body):
         calls.append((role,body))
-        model=ScriptedModel(responses=[call('web_search',{'query_index':0}),AIMessage(content='Done')])
+        model=ScriptedModel(responses=([call('web_search',{'query_index':0}),call('search_hotels',{'query_index':0})] if role=='travel' else [call('research_nearby_dining',{})]))
         return await Agent(role,tmp_path,model,InMemorySaver(),research_client=object()).query(Task.model_validate(body))
     service.availability.api=api
     task=Task(request_id='hotel-dining-owner-test',user_id=uid,session_id=sid,source_message_id=mid,

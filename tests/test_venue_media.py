@@ -98,14 +98,20 @@ async def test_shopping_retries_category_sources_before_recommending_items(datab
     def provider(text,links):return SimpleNamespace(output_text=text,output=[SimpleNamespace(type='message',content=[SimpleNamespace(annotations=[SimpleNamespace(type='url_citation',url=url,title='Target shirts') for url in links])])])
     search=AsyncMock(side_effect=[provider('Target linen shirt category.',[category]),provider('Shirt Alpha and Shirt Beta.',urls)])
     tool=lambda call:AIMessage(content='',tool_calls=[{'name':'web_search','args':{'query':'Find specific Target linen shirt product pages','official_domains':['target.com']},'id':call,'type':'tool_call'}])
-    service=service_for(database,[tool('first'),tool('second'),AIMessage(content='- [Shirt Alpha]('+urls[0]+') — A linen shirt.\n- [Shirt Beta]('+urls[1]+') — A second linen shirt.')])
+    service=service_for(database,[AIMessage(content='',tool_calls=[{'name':'browser_task','args':{'task':'Inspect https://www.target.com for two linen shirts','official_domains':['target.com']},'id':'inspect'}]),tool('first'),tool('second'),AIMessage(content='- [Shirt Alpha]('+urls[0]+') — A linen shirt.\n- [Shirt Beta]('+urls[1]+') — A second linen shirt.')])
     service.engine.research_model=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(ainvoke=AsyncMock(return_value=ResearchDecision(requires_research=True,shopping_recommendations=True))))
     service.engine.client=SimpleNamespace(responses=SimpleNamespace(create=search))
+    from test_shopping_browser_first import shopping_prediction
+    service.engine.model.analysis_factory=shopping_prediction
+    service.engine.browser_tasks=SimpleNamespace(delegate=AsyncMock(return_value={
+        'status':'blocked','verification':{'success':False,'reason':'Supplier page unavailable'},
+        'browser_followup':{'links':[],'missing_information':['Two matching product-detail pages.']}}))
     try:
         rid=(await service.submit(uid,sid,'Show me two linen shirts from Target'))['run_id'];await wait_service(service,rid)
         text=database.one("SELECT content FROM messages WHERE session_id=? AND role='assistant' ORDER BY id DESC LIMIT 1",(sid,))['content']
         assert search.await_count==2 and category not in text and text.count('/api/venue-photos/')==2
-        assert service.engine.model.choices[:2]==[{'type':'function','function':{'name':'web_search'}}]*2
+        assert service.engine.model.choices and all(choice is None for choice in service.engine.model.choices)
+        service.engine.browser_tasks.delegate.assert_awaited_once()
     finally:await service.close()
 
 

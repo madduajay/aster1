@@ -208,9 +208,8 @@ async function entered(me) {
   await loadBrowserMode();
   account=me; error(null);
   const nluStatus=await api('/nlu/status').catch(()=>({default_mode:'auto'}));
-  const savedAnalysisMode=localStorage.getItem('aster-analysis-mode:'+me.id);
-  $('analysis-mode').value=['auto','laya','llm'].includes(savedAnalysisMode)?savedAnalysisMode:nluStatus.default_mode;
-  $('analysis-mode').title='Auto GLiNER or Auto Laya classifies locally with LLM fallback; LLM only bypasses both. '+(nluStatus.ready?'GLiNER ready. ':'GLiNER loading or unavailable. ')+(nluStatus.laya?.ready?'Laya ready.':'Laya loading or unavailable; LLM fallback remains active.');
+  $('analysis-mode').value='auto';
+  $('analysis-mode').title='GLiNER classifies and extracts entities locally with uncertain-field LLM fallback. Laya classifies locally and uses LLM entities. LLM only uses the LLM for both and DeepAgent System 2. '+(nluStatus.ready?'GLiNER ready. ':'GLiNER loading or unavailable. ')+(nluStatus.laya?.ready?'Laya ready.':'Laya loading or unavailable; LLM fallback remains active.');
   if (me.must_change) {
     mode='password';$('auth').textContent='Logout';$('login-form').hidden=true;$('password-form').hidden=false;
     $('login-note').textContent='Set your own password before your first chat.';$('new-password').focus();return;
@@ -612,5 +611,3 @@ $('browser-mode').addEventListener('change',async event=>{
 });
 api('/me').then(entered).catch(()=>signedOut());
 new ResizeObserver(()=>{document.documentElement.style.setProperty('--composer-space',($('composer').hidden?170:$('composer').offsetHeight+32)+'px');}).observe($('composer'));
-
-$('analysis-mode').onchange=()=>{if(account)localStorage.setItem('aster-analysis-mode:'+account.id,$('analysis-mode').value);};

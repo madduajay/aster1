@@ -1,0 +1,47 @@
+{
+  "all_checks_passed": true,
+  "modes": [
+    {
+      "mode": "auto",
+      "simple_message": 10309,
+      "followup_message": 10311,
+      "simple_seconds": 1.042068,
+      "followup_seconds": 7.604849,
+      "simple_llm_calls": 0,
+      "followup_llm_calls": 2,
+      "memory_resolver_ms": 17.57,
+      "same_context": true,
+      "records_reused": 3,
+      "new_followup_tool_calls": 0,
+      "duplicate_l0_writes": 0
+    },
+    {
+      "mode": "laya",
+      "simple_message": 10313,
+      "followup_message": 10315,
+      "simple_seconds": 0.864429,
+      "followup_seconds": 7.199499,
+      "simple_llm_calls": 0,
+      "followup_llm_calls": 2,
+      "memory_resolver_ms": 16.71,
+      "same_context": true,
+      "records_reused": 3,
+      "new_followup_tool_calls": 0,
+      "duplicate_l0_writes": 0
+    },
+    {
+      "mode": "llm",
+      "simple_message": 10317,
+      "followup_message": 10319,
+      "simple_seconds": 3.779213,
+      "followup_seconds": 7.362274,
+      "simple_llm_calls": 3,
+      "followup_llm_calls": 2,
+      "memory_resolver_ms": 17.61,
+      "same_context": true,
+      "records_reused": 3,
+      "new_followup_tool_calls": 0,
+      "duplicate_l0_writes": 0
+    }
+  ]
+}

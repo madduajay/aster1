@@ -1,0 +1,29 @@
+{
+  "message_id": 10329,
+  "run": {
+    "id": "20ec19ff0091168195aac10906600697",
+    "user_id": "79ff229a8667e517ed3c11372aca7f67",
+    "session_id": "c5b369b879f188b7c10444362d526847",
+    "status": "completed",
+    "approval": null,
+    "approval_id": null,
+    "created": 1797787131.437581,
+    "error": null
+  },
+  "issue": "Duplicate canonical inventory plus model inventory. Replaced with native CanonicalAnswer provider schema, maxItems=0.",
+  "attempts": [
+    {
+      "id": "20ec19ff0091168195aac10906600697",
+      "status": "completed",
+      "error": null,
+      "message_id": 10329
+    },
+    {
+      "id": "aa729562ab6ac5c4521034c2be401d2a",
+      "status": "completed",
+      "error": null,
+      "message_id": 10331
+    }
+  ],
+  "root_cause": "The general citation-reference response schema replaced the canonical-only schema later in the same native middleware hook. The final binding now selects the appropriate schema once."
+}

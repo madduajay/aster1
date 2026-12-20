@@ -1,12 +1,12 @@
-"""Local capability and general classification with grounded-parameter reuse."""
-import asyncio,concurrent.futures,json,math
+"""Native local Laya classification; entity spans are supplied by the LLM."""
+import asyncio,concurrent.futures,json,math,time
 from . import config
 from .nlu_schema import INTENTS,DIALOGUE,Prediction
 
 MODEL_ID='convaiinnovations/laya'
 REVISION='55cf4c4ebb4ebe31b2550e8bdf3bd21b99753851'
 SCORE_TYPE='option_probability_uncalibrated'
-QUESTION_SCHEMA_VERSION='aster_laya_v4_capabilities'
+QUESTION_SCHEMA_VERSION='aster_laya_v8_shared_uncertainty'
 TOPIC_DESCRIPTIONS={
     'Dining':'restaurants or dining', 'Travel':'travel, hotels or flights',
     'Spending':'spending totals, budgets or spending breakdowns',
@@ -16,6 +16,15 @@ TOPIC_DESCRIPTIONS={
     'Lifestyle':'personal lifestyle or interests', 'Events':'events or activities',
     'Entertainment':'entertainment', 'General':'general knowledge or conversation',
     'Unknown':'an unclear or unrecognized topic',
+}
+
+# Short, distinct option descriptions preserve the native question budget.
+# These describe the same public intent labels; they do not infer entities.
+INTENT_DESCRIPTIONS={**INTENTS,
+    'answer_question':'An answer to a factual question',
+    'explain':'An explanation', 'research':'Research current information',
+    'recommend':'Find or suggest matching options',
+    'compare':'Compare or rank alternatives', 'plan':'A plan or itinerary',
 }
 
 
@@ -32,14 +41,15 @@ def questions(topics):
         ['recall_history','state_preference','correct_preference','forget_memory','summarize'],
         ['monitor_availability','stop_monitoring','create_content','generate_image','navigate_website','website_interaction']]
     for head,groups,descriptions,instruction in [
-            ('topics',topic_groups,{v:TOPIC_DESCRIPTIONS.get(v,v) for v in topics},'Which topic best describes the user request?'),
-            ('intents',intent_groups,INTENTS,'Which action is the user requesting?')]:
+            ('topics',topic_groups,{v:TOPIC_DESCRIPTIONS.get(v,v) for v in topics},'What subject is the user asking about?'),
+            ('intents',intent_groups,INTENT_DESCRIPTIONS,'What is the user asking for?')]:
         for index,labels in enumerate(groups):
             labels=[v for v in labels if v in descriptions]
             if not labels:continue
             key=head+'_'+str(index);mapping[key]=(head,labels)
             result[key]={'type':'choice','instructions':instruction,
-                'criteria':{**{v:descriptions[v] for v in labels},'none':'None of these '+('topics' if head=='topics' else 'actions')}}
+                'criteria':{**{v:descriptions[v] for v in labels},
+                    'none':'Something else' if head=='intents' and index==0 else 'None of these '+('topics' if head=='topics' else 'actions')}}
     mapping['memory_scopes']=('memory_scopes',['user_context','entity_context','history'])
     result['memory_scopes']={'type':'choice','instructions':'Which kind of saved information would help answer this request?',
         'criteria':{'user_context':'Broad user preferences','entity_context':'History of a particular named entity',
@@ -48,18 +58,18 @@ def questions(topics):
         'criteria':{'dining':'Restaurant recommendations, food research or table reservations',
             'travel':'Hotels, flights or travel planning','both':'Both restaurant and travel work',
             'neither':'Neither restaurant nor travel work'}}
-    result['complexity']={'type':'choice','instructions':'Classify the work required, not the length or number of filters in the request.',
-        'criteria':{'low':'One bounded search or lookup, including dates, location, budget, amenities and guest counts',
-            'medium':'Multiple independent tasks or lookups',
-            'high':'Planning an itinerary, dependent tasks, open-ended reasoning or unresolved ambiguity'}}
-    result['dialogue_act']={'type':'choice','instructions':'What dialogue act does the current user message perform?',
-        'criteria':{'standalone_request':'A complete independent request or question',
-            'follow_up':'Ask for more detail or a next step about the current subject',
-            'clarification_answer':'Supply a detail requested by the assistant',
-            'correction':'Correct or replace an earlier detail',
-            'acknowledgement':'Only acknowledge or thank, without requesting new work',
-            'topic_switch':'Change to an unrelated subject from the preceding conversation',
-            'topic_return':'Resume an older subject after discussing another subject'}}
+    result['complexity']={'type':'choice','instructions':'What type of work is requested?',
+        'criteria':{'low':'Find or list matching options; one search or lookup',
+            'medium':'Several independent searches or lookups',
+            'high':'Compare, rank, explain, summarize or plan; dependent reasoning'}}
+    result['dialogue_act']={'type':'choice','instructions':'How does the current message relate to the prior conversation?',
+        'criteria':{'standalone_request':'A new request with no reference to earlier messages',
+            'follow_up':'Discuss earlier results or continue the current task',
+            'clarification_answer':'Answer a question the assistant asked',
+            'correction':'Replace an earlier detail',
+            'acknowledgement':'Only say thanks or acknowledge',
+            'topic_switch':'Start an unrelated subject',
+            'topic_return':'Return to an older subject'}}
     return result,mapping
 
 
@@ -80,12 +90,6 @@ def coverage_questions(answers,mapping,threshold):
             'A second task or subject must not be omitted. Nominated: '+nominated,
             'criteria':{'complete':'The nominated labels fully cover the request',
                 'additional':'The request includes another '+head.replace('_',' ')+' beyond the nominated labels'}}
-    if answers['complexity']['choice']=='low' and answers['complexity']['probabilities']['low']<threshold:
-        result['bounded_task']={'type':'choice','instructions':'Can this request be answered with one independent search or lookup, including its explicit filters and dates?',
-            'criteria':{'yes':'One independent search or lookup','no':'Multiple tasks, planning or reasoning'}}
-    if answers['dialogue_act']['choice']=='standalone_request' and answers['dialogue_act']['probabilities']['standalone_request']<threshold:
-        result['standalone_request']={'type':'choice','instructions':'Is this a complete independent request, rather than a correction, an acknowledgement or a reply requiring earlier dialogue?',
-            'criteria':{'yes':'Complete independent request','no':'Needs preceding conversation'}}
     return result
 
 
@@ -146,14 +150,6 @@ def convert(answers,mapping,topics,threshold,coverage=None,*,derive_policy=False
         heads['memory_required']=scope!='none';confidence['memory_required']=scope_p[scope]
         raw['memory_required']={'label':'yes' if heads['memory_required'] else 'no','confidence':scope_p[scope]}
         raw['_derived_fields']={'memory_required':'memory_scopes'}
-    raw['_verification_checks']={}
-    for key,head,value in [('bounded_task','complexity','low'),('standalone_request','dialogue_act','standalone_request')]:
-        answer=(coverage or {}).get(key)
-        if not answer:continue
-        probabilities,choice=checked(answer,('yes','no'))
-        raw['_verification_checks'][head]={'question':key,'choice':choice,'confidence':probabilities[choice]}
-        if choice=='yes' and probabilities[choice]>=threshold and heads[head]==value:
-            confidence[head]=probabilities[choice];raw[head]={'label':value,'confidence':probabilities[choice]}
     raw['_review_heads']=review;raw['_entity_review_required']=True
     # Pick-one groups nominate a strong label; they cannot establish that a
     # multi-part request has no other labels in that same group.
@@ -171,7 +167,7 @@ def convert(answers,mapping,topics,threshold,coverage=None,*,derive_policy=False
         raw['_coverage_review_heads'].append(head)
     raw['_label_candidates']={head:[v for kind,labels in mapping.values() if kind==head for v in labels]
         for head in raw['_coverage_review_heads']}
-    data={**heads,'confidence':confidence,'entities':[]}
+    data={**heads,'action':'other','confidence':{'action':0.,**confidence},'entities':[]}
     if derive_policy:
         from .nlu_policy import apply
         data=apply(data,raw)
@@ -205,45 +201,82 @@ class LayaClassifier:
     def health(self):
         return {'enabled':config.LAYA_ENABLED,'ready':self.model is not None,'model':MODEL_ID,'revision':REVISION,
             'device':'cpu','loading':bool(self.loading and not self.loading.done()),'error':self.error,
-            'confidence_threshold':config.LAYA_CONFIDENCE,'entity_backend':'grounded_parameters_then_llm',
+            'confidence_threshold':config.LAYA_CONFIDENCE,'entity_backend':'llm',
             'question_schema_version':QUESTION_SCHEMA_VERSION,'score_type':SCORE_TYPE,
             'gate_metric':'chosen_option_probability'}
 
-    def _infer(self,text,topics):
+    def _infer(self,text,topics,contextual_text=None):
         from laya.lang import is_english
         if not is_english(text):raise ValueError('Language outside loaded Laya checkpoint; use LLM fallback')
         if len(self.model.tok.encode(text,add_special_tokens=False))>280:raise ValueError('Input exceeds Laya state budget; do not truncate')
-        spec,mapping=questions(topics);answers={}
+        spec,mapping=questions(topics);answers={};timings={};calls=0
         spec={k:v for k,v in spec.items() if k not in {'memory_scopes','subagents'}}
         mapping={k:v for k,v in mapping.items() if k in spec}
-        # Small bounded batches avoid 50+ simultaneous encoder activations.
-        items=list(spec.items())
-        for start in range(0,len(items),8):
-            response=self.model.predict(text,dict(items[start:start+8]))
+        def predict(state,schema,stage):
+            nonlocal calls
+            started=time.monotonic();response=self.model.predict(state,schema);calls+=1
+            timings[stage]=timings.get(stage,0)+round((time.monotonic()-started)*1000,2)
             usage=response.get('usage',{})
             if usage.get('state_tokens_dropped',0) or usage.get('truncated_questions'):
                 raise ValueError('Laya truncated evidence; use LLM fallback')
-            answers.update(response['answers'])
+            if set(response['answers'])!=set(schema):raise ValueError('Laya omitted requested questions')
+            return response['answers']
+        # Intent/topic/complexity describe this turn. Mixing a prior request
+        # into these questions made the native encoder classify old work.
+        # Only the relational dialogue head reads the supplied conversation.
+        core={k:v for k,v in spec.items() if not contextual_text or k!='dialogue_act'}
+        items=list(core.items())
+        for start in range(0,len(items),16):
+            answers.update(predict(text,dict(items[start:start+16]),'current_task'))
+        if contextual_text:
+            answers.update(predict(contextual_text,{'dialogue_act':spec['dialogue_act']},'dialogue'))
+        # Once core classification needs the mandatory LLM NER call, share
+        # coverage/action resolution there instead of another local inference.
+        # Missing coverage remains pending in convert; no confidence is raised.
+        core_uncertain=any(checked(answers[k],q['criteria'])[0][answers[k]['choice']]<config.LAYA_CONFIDENCE
+            for k,q in spec.items())
         coverage_spec=coverage_questions(answers,mapping,config.LAYA_CONFIDENCE);coverage={}
-        if coverage_spec:
-            response=self.model.predict(text,coverage_spec)
-            usage=response.get('usage',{})
-            if usage.get('state_tokens_dropped',0) or usage.get('truncated_questions'):
-                raise ValueError('Laya truncated coverage evidence; use LLM fallback')
-            coverage=response['answers']
+        if coverage_spec and not core_uncertain:
+            coverage=predict(text,coverage_spec,'coverage')
         prediction,raw=convert(answers,mapping,topics,config.LAYA_CONFIDENCE,coverage,derive_policy=True)
+        raw['_conversation_context']=bool(contextual_text)
+        from .nlu_schema import ACTION_LABELS
+        action_model_called=False
+        from .nlu_policy import reasoning_route,route_action
+        if reasoning_route(prediction,config.LAYA_CONFIDENCE,raw):
+            data=prediction.model_dump();route_action(data,raw,config.LAYA_CONFIDENCE)
+            prediction=Prediction.model_validate(data)
+            action={'action':prediction.action,'confidence':1.}
+        elif core_uncertain or prediction.confidence.get('complexity',0)<config.LAYA_CONFIDENCE:
+            action={'action':'other','confidence':0.}
+            raw['_action_review_required']=True
+        else:
+            try:
+                action_model_called=True
+                action_started=time.monotonic()
+                action=self._action(text,ACTION_LABELS)
+                calls+=1;timings['action']=round((time.monotonic()-action_started)*1000,2)
+            except (ValueError,KeyError,TypeError):
+                action={'action':'other','confidence':0.}
+                raw['_action_review_required']=True
+        prediction=prediction.model_copy(update={'action':action['action'],'confidence':{**prediction.confidence,'action':action['confidence']}})
+        raw['action']={'label':action['action'],'confidence':action['confidence']}
         return prediction,raw,{'answers':answers,'coverage_answers':coverage,
-            'derived_fields':raw['_derived_fields'],'question_count':len(spec)+len(coverage_spec),'score_type':SCORE_TYPE,
+            'derived_fields':raw['_derived_fields'],'question_count':len(spec)+(len(coverage_spec) if coverage else 0)+int(action_model_called),'action_model_called':action_model_called,'score_type':SCORE_TYPE,
+            'inference_timings_ms':timings,'native_predict_calls':calls,
+            'coverage_deferred_to_llm_ner':bool(coverage_spec and core_uncertain),
+            'action_deferred_to_llm_ner':bool(core_uncertain and not reasoning_route(prediction,config.LAYA_CONFIDENCE,raw)),
+            'classification_input_scope':'current_prompt_only','dialogue_input_scope':'conversation' if contextual_text else 'current_prompt_only',
             'question_schema_version':QUESTION_SCHEMA_VERSION,
             'gating':{'metric':'chosen_option_probability','threshold':config.LAYA_CONFIDENCE,
                 'entropy_used_for_gating':False,'calibrated_on_aster':False},
             'language':'english','entity_backend':'llm'}
 
-    async def extract(self,text,topics):
+    async def extract(self,text,topics,*,contextual_text=None):
         if not config.LAYA_ENABLED:raise RuntimeError('Laya disabled')
         if self.model is None:raise RuntimeError('Laya not ready')
         if self.inflight is not None and not self.inflight.done():raise RuntimeError('Laya worker busy')
-        self.inflight=asyncio.get_running_loop().run_in_executor(self.executor,self._infer,text,topics)
+        self.inflight=asyncio.get_running_loop().run_in_executor(self.executor,self._infer,text,topics,contextual_text)
         self.inflight.add_done_callback(lambda task:task.exception() if not task.cancelled() else None)
         return await asyncio.wait_for(asyncio.shield(self.inflight),config.LAYA_TIMEOUT)
 

@@ -1,0 +1,31 @@
+{
+  "total": 2256,
+  "passed": 2209,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 47,
+  "skips": {
+    "collection skipped": 1,
+    "Real Chromium requires explicit enablement": 13,
+    "Enable independent availability services integration tests": 1,
+    "Enable real Chromium tests": 9,
+    "Real delayed-availability presentation": 1,
+    "Real embedded-document network check": 2,
+    "Real Chrome streaming stability check": 2,
+    "Real image decode and browser event dispatch": 2,
+    "Real Browser Use tab binding in isolated profile": 1,
+    "Installed Chrome native startup check": 1,
+    "Installed Chrome and isolated Browser Use runtime": 2,
+    "Real Browser Use tab switching": 1,
+    "Enable local Temporal/MCP integration tests": 1,
+    "Real completed-task keyboard takeover check": 4,
+    "Real cancellation and browser shutdown": 2,
+    "Enable isolated real Temporal test": 1,
+    "Enable native Temporal schedule checks": 1,
+    "Real preview continuity check": 1,
+    "Enable real Chromium preview layout check": 1
+  },
+  "junit_duration_seconds": 614.401,
+  "command_elapsed_seconds": 618.5,
+  "runtime_ready": true
+}

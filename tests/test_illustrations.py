@@ -152,7 +152,8 @@ async def test_main_harness_publishes_verified_scene_instead_of_model_drift(data
     service.engine.research_model=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(ainvoke=router))
     try:
         rid=(await service.submit(uid,sid,prompt))['run_id'];await wait_service(service,rid)
-        assert service.engine.model.choices[0]=={'type':'function','function':{'name':'generate_illustration'}}
+        assert service.engine.model.choices[0] is None
+        assert 'generate_illustration' in service.engine.model.offered
         answer=database.rows("SELECT * FROM messages WHERE session_id=? AND role='assistant'",(sid,))[-1]
         assert SCENE in answer['content'] and 'black dog' not in answer['content']
         assert '![Illustration](/api/artifacts/' in answer['content']

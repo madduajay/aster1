@@ -1,0 +1,120 @@
+{
+  "focused": {
+    "tests": 513,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "seconds": 214.369,
+    "skips": [
+      {
+        "test": "tests.test_versioned_memory::test_real_redis_graph_interrupt_survives_saver_restart",
+        "reason": "Set a dedicated local Redis test URL"
+      }
+    ]
+  },
+  "dedicated_redis_migration": {
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 0.217,
+    "skips": []
+  },
+  "broad_baseline": {
+    "tests": 57,
+    "failures": 12,
+    "errors": 0,
+    "skipped": 1,
+    "seconds": 39.532,
+    "skips": [
+      {
+        "test": "::tests.test_eval_deepeval",
+        "reason": "collection skipped"
+      }
+    ]
+  },
+  "bounded_broad_after_cleanup": {
+    "tests": 57,
+    "failures": 12,
+    "errors": 0,
+    "skipped": 1,
+    "seconds": 47.893,
+    "skips": [
+      {
+        "test": "::tests.test_eval_deepeval",
+        "reason": "collection skipped"
+      }
+    ]
+  },
+  "baseline_comparison": {
+    "baseline_failures": 12,
+    "broad_suite_failures": 12,
+    "new_failures_in_same_bounded_broad_run": 0,
+    "stop_after_failures": 12,
+    "same_failure_ids": [
+      [
+        "tests.test_agent",
+        "test_approval_survives_service_restart"
+      ],
+      [
+        "tests.test_agent",
+        "test_backlog_summary_keeps_current_message_verbatim"
+      ],
+      [
+        "tests.test_agent",
+        "test_real_deepagents_context_and_session_digest"
+      ],
+      [
+        "tests.test_agent",
+        "test_rejection_never_executes_browser_task"
+      ],
+      [
+        "tests.test_agent",
+        "test_search_uses_responses_and_keeps_sources"
+      ],
+      [
+        "tests.test_agent",
+        "test_spending_tool_uses_gateway_live_totals_and_not_chat_recall[False]"
+      ],
+      [
+        "tests.test_agent",
+        "test_spending_tool_uses_gateway_live_totals_and_not_chat_recall[True]"
+      ],
+      [
+        "tests.test_agent_dining",
+        "test_agent_calls_company_first_and_starts_no_workflow_for_available_venue"
+      ],
+      [
+        "tests.test_agent_dining",
+        "test_agent_lookup_precedes_unavailable_only_workflow_and_retry_reuses_request"
+      ],
+      [
+        "tests.test_agent_dining",
+        "test_failed_company_lookup_does_not_create_a_temporal_watch"
+      ],
+      [
+        "tests.test_agent_dining",
+        "test_missing_user_details_do_not_query_company_or_start_workflow"
+      ],
+      [
+        "tests.test_agent_dining",
+        "test_ordinary_agent_reply_does_not_call_company_or_temporal"
+      ]
+    ]
+  },
+  "protected_implementation_hashes_match": true,
+  "dedicated_legacy_redis_restart": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0
+  },
+  "selected_checks_passed_across_runs": 517,
+  "all_selected_redis_checks_exercised": true,
+  "restart_health": {
+    "ok": true,
+    "application": "aster1-personal-agent",
+    "local_analysis_ready": true,
+    "laya_analysis_ready": true,
+    "memory_cache_backend": "redis"
+  }
+}

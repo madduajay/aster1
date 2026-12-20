@@ -1,0 +1,11 @@
+{
+  "simple_prompt": "Show me 3 five-star hotels in New York with a swimming pool for 2 people and 1 room, check in 2026-12-21 and check out 2026-12-30.",
+  "started_at": 1797800154.2674959,
+  "modes": [
+    "auto",
+    "laya",
+    "llm"
+  ],
+  "scope": "one fresh hotel request per mode; no code changes",
+  "default_mode": "auto"
+}

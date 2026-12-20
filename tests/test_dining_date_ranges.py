@@ -62,7 +62,7 @@ async def test_company_checks_and_rendering_cover_all_38_meals(database,users,tm
         database.message(uid,sid,'user','show me some dining venues in paris between those days - for lunch and dinner')
         database.execute("INSERT INTO runs(id,user_id,session_id,status,created) VALUES('all-meals',?,?,'running',?)",(uid,sid,time.time()))
         task=service.availability.envelope(uid,'all-meals',[{'domain':'dining','criteria':{'location':'Paris','date':'2099-12-03','meal':'lunch'}}],'dining')
-        async def research(client,domain,c,*args):
+        async def research(client,domain,c,*args,**kwargs):
             names=[c['meal']+' Venue '+str(i) for i in range(10)]
             return {'status':'completed','answer':' '.join(names),'sources':[{'url':'https://example.com/paris','title':'Paris meals'}],
                 'candidates':[{'name':name,'source_urls':['https://example.com/paris'],'evidence_quote':name} for name in names]}

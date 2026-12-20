@@ -191,9 +191,9 @@ async def test_year_reply_resumes_original_request_in_agent_context(database,use
     from langchain_core.messages import AIMessage
     async with AsyncSqliteSaver.from_conn_string(str(tmp_path/'date-confirmation.sqlite')) as saver:
         engine=Engine(database,ScriptedBrowser(),saver,'sk-test',model=ScriptedModel(responses=[AIMessage(content='Ready')]))
-        original_graph=engine.graph
-        def graph(user,run,context,*args):seen.append(context);return original_graph(user,run,context,*args)
-        engine.graph=graph
+        original_invocation=engine.invocation
+        def invocation(user,run,context,*args):seen.append(context);return original_invocation(user,run,context,*args)
+        engine.invocation=invocation
         service=Service(database,engine)
         from personal_agent.memory import Memory
         from conftest import SummaryModel
@@ -300,7 +300,7 @@ async def test_router_cannot_replace_dialogue_resolved_range_with_seasonal_windo
              'combined_user_request':'\n\n'.join(m['content'] for m in messages),'travel_date_resolution':resolved}
     try:
         graph=engine.graph(uid,run,context)
-        await graph.ainvoke({'messages':[HumanMessage(content=json.dumps(context))]},{'configurable':{'thread_id':run},'recursion_limit':20})
+        await graph.ainvoke({'messages':[HumanMessage(content=json.dumps(context))]},{'configurable':{'thread_id':run},'recursion_limit':80},context=engine.invocation(uid, run, context))
         assert captured and captured[0].queries[0].criteria['departure_date']=='2027-12-04'
         assert captured[0].queries[0].criteria['return_date']=='2027-12-21'
         assert captured[0].queries[0].criteria['passengers']==4

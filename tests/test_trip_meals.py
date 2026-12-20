@@ -54,9 +54,9 @@ async def test_meal_discovery_is_shared_by_date_and_company_checks_each_meal(tmp
     task=Task(request_id='trip-meals-request',user_id='user1',session_id='session1',source_message_id=1,
         queries=dining_queries({'start':'2099-12-01','end':'2099-12-10','location':'Dubai','party_size':2}))
     result=await agent.query(task)
-    # Discovery is shared by meal, with one bounded supplement when its
-    # source supplies only one venue, rather than searching for every date.
-    assert Counter(research_calls)=={meal:1 if varied else 2 for meal in ('breakfast','lunch','dinner')} and len(company_calls)==30
+    # Discovery is shared by meal. A valid shortlist needs no filler pass;
+    # inventory is still checked for every date and meal.
+    assert Counter(research_calls)=={meal:1 for meal in ('breakfast','lunch','dinner')} and len(company_calls)==30
     assert all(r['status']=='completed' for r in result['results'])
     slots={r['criteria']['meal']:r['options'][0]['times'] for r in result['results']}
     assert slots=={'breakfast':['08:00','08:30'],'lunch':['12:30','13:00'],'dinner':['19:00','19:30']}

@@ -1,6 +1,8 @@
 """Unified Dining and Travel MCP service. Discovery never uses web search."""
 from contextlib import asynccontextmanager
 from pathlib import Path
+from inspect import Signature,Parameter
+from .tool_schemas import parameter_model
 
 from fastapi import FastAPI,Request
 from fastapi.responses import JSONResponse
@@ -20,11 +22,23 @@ def create_app(runtime=None,providers=None):
     mcp=FastMCP('Aster Dining and Travel',stateless_http=True,json_response=True,streamable_http_path='/')
 
     def implementation(name):
-        async def invoke(parameters:dict,ctx:Context,approval:dict|None=None)->dict:
+        model=parameter_model(name)
+        async def invoke(ctx:Context,**arguments)->dict:
             request=ctx.request_context.request
             user=request.headers.get('x-aster-user','') if request is not None else ''
             if not user:return {'status':'denied','message':'An authenticated user scope is required.','records':[]}
+            approval=arguments.pop('approval',None)
+            parameters=model.model_validate(arguments).model_dump(exclude_none=True)
             return await providers.call(name,parameters,user,approval)
+        # FastMCP consumes this normal typed Python signature. Each named tool
+        # advertises its own fields; there is no generic parameters envelope.
+        fields=[Parameter('ctx',Parameter.KEYWORD_ONLY,annotation=Context)]
+        for key,field in model.model_fields.items():
+            fields.append(Parameter(key,Parameter.KEYWORD_ONLY,annotation=field.annotation,
+                default=Parameter.empty if field.is_required() else None))
+        fields.append(Parameter('approval',Parameter.KEYWORD_ONLY,annotation=dict|None,default=None))
+        invoke.__signature__=Signature(fields,return_annotation=dict)
+        invoke.__annotations__={p.name:p.annotation for p in fields}|{'return':dict}
         return invoke
     for name,capability in CAPABILITIES.items():
         mcp.add_tool(implementation(name),name=name,description=capability.description)

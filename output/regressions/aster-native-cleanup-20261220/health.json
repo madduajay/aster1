@@ -1,0 +1,7 @@
+{
+  "ok": true,
+  "application": "aster1-personal-agent",
+  "local_analysis_ready": true,
+  "laya_analysis_ready": true,
+  "memory_cache_backend": "redis"
+}

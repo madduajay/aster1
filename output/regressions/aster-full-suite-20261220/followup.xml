@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="8" skipped="0" tests="87" time="32.354" timestamp="2026-12-20T15:21:19.166440-07:00" hostname="Ajays-MacBook-Air-2.local"><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[1 room-hotels-missing0-expected0]" time="0.006" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[one room-hotels-missing1-expected1]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[2 adults-hotels-missing2-expected2]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[2 passengers-flights-missing3-expected3]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[From Phoenix-flights-missing4-expected4]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[Business class-flights-missing5-expected5]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[any airport is fine-flights-missing6-expected6]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[2026-12-01-dining-missing7-expected7]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[2 people-dining-missing8-expected8]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[hello-hotels-missing9-expected9]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[My favorite number is 1-hotels-missing10-expected10]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[1 room-flights-missing11-expected11]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[Cancel my trip-hotels-missing12-expected12]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_counts_require_user_evidence_instead_of_defaults[Two adults, one room-rooms0-party0]" time="0.001" /><testcase classname="tests.test_availability_followup" name="test_counts_require_user_evidence_instead_of_defaults[a double room for my wife and me-rooms1-party1]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_counts_require_user_evidence_instead_of_defaults[a couple of rooms for three of us-rooms2-party2]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_counts_require_user_evidence_instead_of_defaults[2 adults and 1 child in one suite-rooms3-party3]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_counts_require_user_evidence_instead_of_defaults[hotel for 2 nights-rooms4-party4]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_counts_require_user_evidence_instead_of_defaults[2 guests, 1 room; flight for 1-rooms5-party5]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_counts_require_user_evidence_instead_of_defaults[I want a hotel in Dubai-rooms6-party6]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_business_trip_does_not_automatically_mean_business_cabin" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_main_shortlist_cannot_bypass_subagent_discovery[hotels-c0-hotel-travel]" time="1.124" /><testcase classname="tests.test_availability_followup" name="test_main_shortlist_cannot_bypass_subagent_discovery[flights-c1-carrier-travel]" time="0.297" /><testcase classname="tests.test_availability_followup" name="test_main_shortlist_cannot_bypass_subagent_discovery[dining-c2-venue-dining]" time="0.243" /><testcase classname="tests.test_availability_followup" name="test_main_discards_malformed_optional_connections_before_delegating" time="0.211" /><testcase classname="tests.test_availability_followup" name="test_hotel_mentions_tolerate_generic_words_without_allowing_substitution[Find availability for hyatt grand central hotel new york December 1 to 3, 2099, 2 people, 1 room-Hyatt Grand Central New York-Hyatt Grand Central New York]" time="0.198" /><testcase classname="tests.test_availability_followup" name="test_hotel_mentions_tolerate_generic_words_without_allowing_substitution[Check Hyatt Grand Central NYC for 2 guests, 1 room-Hyatt Grand Central New York-Hyatt Grand Central New York]" time="0.197" /><testcase classname="tests.test_availability_followup" name="test_hotel_mentions_tolerate_generic_words_without_allowing_substitution[Check The Plaza hotel in New York for 2 guests, 1 room-The Plaza-The Plaza]" time="0.198" /><testcase classname="tests.test_availability_followup" name="test_hotel_mentions_tolerate_generic_words_without_allowing_substitution[Recommend New York hotels for 2 guests, 1 room-Hyatt Grand Central New York-None]" time="0.198" /><testcase classname="tests.test_availability_followup" name="test_hotel_mentions_tolerate_generic_words_without_allowing_substitution[Check Hyatt Grand Central New York for 2 guests, 1 room-Park Hyatt New York-Hyatt Grand Central New York]" time="0.195" /><testcase classname="tests.test_availability_followup" name="test_server_preserves_trip_when_model_omits_supplied_fields[From Phoenix-needs_input-partial0-Phoenix-economy]" time="1.050" /><testcase classname="tests.test_availability_followup" name="test_server_preserves_trip_when_model_omits_supplied_fields[any airport is fine-needs_input-partial1-Los Angeles-economy]" time="0.782" /><testcase classname="tests.test_availability_followup" name="test_server_preserves_trip_when_model_omits_supplied_fields[Make that business class-completed-partial2-Phoenix-business]" time="0.792" /><testcase classname="tests.test_availability_followup" name="test_one_room_resumes_pending_hotel_even_if_router_misses_followup[1 room]" time="0.769"><failure message="AssertionError: assert None == {'type': 'function', 'function': {'name': 'delegate_travel'}}">tests/test_availability_followup.py:157: in test_one_room_resumes_pending_hotel_even_if_router_misses_followup
+    assert service.engine.model.choices[0]=={'type':'function','function':{'name':'delegate_travel'}}
+E   AssertionError: assert None == {'type': 'function', 'function': {'name': 'delegate_travel'}}</failure></testcase><testcase classname="tests.test_availability_followup" name="test_one_room_resumes_pending_hotel_even_if_router_misses_followup[continue]" time="0.803"><failure message="AssertionError: assert None == {'type': 'function', 'function': {'name': 'delegate_travel'}}">tests/test_availability_followup.py:157: in test_one_room_resumes_pending_hotel_even_if_router_misses_followup
+    assert service.engine.model.choices[0]=={'type':'function','function':{'name':'delegate_travel'}}
+E   AssertionError: assert None == {'type': 'function', 'function': {'name': 'delegate_travel'}}</failure></testcase><testcase classname="tests.test_availability_followup" name="test_subagent_web_search_research_and_company_results_remain_separate" time="0.036"><failure message="IndexError: list index out of range">tests/test_availability_followup.py:181: in test_subagent_web_search_research_and_company_results_remain_separate
+    assert result['research'][0]['sources'][0]['url']=='https://www.theplazany.com/'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: list index out of range</failure></testcase><testcase classname="tests.test_browser_first" name="test_preview_inspected_before_search_and_fallback_only_when_insufficient[benefits by card please-True]" time="0.663" /><testcase classname="tests.test_browser_first" name="test_preview_inspected_before_search_and_fallback_only_when_insufficient[benefits by card please-False]" time="0.798" /><testcase classname="tests.test_browser_first" name="test_preview_inspected_before_search_and_fallback_only_when_insufficient[yes pls do-True]" time="0.685" /><testcase classname="tests.test_browser_first" name="test_preview_inspected_before_search_and_fallback_only_when_insufficient[yes pls do-False]" time="0.744" /><testcase classname="tests.test_browser_first" name="test_topic_change_retires_preview_and_scratch_memory_without_deleting_history" time="1.059" /><testcase classname="tests.test_browser_first" name="test_semantic_relation_handles_card_names_without_shared_preview_words" time="0.673" /><testcase classname="tests.test_browser_first" name="test_unexplored_detail_links_get_browser_continuation_before_search[True]" time="0.720" /><testcase classname="tests.test_browser_first" name="test_unexplored_detail_links_get_browser_continuation_before_search[False]" time="0.813" /><testcase classname="tests.test_itinerary_routing" name="test_known_destination_requires_dates_without_customer_defaults" time="0.001" /><testcase classname="tests.test_itinerary_routing" name="test_retry_researches_missing_attractions_and_loads_recovery_skill" time="0.270"><failure message="AttributeError: 'NoneType' object has no attribute 'user_id'&#10;During task with name 'model' and id 'd0bf9991-3a76-a1e7-029a-e0b93b7252d5'">tests/test_itinerary_routing.py:59: in test_retry_researches_missing_attractions_and_loads_recovery_skill
+    await graph.ainvoke({'messages':[HumanMessage(content='Resume the known trip.')]},{'configurable':{'thread_id':run},'recursion_limit':80})
+.venv/lib/python3.12/site-packages/langgraph/pregel/main.py:4178: in ainvoke
+    async for chunk in self.astream(
+.venv/lib/python3.12/site-packages/langgraph/pregel/main.py:3529: in astream
+    async for _ in runner.atick(
+.venv/lib/python3.12/site-packages/langgraph/pregel/_runner.py:395: in atick
+    await arun_with_retry(
+.venv/lib/python3.12/site-packages/langgraph/pregel/_retry.py:737: in arun_with_retry
+    return await task.proc.ainvoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langgraph/_internal/_runnable.py:756: in ainvoke
+    input = await asyncio.create_task(
+.venv/lib/python3.12/site-packages/langgraph/_internal/_runnable.py:522: in ainvoke
+    ret = await self.afunc(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:1602: in amodel_node
+    result = await awrap_model_call_handler(request, _execute_model_async)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:448: in composed
+    outer_result = await outer(request, inner_handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/deepagents/middleware/filesystem.py:3513: in awrap_model_call
+    response = await handler(request)
+               ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:438: in inner_handler
+    inner_result = await inner(req, handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:448: in composed
+    outer_result = await outer(request, inner_handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/deepagents/middleware/subagents.py:1060: in awrap_model_call
+    return await handler(request)
+           ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:438: in inner_handler
+    inner_result = await inner(req, handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:448: in composed
+    outer_result = await outer(request, inner_handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/deepagents/middleware/_parent_notifier.py:68: in awrap_model_call
+    return await handler(request)
+           ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:438: in inner_handler
+    inner_result = await inner(req, handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:448: in composed
+    outer_result = await outer(request, inner_handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/deepagents/middleware/summarization.py:1783: in awrap_model_call
+    return await handler(request.override(messages=truncated_messages))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:438: in inner_handler
+    inner_result = await inner(req, handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:448: in composed
+    outer_result = await outer(request, inner_handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/middleware/types.py:1964: in async_wrapped
+    return await cast(
+personal_agent/agent.py:682: in restrict_model
+    user,run,context=runtime.context.user_id,runtime.context.run_id,runtime.context.data
+                     ^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'user_id'
+E   During task with name 'model' and id 'd0bf9991-3a76-a1e7-029a-e0b93b7252d5'</failure></testcase><testcase classname="tests.test_itinerary_routing" name="test_planning_limit_preserves_checked_options_and_days" time="0.621" /><testcase classname="tests.test_itinerary_routing" name="test_exhausted_attraction_search_stops_instead_of_repeating_web_tool" time="0.294"><failure message="AttributeError: 'NoneType' object has no attribute 'user_id'&#10;During task with name 'model' and id '1f42c810-2e80-2414-3bf6-4cb8b16df92c'">tests/test_itinerary_routing.py:98: in test_exhausted_attraction_search_stops_instead_of_repeating_web_tool
+    await graph.ainvoke({'messages':[HumanMessage(content='Continue the known itinerary.')]},{'configurable':{'thread_id':run}})
+.venv/lib/python3.12/site-packages/langgraph/pregel/main.py:4178: in ainvoke
+    async for chunk in self.astream(
+.venv/lib/python3.12/site-packages/langgraph/pregel/main.py:3529: in astream
+    async for _ in runner.atick(
+.venv/lib/python3.12/site-packages/langgraph/pregel/_runner.py:395: in atick
+    await arun_with_retry(
+.venv/lib/python3.12/site-packages/langgraph/pregel/_retry.py:737: in arun_with_retry
+    return await task.proc.ainvoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langgraph/_internal/_runnable.py:756: in ainvoke
+    input = await asyncio.create_task(
+.venv/lib/python3.12/site-packages/langgraph/_internal/_runnable.py:522: in ainvoke
+    ret = await self.afunc(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:1602: in amodel_node
+    result = await awrap_model_call_handler(request, _execute_model_async)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:448: in composed
+    outer_result = await outer(request, inner_handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/deepagents/middleware/filesystem.py:3513: in awrap_model_call
+    response = await handler(request)
+               ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:438: in inner_handler
+    inner_result = await inner(req, handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:448: in composed
+    outer_result = await outer(request, inner_handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/deepagents/middleware/subagents.py:1060: in awrap_model_call
+    return await handler(request)
+           ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:438: in inner_handler
+    inner_result = await inner(req, handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:448: in composed
+    outer_result = await outer(request, inner_handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/deepagents/middleware/_parent_notifier.py:68: in awrap_model_call
+    return await handler(request)
+           ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:438: in inner_handler
+    inner_result = await inner(req, handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:448: in composed
+    outer_result = await outer(request, inner_handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/deepagents/middleware/summarization.py:1783: in awrap_model_call
+    return await handler(request.override(messages=truncated_messages))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:438: in inner_handler
+    inner_result = await inner(req, handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:448: in composed
+    outer_result = await outer(request, inner_handler)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/middleware/types.py:1964: in async_wrapped
+    return await cast(
+personal_agent/agent.py:682: in restrict_model
+    user,run,context=runtime.context.user_id,runtime.context.run_id,runtime.context.data
+                     ^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'user_id'
+E   During task with name 'model' and id '1f42c810-2e80-2414-3bf6-4cb8b16df92c'</failure></testcase><testcase classname="tests.test_itinerary_routing" name="test_composer_can_enable_dining_after_router_filtered_it_out" time="0.236"><failure message="AttributeError: 'NoneType' object has no attribute 'user_id'&#10;During task with name 'System1Middleware.before_agent' and id 'ab190c02-640a-debd-78ce-ac89f4467498'">tests/test_itinerary_routing.py:137: in test_composer_can_enable_dining_after_router_filtered_it_out
+    state=await graph.ainvoke({'messages':[HumanMessage(content=json.dumps(context))]},
+.venv/lib/python3.12/site-packages/langgraph/pregel/main.py:4178: in ainvoke
+    async for chunk in self.astream(
+.venv/lib/python3.12/site-packages/langgraph/pregel/main.py:3529: in astream
+    async for _ in runner.atick(
+.venv/lib/python3.12/site-packages/langgraph/pregel/_runner.py:395: in atick
+    await arun_with_retry(
+.venv/lib/python3.12/site-packages/langgraph/pregel/_retry.py:737: in arun_with_retry
+    return await task.proc.ainvoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langgraph/_internal/_runnable.py:756: in ainvoke
+    input = await asyncio.create_task(
+.venv/lib/python3.12/site-packages/langgraph/_internal/_runnable.py:522: in ainvoke
+    ret = await self.afunc(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+personal_agent/system1_middleware.py:103: in abefore_agent
+    user,run,context=invocation.user_id,invocation.run_id,invocation.data
+                     ^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'user_id'
+E   During task with name 'System1Middleware.before_agent' and id 'ab190c02-640a-debd-78ce-ac89f4467498'</failure></testcase><testcase classname="tests.test_itinerary_routing" name="test_specific_itinerary_dates_and_destination_are_recovered[Plan a trip to Dubai from Phoenix, Dec 1st to Dec 10th, day by day.-2026-12-01-2026-12-10-Dubai]" time="0.001" /><testcase classname="tests.test_itinerary_routing" name="test_specific_itinerary_dates_and_destination_are_recovered[Plan a trip to Tokyo January 19 to January 26, with an itinerary.-2027-01-19-2027-01-26-Tokyo]" time="0.000"><failure message="assert (None)">tests/test_itinerary_routing.py:155: in test_specific_itinerary_dates_and_destination_are_recovered
+    assert details and details['start']==start and details['end']==end and details['destination']==destination
+E   assert (None)</failure></testcase><testcase classname="tests.test_itinerary_routing" name="test_specific_itinerary_dates_and_destination_are_recovered[Plan a trip to Paris Dec 28 to Jan 5, day-by-day.-2026-12-28-2027-01-05-Paris]" time="0.000" /><testcase classname="tests.test_itinerary_routing" name="test_specific_itinerary_dates_and_destination_are_recovered[Plan a trip to Lisbon, 2099-03-01 to 2099-03-10.-2099-03-01-2099-03-10-Lisbon]" time="0.000" /><testcase classname="tests.test_itinerary_routing" name="test_open_exploration_is_not_promoted_to_a_fixed_itinerary[Plan a trip somewhere warm; I do not know when.]" time="0.000" /><testcase classname="tests.test_itinerary_routing" name="test_open_exploration_is_not_promoted_to_a_fixed_itinerary[Plan a trip to Dubai; dates are flexible.]" time="0.000" /><testcase classname="tests.test_itinerary_routing" name="test_open_exploration_is_not_promoted_to_a_fixed_itinerary[Plan a trip to Dubai Dec 1 to Dec 10 as one option; compare date windows.]" time="0.000" /><testcase classname="tests.test_itinerary_routing" name="test_fully_specified_itinerary_overrides_explore_and_delegates_before_research" time="0.239"><failure message="AttributeError: 'NoneType' object has no attribute 'user_id'&#10;During task with name 'System1Middleware.before_agent' and id '4b192247-401a-68a7-5298-69e1d26d00ac'">tests/test_itinerary_routing.py:205: in test_fully_specified_itinerary_overrides_explore_and_delegates_before_research
+    state=await graph.ainvoke({'messages':[HumanMessage(content=json.dumps(context))]},
+.venv/lib/python3.12/site-packages/langgraph/pregel/main.py:4178: in ainvoke
+    async for chunk in self.astream(
+.venv/lib/python3.12/site-packages/langgraph/pregel/main.py:3529: in astream
+    async for _ in runner.atick(
+.venv/lib/python3.12/site-packages/langgraph/pregel/_runner.py:395: in atick
+    await arun_with_retry(
+.venv/lib/python3.12/site-packages/langgraph/pregel/_retry.py:737: in arun_with_retry
+    return await task.proc.ainvoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langgraph/_internal/_runnable.py:756: in ainvoke
+    input = await asyncio.create_task(
+.venv/lib/python3.12/site-packages/langgraph/_internal/_runnable.py:522: in ainvoke
+    ret = await self.afunc(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+personal_agent/system1_middleware.py:103: in abefore_agent
+    user,run,context=invocation.user_id,invocation.run_id,invocation.data
+                     ^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'user_id'
+E   During task with name 'System1Middleware.before_agent' and id '4b192247-401a-68a7-5298-69e1d26d00ac'</failure></testcase><testcase classname="tests.test_gliner_semantic" name="test_eighty_percent_gate_is_applied_to_analysis_and_native_tool_selection[0]" time="0.327" /><testcase classname="tests.test_gliner_semantic" name="test_eighty_percent_gate_is_applied_to_analysis_and_native_tool_selection[5]" time="0.207" /><testcase classname="tests.test_gliner_semantic" name="test_eighty_percent_gate_is_applied_to_analysis_and_native_tool_selection[-1]" time="0.232" /><testcase classname="tests.test_gliner_semantic" name="test_below_eighty_still_repairs_uncertain_field_without_reextracting_locked_entities" time="0.175" /><testcase classname="tests.test_gliner_semantic" name="test_thresholds_remain_mode_specific" time="0.001" /><testcase classname="tests.test_gliner_semantic" name="test_conflicting_model_count_roles_cannot_be_locked_by_lower_threshold[False]" time="0.000" /><testcase classname="tests.test_gliner_semantic" name="test_conflicting_model_count_roles_cannot_be_locked_by_lower_threshold[True]" time="0.000" /><testcase classname="tests.test_gliner_semantic" name="test_native_labels_map_to_canonical_fields_without_reading_user_text" time="0.128" /><testcase classname="tests.test_native_followup_analysis" name="test_native_answer_also_repairs_interpretation_without_second_call[False-0-auto]" time="1.456" /><testcase classname="tests.test_native_followup_analysis" name="test_native_answer_also_repairs_interpretation_without_second_call[False-0-laya]" time="1.381" /><testcase classname="tests.test_native_followup_analysis" name="test_native_answer_also_repairs_interpretation_without_second_call[False-5-auto]" time="1.401" /><testcase classname="tests.test_native_followup_analysis" name="test_native_answer_also_repairs_interpretation_without_second_call[False-5-laya]" time="1.329" /><testcase classname="tests.test_native_followup_analysis" name="test_native_answer_also_repairs_interpretation_without_second_call[False--1-auto]" time="1.195" /><testcase classname="tests.test_native_followup_analysis" name="test_native_answer_also_repairs_interpretation_without_second_call[False--1-laya]" time="1.101" /><testcase classname="tests.test_native_followup_analysis" name="test_native_answer_also_repairs_interpretation_without_second_call[True-0-auto]" time="1.189" /><testcase classname="tests.test_native_followup_analysis" name="test_native_answer_also_repairs_interpretation_without_second_call[True-0-laya]" time="1.162" /><testcase classname="tests.test_native_followup_analysis" name="test_native_answer_also_repairs_interpretation_without_second_call[True-5-auto]" time="1.159" /><testcase classname="tests.test_native_followup_analysis" name="test_native_answer_also_repairs_interpretation_without_second_call[True-5-laya]" time="1.140" /><testcase classname="tests.test_native_followup_analysis" name="test_native_answer_also_repairs_interpretation_without_second_call[True--1-auto]" time="1.294" /><testcase classname="tests.test_native_followup_analysis" name="test_native_answer_also_repairs_interpretation_without_second_call[True--1-laya]" time="1.208" /><testcase classname="tests.test_native_followup_analysis" name="test_native_gliner_schema_omits_exact_tool_head_for_confident_reasoning[True]" time="0.096" /><testcase classname="tests.test_native_followup_analysis" name="test_native_gliner_schema_omits_exact_tool_head_for_confident_reasoning[False]" time="0.091" /><testcase classname="tests.test_native_followup_analysis" name="test_current_prompt_validation_cannot_accept_old_entity_source" time="0.090" /><testcase classname="tests.test_native_followup_analysis" name="test_resolved_new_topic_refreshes_context_through_native_model_hook" time="0.099" /><testcase classname="tests.test_native_followup_analysis" name="test_structured_deferred_request_preserves_scores_through_redaction" time="0.106" /><testcase classname="tests.test_native_followup_analysis" name="test_invalid_combined_ner_repairs_only_failed_spans" time="0.135" /><testcase classname="tests.test_native_followup_analysis" name="test_combined_prompt_preserves_memory_and_repairs_without_duplicate_payload[Dining]" time="0.000" /><testcase classname="tests.test_native_followup_analysis" name="test_combined_prompt_preserves_memory_and_repairs_without_duplicate_payload[Travel]" time="0.000" /><testcase classname="tests.test_native_followup_analysis" name="test_combined_prompt_preserves_memory_and_repairs_without_duplicate_payload[Spending]" time="0.000" /><testcase classname="tests.test_native_followup_analysis" name="test_combined_prompt_preserves_memory_and_repairs_without_duplicate_payload[Gardening]" time="0.000" /></testsuite></testsuites>

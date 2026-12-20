@@ -43,6 +43,13 @@ def navigation_only_request(text):
     return not re.search(r'(?:\b(?:and|then|also)|[,;])\s+(?:(?:please|you)\s+)?(?:fill\s*out|complete|submit|apply|buy|purchase|order|book|reserve|send|add|delete|enter|type|upload|sign\s*in|log\s*in|summari[sz]e|read|check|tell|explain|compare|extract|list|find)\b',text,re.I)
 
 
+def explicit_read_request(text):
+    """Constrain an explicit website read; this never authorizes an action."""
+    return bool(requests_page_open(text)
+        and re.search(r'\b(?:read|summari[sz]e|compare|extract|explain|look\s+up|list)\b',text,re.I)
+        and not re.search(r'\b(?:submit|apply|buy|purchase|order|book|reserve|send|delete|upload|pay)\b',text,re.I))
+
+
 def original_user_request(db,user,run):
     # Bind intent to the original user message, not model objectives or later Continue replies.
     source=db.one('''SELECT m.content FROM messages m JOIN runs r ON r.session_id=m.session_id

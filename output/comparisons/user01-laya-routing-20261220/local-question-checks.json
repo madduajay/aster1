@@ -1,0 +1,2615 @@
+[
+  {
+    "case": "hotel",
+    "seconds": 1.2431761659681797,
+    "prediction": {
+      "action": "other",
+      "topics": [
+        "Travel"
+      ],
+      "intents": [
+        "recommend"
+      ],
+      "complexity": "low",
+      "memory_required": true,
+      "memory_scopes": [
+        "user_context"
+      ],
+      "subagents": [],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "action": 0.0,
+        "topics": 0.9958,
+        "intents": 0.3741,
+        "complexity": 0.8146,
+        "dialogue_act": 0.5352,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": []
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "Travel",
+          "confidence": 0.9958
+        }
+      ],
+      "intents": [
+        {
+          "label": "recommend",
+          "confidence": 0.7526
+        },
+        {
+          "label": "monitor_availability",
+          "confidence": 0.3741
+        }
+      ],
+      "complexity": {
+        "label": "low",
+        "confidence": 0.8146
+      },
+      "dialogue_act": {
+        "label": "standalone_request",
+        "confidence": 0.5352
+      },
+      "_review_heads": [],
+      "_entity_review_required": true,
+      "_coverage_review_heads": [
+        "topics",
+        "intents"
+      ],
+      "_coverage_checks": {
+        "topics": {
+          "choice": "complete",
+          "confidence": 0.6387
+        }
+      },
+      "_label_candidates": {
+        "topics": [
+          "Dining",
+          "Travel",
+          "Spending",
+          "Transactions",
+          "Accounts",
+          "Benefits",
+          "Offers",
+          "Shopping",
+          "Lifestyle",
+          "Events",
+          "Entertainment",
+          "General",
+          "Unknown"
+        ],
+        "intents": [
+          "answer_question",
+          "explain",
+          "research",
+          "recommend",
+          "compare",
+          "plan",
+          "check_availability",
+          "prepare_booking",
+          "request_booking",
+          "modify_booking",
+          "cancel_booking",
+          "check_status",
+          "account_lookup",
+          "transaction_lookup",
+          "spending_aggregation",
+          "benefit_lookup",
+          "offer_lookup",
+          "recall_history",
+          "state_preference",
+          "correct_preference",
+          "forget_memory",
+          "summarize",
+          "monitor_availability",
+          "stop_monitoring",
+          "create_content",
+          "generate_image",
+          "navigate_website",
+          "website_interaction"
+        ]
+      },
+      "memory_scopes": [
+        {
+          "label": "user_context",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "yes",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate",
+      "_derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      },
+      "_action_review_required": true,
+      "action": {
+        "label": "other",
+        "confidence": 0.0
+      }
+    },
+    "details": {
+      "answers": {
+        "topics_0": {
+          "type": "choice",
+          "choice": "Travel",
+          "probabilities": {
+            "Dining": 0.0028,
+            "Travel": 0.9958,
+            "Spending": 0.0002,
+            "Transactions": 0.0002,
+            "Accounts": 0.0002,
+            "Benefits": 0.0001,
+            "none": 0.0007
+          },
+          "confidence": 0.9836,
+          "answer_confidence": 0.9958,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "topics_1": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "Offers": 0.021,
+            "Shopping": 0.0081,
+            "Lifestyle": 0.127,
+            "Events": 0.0174,
+            "Entertainment": 0.0146,
+            "none": 0.8119
+          },
+          "confidence": 0.6186,
+          "answer_confidence": 0.8119,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "topics_2": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "General": 0.0478,
+            "Unknown": 0.0604,
+            "none": 0.8918
+          },
+          "confidence": 0.6205,
+          "answer_confidence": 0.8918,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_0": {
+          "type": "choice",
+          "choice": "recommend",
+          "probabilities": {
+            "answer_question": 0.0264,
+            "explain": 0.0021,
+            "research": 0.0037,
+            "recommend": 0.7526,
+            "compare": 0.0091,
+            "plan": 0.1069,
+            "none": 0.0992
+          },
+          "confidence": 0.5609,
+          "answer_confidence": 0.7526,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_1": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "check_availability": 0.3297,
+            "prepare_booking": 0.0262,
+            "request_booking": 0.0112,
+            "modify_booking": 0.009,
+            "cancel_booking": 0.004,
+            "check_status": 0.0047,
+            "none": 0.6152
+          },
+          "confidence": 0.5375,
+          "answer_confidence": 0.6152,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_2": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "account_lookup": 0.0021,
+            "transaction_lookup": 0.0052,
+            "spending_aggregation": 0.0017,
+            "benefit_lookup": 0.0018,
+            "offer_lookup": 0.0161,
+            "none": 0.9732
+          },
+          "confidence": 0.9136,
+          "answer_confidence": 0.9732,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_3": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "recall_history": 0.0009,
+            "state_preference": 0.0007,
+            "correct_preference": 0.0008,
+            "forget_memory": 0.001,
+            "summarize": 0.0003,
+            "none": 0.9962
+          },
+          "confidence": 0.9829,
+          "answer_confidence": 0.9962,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_4": {
+          "type": "choice",
+          "choice": "monitor_availability",
+          "probabilities": {
+            "monitor_availability": 0.3741,
+            "stop_monitoring": 0.036,
+            "create_content": 0.0148,
+            "generate_image": 0.0145,
+            "navigate_website": 0.2038,
+            "website_interaction": 0.0543,
+            "none": 0.3026
+          },
+          "confidence": 0.2523,
+          "answer_confidence": 0.3741,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "complexity": {
+          "type": "choice",
+          "choice": "low",
+          "probabilities": {
+            "low": 0.8146,
+            "medium": 0.1549,
+            "high": 0.0306
+          },
+          "confidence": 0.4879,
+          "answer_confidence": 0.8146,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "dialogue_act": {
+          "type": "choice",
+          "choice": "standalone_request",
+          "probabilities": {
+            "standalone_request": 0.5352,
+            "follow_up": 0.0713,
+            "clarification_answer": 0.0774,
+            "correction": 0.0541,
+            "acknowledgement": 0.0522,
+            "topic_switch": 0.0909,
+            "topic_return": 0.1189
+          },
+          "confidence": 0.2271,
+          "answer_confidence": 0.5352,
+          "action": {
+            "act_probability": 1.0
+          }
+        }
+      },
+      "coverage_answers": {
+        "topics": {
+          "type": "choice",
+          "choice": "complete",
+          "probabilities": {
+            "complete": 0.6387,
+            "additional": 0.3613
+          },
+          "confidence": 0.0562,
+          "answer_confidence": 0.6387,
+          "action": {
+            "act_probability": 1.0
+          }
+        }
+      },
+      "derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      },
+      "question_count": 11,
+      "action_model_called": false,
+      "score_type": "option_probability_uncalibrated",
+      "inference_timings_ms": {
+        "current_task": 1136.3,
+        "coverage": 105.34
+      },
+      "native_predict_calls": 2,
+      "classification_input_scope": "current_prompt_only",
+      "dialogue_input_scope": "current_prompt_only",
+      "question_schema_version": "aster_laya_v7_current_task",
+      "gating": {
+        "metric": "chosen_option_probability",
+        "threshold": 0.85,
+        "entropy_used_for_gating": false,
+        "calibrated_on_aster": false
+      },
+      "language": "english",
+      "entity_backend": "llm"
+    },
+    "pending": {
+      "intents": "multilabel_coverage_requires_review",
+      "complexity": "low_confidence",
+      "dialogue_act": "low_confidence",
+      "action": "low_confidence",
+      "topics": "multilabel_coverage_requires_review",
+      "entities": "uncertain_or_uncovered_entity_spans"
+    },
+    "retained": {
+      "intents": [],
+      "topics": [
+        "Travel"
+      ]
+    }
+  },
+  {
+    "case": "comparison",
+    "seconds": 1.0068662497214973,
+    "prediction": {
+      "action": "planning_or_reasoning",
+      "topics": [
+        "Travel"
+      ],
+      "intents": [
+        "compare"
+      ],
+      "complexity": "high",
+      "memory_required": true,
+      "memory_scopes": [
+        "user_context"
+      ],
+      "subagents": [],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "action": 1.0,
+        "topics": 0.7057,
+        "intents": 0.9684,
+        "complexity": 0.7572,
+        "dialogue_act": 0.9852,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": []
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "Travel",
+          "confidence": 0.7057
+        }
+      ],
+      "intents": [
+        {
+          "label": "compare",
+          "confidence": 0.9684
+        }
+      ],
+      "complexity": {
+        "label": "high",
+        "confidence": 0.7572
+      },
+      "dialogue_act": {
+        "label": "standalone_request",
+        "confidence": 0.9852
+      },
+      "_review_heads": [],
+      "_entity_review_required": true,
+      "_coverage_review_heads": [
+        "topics",
+        "intents"
+      ],
+      "_coverage_checks": {
+        "intents": {
+          "choice": "complete",
+          "confidence": 0.6796
+        }
+      },
+      "_label_candidates": {
+        "topics": [
+          "Dining",
+          "Travel",
+          "Spending",
+          "Transactions",
+          "Accounts",
+          "Benefits",
+          "Offers",
+          "Shopping",
+          "Lifestyle",
+          "Events",
+          "Entertainment",
+          "General",
+          "Unknown"
+        ],
+        "intents": [
+          "answer_question",
+          "explain",
+          "research",
+          "recommend",
+          "compare",
+          "plan",
+          "check_availability",
+          "prepare_booking",
+          "request_booking",
+          "modify_booking",
+          "cancel_booking",
+          "check_status",
+          "account_lookup",
+          "transaction_lookup",
+          "spending_aggregation",
+          "benefit_lookup",
+          "offer_lookup",
+          "recall_history",
+          "state_preference",
+          "correct_preference",
+          "forget_memory",
+          "summarize",
+          "monitor_availability",
+          "stop_monitoring",
+          "create_content",
+          "generate_image",
+          "navigate_website",
+          "website_interaction"
+        ]
+      },
+      "memory_scopes": [
+        {
+          "label": "user_context",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "yes",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate",
+      "_derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate",
+        "action": "confident_system2_route"
+      },
+      "action": {
+        "label": "planning_or_reasoning",
+        "confidence": 1.0
+      }
+    },
+    "details": {
+      "answers": {
+        "topics_0": {
+          "type": "choice",
+          "choice": "Travel",
+          "probabilities": {
+            "Dining": 0.0201,
+            "Travel": 0.7057,
+            "Spending": 0.0083,
+            "Transactions": 0.0052,
+            "Accounts": 0.0034,
+            "Benefits": 0.003,
+            "none": 0.2543
+          },
+          "confidence": 0.6009,
+          "answer_confidence": 0.7057,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "topics_1": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "Offers": 0.0098,
+            "Shopping": 0.0032,
+            "Lifestyle": 0.0105,
+            "Events": 0.0036,
+            "Entertainment": 0.0221,
+            "none": 0.9508
+          },
+          "confidence": 0.8525,
+          "answer_confidence": 0.9508,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "topics_2": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "General": 0.0667,
+            "Unknown": 0.1199,
+            "none": 0.8134
+          },
+          "confidence": 0.4512,
+          "answer_confidence": 0.8134,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_0": {
+          "type": "choice",
+          "choice": "compare",
+          "probabilities": {
+            "answer_question": 0.0007,
+            "explain": 0.0019,
+            "research": 0.0009,
+            "recommend": 0.0245,
+            "compare": 0.9684,
+            "plan": 0.0021,
+            "none": 0.0015
+          },
+          "confidence": 0.9135,
+          "answer_confidence": 0.9684,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_1": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "check_availability": 0.0003,
+            "prepare_booking": 0.0021,
+            "request_booking": 0.0001,
+            "modify_booking": 0.0003,
+            "cancel_booking": 0.0015,
+            "check_status": 0.0001,
+            "none": 0.9957
+          },
+          "confidence": 0.983,
+          "answer_confidence": 0.9957,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_2": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "account_lookup": 0.0,
+            "transaction_lookup": 0.0,
+            "spending_aggregation": 0.0,
+            "benefit_lookup": 0.0,
+            "offer_lookup": 0.0,
+            "none": 0.9999
+          },
+          "confidence": 0.9993,
+          "answer_confidence": 0.9999,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_3": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "recall_history": 0.0076,
+            "state_preference": 0.007,
+            "correct_preference": 0.0105,
+            "forget_memory": 0.0067,
+            "summarize": 0.0298,
+            "none": 0.9383
+          },
+          "confidence": 0.8225,
+          "answer_confidence": 0.9383,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_4": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "monitor_availability": 0.0575,
+            "stop_monitoring": 0.2269,
+            "create_content": 0.0123,
+            "generate_image": 0.0067,
+            "navigate_website": 0.015,
+            "website_interaction": 0.01,
+            "none": 0.6717
+          },
+          "confidence": 0.5043,
+          "answer_confidence": 0.6717,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "complexity": {
+          "type": "choice",
+          "choice": "high",
+          "probabilities": {
+            "low": 0.1608,
+            "medium": 0.0819,
+            "high": 0.7572
+          },
+          "confidence": 0.3542,
+          "answer_confidence": 0.7572,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "dialogue_act": {
+          "type": "choice",
+          "choice": "standalone_request",
+          "probabilities": {
+            "standalone_request": 0.9852,
+            "follow_up": 0.005,
+            "clarification_answer": 0.0026,
+            "correction": 0.0016,
+            "acknowledgement": 0.0012,
+            "topic_switch": 0.0015,
+            "topic_return": 0.003
+          },
+          "confidence": 0.9477,
+          "answer_confidence": 0.9852,
+          "action": {
+            "act_probability": 1.0
+          }
+        }
+      },
+      "coverage_answers": {
+        "intents": {
+          "type": "choice",
+          "choice": "complete",
+          "probabilities": {
+            "complete": 0.6796,
+            "additional": 0.3204
+          },
+          "confidence": 0.0952,
+          "answer_confidence": 0.6796,
+          "action": {
+            "act_probability": 1.0
+          }
+        }
+      },
+      "derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate",
+        "action": "confident_system2_route"
+      },
+      "question_count": 11,
+      "action_model_called": false,
+      "score_type": "option_probability_uncalibrated",
+      "inference_timings_ms": {
+        "current_task": 753.59,
+        "dialogue": 157.78,
+        "coverage": 95.02
+      },
+      "native_predict_calls": 3,
+      "classification_input_scope": "current_prompt_only",
+      "dialogue_input_scope": "conversation",
+      "question_schema_version": "aster_laya_v7_current_task",
+      "gating": {
+        "metric": "chosen_option_probability",
+        "threshold": 0.85,
+        "entropy_used_for_gating": false,
+        "calibrated_on_aster": false
+      },
+      "language": "english",
+      "entity_backend": "llm"
+    },
+    "pending": {
+      "topics": "requires_conversation_reference",
+      "complexity": "low_confidence",
+      "intents": "multilabel_coverage_requires_review",
+      "dialogue_act": "requires_conversation_reference",
+      "entities": "uncertain_or_uncovered_entity_spans"
+    },
+    "retained": {
+      "intents": [
+        "compare"
+      ]
+    }
+  },
+  {
+    "case": "dining",
+    "seconds": 0.7375622089020908,
+    "prediction": {
+      "action": "other",
+      "topics": [
+        "Dining"
+      ],
+      "intents": [
+        "recommend"
+      ],
+      "complexity": "low",
+      "memory_required": true,
+      "memory_scopes": [
+        "user_context"
+      ],
+      "subagents": [],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "action": 0.0,
+        "topics": 0.9168,
+        "intents": 0.9913,
+        "complexity": 0.6531,
+        "dialogue_act": 0.8637,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": []
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "Dining",
+          "confidence": 0.9168
+        }
+      ],
+      "intents": [
+        {
+          "label": "recommend",
+          "confidence": 0.9913
+        }
+      ],
+      "complexity": {
+        "label": "low",
+        "confidence": 0.6531
+      },
+      "dialogue_act": {
+        "label": "standalone_request",
+        "confidence": 0.8637
+      },
+      "_review_heads": [],
+      "_entity_review_required": true,
+      "_coverage_review_heads": [
+        "topics",
+        "intents"
+      ],
+      "_coverage_checks": {
+        "topics": {
+          "choice": "complete",
+          "confidence": 0.5763
+        },
+        "intents": {
+          "choice": "complete",
+          "confidence": 0.5534
+        }
+      },
+      "_label_candidates": {
+        "topics": [
+          "Dining",
+          "Travel",
+          "Spending",
+          "Transactions",
+          "Accounts",
+          "Benefits",
+          "Offers",
+          "Shopping",
+          "Lifestyle",
+          "Events",
+          "Entertainment",
+          "General",
+          "Unknown"
+        ],
+        "intents": [
+          "answer_question",
+          "explain",
+          "research",
+          "recommend",
+          "compare",
+          "plan",
+          "check_availability",
+          "prepare_booking",
+          "request_booking",
+          "modify_booking",
+          "cancel_booking",
+          "check_status",
+          "account_lookup",
+          "transaction_lookup",
+          "spending_aggregation",
+          "benefit_lookup",
+          "offer_lookup",
+          "recall_history",
+          "state_preference",
+          "correct_preference",
+          "forget_memory",
+          "summarize",
+          "monitor_availability",
+          "stop_monitoring",
+          "create_content",
+          "generate_image",
+          "navigate_website",
+          "website_interaction"
+        ]
+      },
+      "memory_scopes": [
+        {
+          "label": "user_context",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "yes",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate",
+      "_derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      },
+      "_action_review_required": true,
+      "action": {
+        "label": "other",
+        "confidence": 0.0
+      }
+    },
+    "details": {
+      "answers": {
+        "topics_0": {
+          "type": "choice",
+          "choice": "Dining",
+          "probabilities": {
+            "Dining": 0.9168,
+            "Travel": 0.0058,
+            "Spending": 0.0008,
+            "Transactions": 0.0013,
+            "Accounts": 0.0011,
+            "Benefits": 0.001,
+            "none": 0.0733
+          },
+          "confidence": 0.8308,
+          "answer_confidence": 0.9168,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "topics_1": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "Offers": 0.1086,
+            "Shopping": 0.0041,
+            "Lifestyle": 0.0386,
+            "Events": 0.0932,
+            "Entertainment": 0.0048,
+            "none": 0.7506
+          },
+          "confidence": 0.5246,
+          "answer_confidence": 0.7506,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "topics_2": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "General": 0.1014,
+            "Unknown": 0.0903,
+            "none": 0.8083
+          },
+          "confidence": 0.4346,
+          "answer_confidence": 0.8083,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_0": {
+          "type": "choice",
+          "choice": "recommend",
+          "probabilities": {
+            "answer_question": 0.0016,
+            "explain": 0.0003,
+            "research": 0.0004,
+            "recommend": 0.9913,
+            "compare": 0.0004,
+            "plan": 0.0019,
+            "none": 0.0041
+          },
+          "confidence": 0.9681,
+          "answer_confidence": 0.9913,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_1": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "check_availability": 0.0199,
+            "prepare_booking": 0.0452,
+            "request_booking": 0.0514,
+            "modify_booking": 0.0212,
+            "cancel_booking": 0.015,
+            "check_status": 0.009,
+            "none": 0.8382
+          },
+          "confidence": 0.6372,
+          "answer_confidence": 0.8382,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_2": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "account_lookup": 0.0005,
+            "transaction_lookup": 0.0023,
+            "spending_aggregation": 0.0009,
+            "benefit_lookup": 0.0014,
+            "offer_lookup": 0.0103,
+            "none": 0.9846
+          },
+          "confidence": 0.9467,
+          "answer_confidence": 0.9846,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_3": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "recall_history": 0.0031,
+            "state_preference": 0.0144,
+            "correct_preference": 0.0068,
+            "forget_memory": 0.0053,
+            "summarize": 0.001,
+            "none": 0.9694
+          },
+          "confidence": 0.9009,
+          "answer_confidence": 0.9694,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_4": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "monitor_availability": 0.1746,
+            "stop_monitoring": 0.008,
+            "create_content": 0.0028,
+            "generate_image": 0.0017,
+            "navigate_website": 0.0099,
+            "website_interaction": 0.0053,
+            "none": 0.7977
+          },
+          "confidence": 0.6791,
+          "answer_confidence": 0.7977,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "complexity": {
+          "type": "choice",
+          "choice": "low",
+          "probabilities": {
+            "low": 0.6531,
+            "medium": 0.281,
+            "high": 0.0658
+          },
+          "confidence": 0.2591,
+          "answer_confidence": 0.6531,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "dialogue_act": {
+          "type": "choice",
+          "choice": "standalone_request",
+          "probabilities": {
+            "standalone_request": 0.8637,
+            "follow_up": 0.0173,
+            "clarification_answer": 0.0227,
+            "correction": 0.0125,
+            "acknowledgement": 0.0206,
+            "topic_switch": 0.0401,
+            "topic_return": 0.023
+          },
+          "confidence": 0.6744,
+          "answer_confidence": 0.8637,
+          "action": {
+            "act_probability": 1.0
+          }
+        }
+      },
+      "coverage_answers": {
+        "topics": {
+          "type": "choice",
+          "choice": "complete",
+          "probabilities": {
+            "complete": 0.5763,
+            "additional": 0.4237
+          },
+          "confidence": 0.0169,
+          "answer_confidence": 0.5763,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents": {
+          "type": "choice",
+          "choice": "complete",
+          "probabilities": {
+            "complete": 0.5534,
+            "additional": 0.4466
+          },
+          "confidence": 0.0082,
+          "answer_confidence": 0.5534,
+          "action": {
+            "act_probability": 1.0
+          }
+        }
+      },
+      "derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      },
+      "question_count": 12,
+      "action_model_called": false,
+      "score_type": "option_probability_uncalibrated",
+      "inference_timings_ms": {
+        "current_task": 625.42,
+        "coverage": 111.84
+      },
+      "native_predict_calls": 2,
+      "classification_input_scope": "current_prompt_only",
+      "dialogue_input_scope": "current_prompt_only",
+      "question_schema_version": "aster_laya_v7_current_task",
+      "gating": {
+        "metric": "chosen_option_probability",
+        "threshold": 0.85,
+        "entropy_used_for_gating": false,
+        "calibrated_on_aster": false
+      },
+      "language": "english",
+      "entity_backend": "llm"
+    },
+    "pending": {
+      "complexity": "low_confidence",
+      "action": "low_confidence",
+      "topics": "multilabel_coverage_requires_review",
+      "intents": "multilabel_coverage_requires_review",
+      "entities": "uncertain_or_uncovered_entity_spans"
+    },
+    "retained": {
+      "topics": [
+        "Dining"
+      ],
+      "intents": [
+        "recommend"
+      ]
+    }
+  },
+  {
+    "case": "mixed",
+    "seconds": 0.7387076253071427,
+    "prediction": {
+      "action": "other",
+      "topics": [
+        "Travel"
+      ],
+      "intents": [
+        "plan"
+      ],
+      "complexity": "low",
+      "memory_required": true,
+      "memory_scopes": [
+        "user_context"
+      ],
+      "subagents": [],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "action": 0.0,
+        "topics": 0.9777,
+        "intents": 0.775,
+        "complexity": 0.6805,
+        "dialogue_act": 0.6422,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": []
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "Travel",
+          "confidence": 0.9777
+        }
+      ],
+      "intents": [
+        {
+          "label": "plan",
+          "confidence": 0.775
+        }
+      ],
+      "complexity": {
+        "label": "low",
+        "confidence": 0.6805
+      },
+      "dialogue_act": {
+        "label": "standalone_request",
+        "confidence": 0.6422
+      },
+      "_review_heads": [],
+      "_entity_review_required": true,
+      "_coverage_review_heads": [
+        "topics",
+        "intents"
+      ],
+      "_coverage_checks": {
+        "topics": {
+          "choice": "additional",
+          "confidence": 0.5216
+        }
+      },
+      "_label_candidates": {
+        "topics": [
+          "Dining",
+          "Travel",
+          "Spending",
+          "Transactions",
+          "Accounts",
+          "Benefits",
+          "Offers",
+          "Shopping",
+          "Lifestyle",
+          "Events",
+          "Entertainment",
+          "General",
+          "Unknown"
+        ],
+        "intents": [
+          "answer_question",
+          "explain",
+          "research",
+          "recommend",
+          "compare",
+          "plan",
+          "check_availability",
+          "prepare_booking",
+          "request_booking",
+          "modify_booking",
+          "cancel_booking",
+          "check_status",
+          "account_lookup",
+          "transaction_lookup",
+          "spending_aggregation",
+          "benefit_lookup",
+          "offer_lookup",
+          "recall_history",
+          "state_preference",
+          "correct_preference",
+          "forget_memory",
+          "summarize",
+          "monitor_availability",
+          "stop_monitoring",
+          "create_content",
+          "generate_image",
+          "navigate_website",
+          "website_interaction"
+        ]
+      },
+      "memory_scopes": [
+        {
+          "label": "user_context",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "yes",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate",
+      "_derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      },
+      "_action_review_required": true,
+      "action": {
+        "label": "other",
+        "confidence": 0.0
+      }
+    },
+    "details": {
+      "answers": {
+        "topics_0": {
+          "type": "choice",
+          "choice": "Travel",
+          "probabilities": {
+            "Dining": 0.0082,
+            "Travel": 0.9777,
+            "Spending": 0.0006,
+            "Transactions": 0.0006,
+            "Accounts": 0.0011,
+            "Benefits": 0.0008,
+            "none": 0.0111
+          },
+          "confidence": 0.9315,
+          "answer_confidence": 0.9777,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "topics_1": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "Offers": 0.0307,
+            "Shopping": 0.0091,
+            "Lifestyle": 0.0274,
+            "Events": 0.0099,
+            "Entertainment": 0.0065,
+            "none": 0.9164
+          },
+          "confidence": 0.773,
+          "answer_confidence": 0.9164,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "topics_2": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "General": 0.0937,
+            "Unknown": 0.0589,
+            "none": 0.8474
+          },
+          "confidence": 0.5185,
+          "answer_confidence": 0.8474,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_0": {
+          "type": "choice",
+          "choice": "plan",
+          "probabilities": {
+            "answer_question": 0.0008,
+            "explain": 0.0002,
+            "research": 0.0003,
+            "recommend": 0.2231,
+            "compare": 0.0002,
+            "plan": 0.775,
+            "none": 0.0004
+          },
+          "confidence": 0.719,
+          "answer_confidence": 0.775,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_1": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "check_availability": 0.0042,
+            "prepare_booking": 0.0228,
+            "request_booking": 0.0101,
+            "modify_booking": 0.005,
+            "cancel_booking": 0.005,
+            "check_status": 0.0012,
+            "none": 0.9517
+          },
+          "confidence": 0.8645,
+          "answer_confidence": 0.9517,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_2": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "account_lookup": 0.0004,
+            "transaction_lookup": 0.0007,
+            "spending_aggregation": 0.0003,
+            "benefit_lookup": 0.0008,
+            "offer_lookup": 0.0024,
+            "none": 0.9954
+          },
+          "confidence": 0.98,
+          "answer_confidence": 0.9954,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_3": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "recall_history": 0.0008,
+            "state_preference": 0.0044,
+            "correct_preference": 0.0017,
+            "forget_memory": 0.0025,
+            "summarize": 0.0003,
+            "none": 0.9903
+          },
+          "confidence": 0.9624,
+          "answer_confidence": 0.9903,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_4": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "monitor_availability": 0.1814,
+            "stop_monitoring": 0.0274,
+            "create_content": 0.0046,
+            "generate_image": 0.0032,
+            "navigate_website": 0.0976,
+            "website_interaction": 0.019,
+            "none": 0.6668
+          },
+          "confidence": 0.4737,
+          "answer_confidence": 0.6668,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "complexity": {
+          "type": "choice",
+          "choice": "low",
+          "probabilities": {
+            "low": 0.6805,
+            "medium": 0.2129,
+            "high": 0.1065
+          },
+          "confidence": 0.2447,
+          "answer_confidence": 0.6805,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "dialogue_act": {
+          "type": "choice",
+          "choice": "standalone_request",
+          "probabilities": {
+            "standalone_request": 0.6422,
+            "follow_up": 0.0513,
+            "clarification_answer": 0.0699,
+            "correction": 0.0338,
+            "acknowledgement": 0.0436,
+            "topic_switch": 0.0843,
+            "topic_return": 0.0749
+          },
+          "confidence": 0.3441,
+          "answer_confidence": 0.6422,
+          "action": {
+            "act_probability": 1.0
+          }
+        }
+      },
+      "coverage_answers": {
+        "topics": {
+          "type": "choice",
+          "choice": "additional",
+          "probabilities": {
+            "complete": 0.4784,
+            "additional": 0.5216
+          },
+          "confidence": 0.0013,
+          "answer_confidence": 0.5216,
+          "action": {
+            "act_probability": 1.0
+          }
+        }
+      },
+      "derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      },
+      "question_count": 11,
+      "action_model_called": false,
+      "score_type": "option_probability_uncalibrated",
+      "inference_timings_ms": {
+        "current_task": 654.05,
+        "coverage": 84.32
+      },
+      "native_predict_calls": 2,
+      "classification_input_scope": "current_prompt_only",
+      "dialogue_input_scope": "current_prompt_only",
+      "question_schema_version": "aster_laya_v7_current_task",
+      "gating": {
+        "metric": "chosen_option_probability",
+        "threshold": 0.85,
+        "entropy_used_for_gating": false,
+        "calibrated_on_aster": false
+      },
+      "language": "english",
+      "entity_backend": "llm"
+    },
+    "pending": {
+      "intents": "multilabel_coverage_requires_review",
+      "complexity": "low_confidence",
+      "dialogue_act": "low_confidence",
+      "action": "low_confidence",
+      "topics": "multilabel_coverage_requires_review",
+      "entities": "uncertain_or_uncovered_entity_spans"
+    },
+    "retained": {
+      "intents": [],
+      "topics": [
+        "Travel"
+      ]
+    }
+  },
+  {
+    "case": "general",
+    "seconds": 0.6954881669953465,
+    "prediction": {
+      "action": "planning_or_reasoning",
+      "topics": [
+        "Unknown"
+      ],
+      "intents": [
+        "explain"
+      ],
+      "complexity": "high",
+      "memory_required": false,
+      "memory_scopes": [],
+      "subagents": [],
+      "dialogue_act": "topic_switch",
+      "confidence": {
+        "action": 1.0,
+        "topics": 0.4841,
+        "intents": 0.983,
+        "complexity": 0.4075,
+        "dialogue_act": 0.3283,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": []
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "General",
+          "confidence": 0.4841
+        }
+      ],
+      "intents": [
+        {
+          "label": "explain",
+          "confidence": 0.983
+        }
+      ],
+      "complexity": {
+        "label": "high",
+        "confidence": 0.4075
+      },
+      "dialogue_act": {
+        "label": "topic_switch",
+        "confidence": 0.3283
+      },
+      "_review_heads": [],
+      "_entity_review_required": true,
+      "_coverage_review_heads": [
+        "topics",
+        "intents"
+      ],
+      "_coverage_checks": {
+        "intents": {
+          "choice": "complete",
+          "confidence": 0.6657
+        }
+      },
+      "_label_candidates": {
+        "topics": [
+          "Dining",
+          "Travel",
+          "Spending",
+          "Transactions",
+          "Accounts",
+          "Benefits",
+          "Offers",
+          "Shopping",
+          "Lifestyle",
+          "Events",
+          "Entertainment",
+          "General",
+          "Unknown"
+        ],
+        "intents": [
+          "answer_question",
+          "explain",
+          "research",
+          "recommend",
+          "compare",
+          "plan",
+          "check_availability",
+          "prepare_booking",
+          "request_booking",
+          "modify_booking",
+          "cancel_booking",
+          "check_status",
+          "account_lookup",
+          "transaction_lookup",
+          "spending_aggregation",
+          "benefit_lookup",
+          "offer_lookup",
+          "recall_history",
+          "state_preference",
+          "correct_preference",
+          "forget_memory",
+          "summarize",
+          "monitor_availability",
+          "stop_monitoring",
+          "create_content",
+          "generate_image",
+          "navigate_website",
+          "website_interaction"
+        ]
+      },
+      "memory_scopes": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "no",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate",
+      "_derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate",
+        "action": "confident_system2_route"
+      },
+      "action": {
+        "label": "planning_or_reasoning",
+        "confidence": 1.0
+      }
+    },
+    "details": {
+      "answers": {
+        "topics_0": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "Dining": 0.0005,
+            "Travel": 0.0005,
+            "Spending": 0.0007,
+            "Transactions": 0.0014,
+            "Accounts": 0.0011,
+            "Benefits": 0.0007,
+            "none": 0.9951
+          },
+          "confidence": 0.9797,
+          "answer_confidence": 0.9951,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "topics_1": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "Offers": 0.0037,
+            "Shopping": 0.0041,
+            "Lifestyle": 0.0045,
+            "Events": 0.0035,
+            "Entertainment": 0.018,
+            "none": 0.9663
+          },
+          "confidence": 0.8925,
+          "answer_confidence": 0.9663,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "topics_2": {
+          "type": "choice",
+          "choice": "General",
+          "probabilities": {
+            "General": 0.4841,
+            "Unknown": 0.1507,
+            "none": 0.3652
+          },
+          "confidence": 0.0859,
+          "answer_confidence": 0.4841,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_0": {
+          "type": "choice",
+          "choice": "explain",
+          "probabilities": {
+            "answer_question": 0.0065,
+            "explain": 0.983,
+            "research": 0.0026,
+            "recommend": 0.0014,
+            "compare": 0.0014,
+            "plan": 0.0005,
+            "none": 0.0045
+          },
+          "confidence": 0.9424,
+          "answer_confidence": 0.983,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_1": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "check_availability": 0.0018,
+            "prepare_booking": 0.0059,
+            "request_booking": 0.0042,
+            "modify_booking": 0.0027,
+            "cancel_booking": 0.0025,
+            "check_status": 0.0007,
+            "none": 0.9823
+          },
+          "confidence": 0.9394,
+          "answer_confidence": 0.9823,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_2": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "account_lookup": 0.0001,
+            "transaction_lookup": 0.0002,
+            "spending_aggregation": 0.0001,
+            "benefit_lookup": 0.0001,
+            "offer_lookup": 0.0001,
+            "none": 0.9994
+          },
+          "confidence": 0.9966,
+          "answer_confidence": 0.9994,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_3": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "recall_history": 0.008,
+            "state_preference": 0.0125,
+            "correct_preference": 0.0078,
+            "forget_memory": 0.0054,
+            "summarize": 0.0577,
+            "none": 0.9086
+          },
+          "confidence": 0.7706,
+          "answer_confidence": 0.9086,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_4": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "monitor_availability": 0.0212,
+            "stop_monitoring": 0.0054,
+            "create_content": 0.0127,
+            "generate_image": 0.0013,
+            "navigate_website": 0.0041,
+            "website_interaction": 0.0029,
+            "none": 0.9523
+          },
+          "confidence": 0.8663,
+          "answer_confidence": 0.9523,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "complexity": {
+          "type": "choice",
+          "choice": "high",
+          "probabilities": {
+            "low": 0.2343,
+            "medium": 0.3582,
+            "high": 0.4075
+          },
+          "confidence": 0.0228,
+          "answer_confidence": 0.4075,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "dialogue_act": {
+          "type": "choice",
+          "choice": "topic_switch",
+          "probabilities": {
+            "standalone_request": 0.2289,
+            "follow_up": 0.0655,
+            "clarification_answer": 0.1763,
+            "correction": 0.0413,
+            "acknowledgement": 0.0574,
+            "topic_switch": 0.3283,
+            "topic_return": 0.1022
+          },
+          "confidence": 0.1179,
+          "answer_confidence": 0.3283,
+          "action": {
+            "act_probability": 1.0
+          }
+        }
+      },
+      "coverage_answers": {
+        "intents": {
+          "type": "choice",
+          "choice": "complete",
+          "probabilities": {
+            "complete": 0.6657,
+            "additional": 0.3343
+          },
+          "confidence": 0.0808,
+          "answer_confidence": 0.6657,
+          "action": {
+            "act_probability": 1.0
+          }
+        }
+      },
+      "derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate",
+        "action": "confident_system2_route"
+      },
+      "question_count": 11,
+      "action_model_called": false,
+      "score_type": "option_probability_uncalibrated",
+      "inference_timings_ms": {
+        "current_task": 613.88,
+        "coverage": 81.31
+      },
+      "native_predict_calls": 2,
+      "classification_input_scope": "current_prompt_only",
+      "dialogue_input_scope": "current_prompt_only",
+      "question_schema_version": "aster_laya_v7_current_task",
+      "gating": {
+        "metric": "chosen_option_probability",
+        "threshold": 0.85,
+        "entropy_used_for_gating": false,
+        "calibrated_on_aster": false
+      },
+      "language": "english",
+      "entity_backend": "llm"
+    },
+    "pending": {
+      "topics": "multilabel_coverage_requires_review",
+      "complexity": "low_confidence",
+      "dialogue_act": "low_confidence",
+      "intents": "multilabel_coverage_requires_review",
+      "entities": "uncertain_or_uncovered_entity_spans"
+    },
+    "retained": {
+      "topics": [],
+      "intents": [
+        "explain"
+      ]
+    }
+  },
+  {
+    "case": "spending",
+    "seconds": 0.7186662079766393,
+    "prediction": {
+      "action": "other",
+      "topics": [
+        "Spending",
+        "Shopping"
+      ],
+      "intents": [
+        "answer_question",
+        "recall_history"
+      ],
+      "complexity": "low",
+      "memory_required": true,
+      "memory_scopes": [
+        "user_context",
+        "history"
+      ],
+      "subagents": [],
+      "dialogue_act": "clarification_answer",
+      "confidence": {
+        "action": 0.0,
+        "topics": 0.6165,
+        "intents": 0.7789,
+        "complexity": 0.575,
+        "dialogue_act": 0.2245,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": []
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "Spending",
+          "confidence": 0.9889
+        },
+        {
+          "label": "Shopping",
+          "confidence": 0.6165
+        }
+      ],
+      "intents": [
+        {
+          "label": "answer_question",
+          "confidence": 0.8267
+        },
+        {
+          "label": "recall_history",
+          "confidence": 0.7789
+        }
+      ],
+      "complexity": {
+        "label": "low",
+        "confidence": 0.575
+      },
+      "dialogue_act": {
+        "label": "clarification_answer",
+        "confidence": 0.2245
+      },
+      "_review_heads": [],
+      "_entity_review_required": true,
+      "_coverage_review_heads": [
+        "topics",
+        "intents"
+      ],
+      "_coverage_checks": {
+        "topics": {
+          "choice": "complete",
+          "confidence": 0.7704
+        }
+      },
+      "_label_candidates": {
+        "topics": [
+          "Dining",
+          "Travel",
+          "Spending",
+          "Transactions",
+          "Accounts",
+          "Benefits",
+          "Offers",
+          "Shopping",
+          "Lifestyle",
+          "Events",
+          "Entertainment",
+          "General",
+          "Unknown"
+        ],
+        "intents": [
+          "answer_question",
+          "explain",
+          "research",
+          "recommend",
+          "compare",
+          "plan",
+          "check_availability",
+          "prepare_booking",
+          "request_booking",
+          "modify_booking",
+          "cancel_booking",
+          "check_status",
+          "account_lookup",
+          "transaction_lookup",
+          "spending_aggregation",
+          "benefit_lookup",
+          "offer_lookup",
+          "recall_history",
+          "state_preference",
+          "correct_preference",
+          "forget_memory",
+          "summarize",
+          "monitor_availability",
+          "stop_monitoring",
+          "create_content",
+          "generate_image",
+          "navigate_website",
+          "website_interaction"
+        ]
+      },
+      "memory_scopes": [
+        {
+          "label": "user_context",
+          "confidence": 1.0
+        },
+        {
+          "label": "history",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "yes",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate",
+      "_derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      },
+      "_action_review_required": true,
+      "action": {
+        "label": "other",
+        "confidence": 0.0
+      }
+    },
+    "details": {
+      "answers": {
+        "topics_0": {
+          "type": "choice",
+          "choice": "Spending",
+          "probabilities": {
+            "Dining": 0.0012,
+            "Travel": 0.0004,
+            "Spending": 0.9889,
+            "Transactions": 0.0055,
+            "Accounts": 0.001,
+            "Benefits": 0.0005,
+            "none": 0.0024
+          },
+          "confidence": 0.9606,
+          "answer_confidence": 0.9889,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "topics_1": {
+          "type": "choice",
+          "choice": "Shopping",
+          "probabilities": {
+            "Offers": 0.0092,
+            "Shopping": 0.6165,
+            "Lifestyle": 0.0304,
+            "Events": 0.0058,
+            "Entertainment": 0.0047,
+            "none": 0.3334
+          },
+          "confidence": 0.5152,
+          "answer_confidence": 0.6165,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "topics_2": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "General": 0.1973,
+            "Unknown": 0.0989,
+            "none": 0.7038
+          },
+          "confidence": 0.2751,
+          "answer_confidence": 0.7038,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_0": {
+          "type": "choice",
+          "choice": "answer_question",
+          "probabilities": {
+            "answer_question": 0.8267,
+            "explain": 0.0029,
+            "research": 0.0944,
+            "recommend": 0.0015,
+            "compare": 0.0058,
+            "plan": 0.0017,
+            "none": 0.0671
+          },
+          "confidence": 0.6771,
+          "answer_confidence": 0.8267,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_1": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "check_availability": 0.0006,
+            "prepare_booking": 0.0001,
+            "request_booking": 0.0001,
+            "modify_booking": 0.0001,
+            "cancel_booking": 0.0002,
+            "check_status": 0.0004,
+            "none": 0.9984
+          },
+          "confidence": 0.9926,
+          "answer_confidence": 0.9984,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_2": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "account_lookup": 0.0099,
+            "transaction_lookup": 0.1917,
+            "spending_aggregation": 0.2984,
+            "benefit_lookup": 0.008,
+            "offer_lookup": 0.0076,
+            "none": 0.4845
+          },
+          "confidence": 0.3584,
+          "answer_confidence": 0.4845,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_3": {
+          "type": "choice",
+          "choice": "recall_history",
+          "probabilities": {
+            "recall_history": 0.7789,
+            "state_preference": 0.0058,
+            "correct_preference": 0.0038,
+            "forget_memory": 0.0143,
+            "summarize": 0.0051,
+            "none": 0.1921
+          },
+          "confidence": 0.637,
+          "answer_confidence": 0.7789,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_4": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "monitor_availability": 0.0077,
+            "stop_monitoring": 0.0048,
+            "create_content": 0.0004,
+            "generate_image": 0.0004,
+            "navigate_website": 0.0015,
+            "website_interaction": 0.001,
+            "none": 0.9841
+          },
+          "confidence": 0.9476,
+          "answer_confidence": 0.9841,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "complexity": {
+          "type": "choice",
+          "choice": "low",
+          "probabilities": {
+            "low": 0.575,
+            "medium": 0.2814,
+            "high": 0.1436
+          },
+          "confidence": 0.1319,
+          "answer_confidence": 0.575,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "dialogue_act": {
+          "type": "choice",
+          "choice": "clarification_answer",
+          "probabilities": {
+            "standalone_request": 0.0833,
+            "follow_up": 0.1757,
+            "clarification_answer": 0.2245,
+            "correction": 0.12,
+            "acknowledgement": 0.0971,
+            "topic_switch": 0.1027,
+            "topic_return": 0.1968
+          },
+          "confidence": 0.0327,
+          "answer_confidence": 0.2245,
+          "action": {
+            "act_probability": 1.0
+          }
+        }
+      },
+      "coverage_answers": {
+        "topics": {
+          "type": "choice",
+          "choice": "complete",
+          "probabilities": {
+            "complete": 0.7704,
+            "additional": 0.2296
+          },
+          "confidence": 0.2227,
+          "answer_confidence": 0.7704,
+          "action": {
+            "act_probability": 1.0
+          }
+        }
+      },
+      "derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate"
+      },
+      "question_count": 11,
+      "action_model_called": false,
+      "score_type": "option_probability_uncalibrated",
+      "inference_timings_ms": {
+        "current_task": 635.6,
+        "coverage": 82.73
+      },
+      "native_predict_calls": 2,
+      "classification_input_scope": "current_prompt_only",
+      "dialogue_input_scope": "current_prompt_only",
+      "question_schema_version": "aster_laya_v7_current_task",
+      "gating": {
+        "metric": "chosen_option_probability",
+        "threshold": 0.85,
+        "entropy_used_for_gating": false,
+        "calibrated_on_aster": false
+      },
+      "language": "english",
+      "entity_backend": "llm"
+    },
+    "pending": {
+      "topics": "multilabel_coverage_requires_review",
+      "intents": "multilabel_coverage_requires_review",
+      "complexity": "low_confidence",
+      "dialogue_act": "low_confidence",
+      "action": "low_confidence",
+      "entities": "uncertain_or_uncovered_entity_spans"
+    },
+    "retained": {
+      "topics": [
+        "Spending"
+      ],
+      "intents": []
+    }
+  },
+  {
+    "case": "booking",
+    "seconds": 0.7278376249596477,
+    "prediction": {
+      "action": "planning_or_reasoning",
+      "topics": [
+        "Travel"
+      ],
+      "intents": [
+        "plan",
+        "request_booking"
+      ],
+      "complexity": "medium",
+      "memory_required": true,
+      "memory_scopes": [
+        "user_context"
+      ],
+      "subagents": [],
+      "dialogue_act": "standalone_request",
+      "confidence": {
+        "action": 1.0,
+        "topics": 0.9293,
+        "intents": 0.7549,
+        "complexity": 0.4172,
+        "dialogue_act": 0.9479,
+        "memory_required": 1.0,
+        "memory_scopes": 1.0,
+        "subagents": 1.0
+      },
+      "entities": []
+    },
+    "raw": {
+      "topics": [
+        {
+          "label": "Travel",
+          "confidence": 0.9293
+        }
+      ],
+      "intents": [
+        {
+          "label": "plan",
+          "confidence": 0.911
+        },
+        {
+          "label": "request_booking",
+          "confidence": 0.7549
+        }
+      ],
+      "complexity": {
+        "label": "medium",
+        "confidence": 0.4172
+      },
+      "dialogue_act": {
+        "label": "standalone_request",
+        "confidence": 0.9479
+      },
+      "_review_heads": [],
+      "_entity_review_required": true,
+      "_coverage_review_heads": [
+        "topics",
+        "intents"
+      ],
+      "_coverage_checks": {
+        "topics": {
+          "choice": "additional",
+          "confidence": 0.7526
+        },
+        "intents": {
+          "choice": "complete",
+          "confidence": 0.5558
+        }
+      },
+      "_label_candidates": {
+        "topics": [
+          "Dining",
+          "Travel",
+          "Spending",
+          "Transactions",
+          "Accounts",
+          "Benefits",
+          "Offers",
+          "Shopping",
+          "Lifestyle",
+          "Events",
+          "Entertainment",
+          "General",
+          "Unknown"
+        ],
+        "intents": [
+          "answer_question",
+          "explain",
+          "research",
+          "recommend",
+          "compare",
+          "plan",
+          "check_availability",
+          "prepare_booking",
+          "request_booking",
+          "modify_booking",
+          "cancel_booking",
+          "check_status",
+          "account_lookup",
+          "transaction_lookup",
+          "spending_aggregation",
+          "benefit_lookup",
+          "offer_lookup",
+          "recall_history",
+          "state_preference",
+          "correct_preference",
+          "forget_memory",
+          "summarize",
+          "monitor_availability",
+          "stop_monitoring",
+          "create_content",
+          "generate_image",
+          "navigate_website",
+          "website_interaction"
+        ]
+      },
+      "memory_scopes": [
+        {
+          "label": "user_context",
+          "confidence": 1.0
+        }
+      ],
+      "memory_required": {
+        "label": "yes",
+        "confidence": 1.0
+      },
+      "subagents": [
+        {
+          "label": "none",
+          "confidence": 1.0
+        }
+      ],
+      "_route_authority": "execution_gate",
+      "_derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate",
+        "action": "confident_system2_route"
+      },
+      "action": {
+        "label": "planning_or_reasoning",
+        "confidence": 1.0
+      }
+    },
+    "details": {
+      "answers": {
+        "topics_0": {
+          "type": "choice",
+          "choice": "Travel",
+          "probabilities": {
+            "Dining": 0.0081,
+            "Travel": 0.9293,
+            "Spending": 0.0027,
+            "Transactions": 0.0022,
+            "Accounts": 0.0025,
+            "Benefits": 0.0018,
+            "none": 0.0535
+          },
+          "confidence": 0.8361,
+          "answer_confidence": 0.9293,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "topics_1": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "Offers": 0.0254,
+            "Shopping": 0.0034,
+            "Lifestyle": 0.017,
+            "Events": 0.0397,
+            "Entertainment": 0.0078,
+            "none": 0.9067
+          },
+          "confidence": 0.7563,
+          "answer_confidence": 0.9067,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "topics_2": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "General": 0.0754,
+            "Unknown": 0.0793,
+            "none": 0.8453
+          },
+          "confidence": 0.5104,
+          "answer_confidence": 0.8453,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_0": {
+          "type": "choice",
+          "choice": "plan",
+          "probabilities": {
+            "answer_question": 0.005,
+            "explain": 0.0006,
+            "research": 0.0006,
+            "recommend": 0.0777,
+            "compare": 0.0008,
+            "plan": 0.911,
+            "none": 0.0042
+          },
+          "confidence": 0.8213,
+          "answer_confidence": 0.911,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_1": {
+          "type": "choice",
+          "choice": "request_booking",
+          "probabilities": {
+            "check_availability": 0.0061,
+            "prepare_booking": 0.1462,
+            "request_booking": 0.7549,
+            "modify_booking": 0.0252,
+            "cancel_booking": 0.0135,
+            "check_status": 0.004,
+            "none": 0.05
+          },
+          "confidence": 0.5645,
+          "answer_confidence": 0.7549,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_2": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "account_lookup": 0.0017,
+            "transaction_lookup": 0.0036,
+            "spending_aggregation": 0.0024,
+            "benefit_lookup": 0.003,
+            "offer_lookup": 0.0179,
+            "none": 0.9715
+          },
+          "confidence": 0.9093,
+          "answer_confidence": 0.9715,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_3": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "recall_history": 0.0109,
+            "state_preference": 0.0409,
+            "correct_preference": 0.0284,
+            "forget_memory": 0.0125,
+            "summarize": 0.0048,
+            "none": 0.9025
+          },
+          "confidence": 0.7465,
+          "answer_confidence": 0.9025,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents_4": {
+          "type": "choice",
+          "choice": "none",
+          "probabilities": {
+            "monitor_availability": 0.1152,
+            "stop_monitoring": 0.0475,
+            "create_content": 0.0106,
+            "generate_image": 0.0049,
+            "navigate_website": 0.0374,
+            "website_interaction": 0.0141,
+            "none": 0.7702
+          },
+          "confidence": 0.562,
+          "answer_confidence": 0.7702,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "complexity": {
+          "type": "choice",
+          "choice": "medium",
+          "probabilities": {
+            "low": 0.3944,
+            "medium": 0.4172,
+            "high": 0.1883
+          },
+          "confidence": 0.0478,
+          "answer_confidence": 0.4172,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "dialogue_act": {
+          "type": "choice",
+          "choice": "standalone_request",
+          "probabilities": {
+            "standalone_request": 0.9479,
+            "follow_up": 0.0075,
+            "clarification_answer": 0.0106,
+            "correction": 0.0049,
+            "acknowledgement": 0.0051,
+            "topic_switch": 0.0094,
+            "topic_return": 0.0147
+          },
+          "confidence": 0.8489,
+          "answer_confidence": 0.9479,
+          "action": {
+            "act_probability": 1.0
+          }
+        }
+      },
+      "coverage_answers": {
+        "topics": {
+          "type": "choice",
+          "choice": "additional",
+          "probabilities": {
+            "complete": 0.2474,
+            "additional": 0.7526
+          },
+          "confidence": 0.1929,
+          "answer_confidence": 0.7526,
+          "action": {
+            "act_probability": 1.0
+          }
+        },
+        "intents": {
+          "type": "choice",
+          "choice": "complete",
+          "probabilities": {
+            "complete": 0.5558,
+            "additional": 0.4442
+          },
+          "confidence": 0.009,
+          "answer_confidence": 0.5558,
+          "action": {
+            "act_probability": 1.0
+          }
+        }
+      },
+      "derived_fields": {
+        "memory_required": "task_context_policy",
+        "memory_scopes": "task_context_policy",
+        "subagents": "execution_gate",
+        "action": "confident_system2_route"
+      },
+      "question_count": 12,
+      "action_model_called": false,
+      "score_type": "option_probability_uncalibrated",
+      "inference_timings_ms": {
+        "current_task": 614.07,
+        "coverage": 113.47
+      },
+      "native_predict_calls": 2,
+      "classification_input_scope": "current_prompt_only",
+      "dialogue_input_scope": "current_prompt_only",
+      "question_schema_version": "aster_laya_v7_current_task",
+      "gating": {
+        "metric": "chosen_option_probability",
+        "threshold": 0.85,
+        "entropy_used_for_gating": false,
+        "calibrated_on_aster": false
+      },
+      "language": "english",
+      "entity_backend": "llm"
+    },
+    "pending": {
+      "intents": "multilabel_coverage_requires_review",
+      "complexity": "low_confidence",
+      "topics": "multilabel_coverage_requires_review",
+      "entities": "uncertain_or_uncovered_entity_spans"
+    },
+    "retained": {
+      "intents": [
+        "plan"
+      ],
+      "topics": [
+        "Travel"
+      ]
+    }
+  }
+]

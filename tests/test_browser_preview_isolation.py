@@ -158,7 +158,7 @@ def test_new_prompt_hides_preview_before_post_and_preserves_pending_reply():
       for(const pending of [null,{id:'pending-input'}]){
         let shown=true,posted=null,release;
         const blocked=new Promise(resolve=>{release=resolve;});
-        const elements={input:{value:'Open a different hotel',style:{}},attach:{},new:{}};
+        const elements={input:{value:'Open a different hotel',style:{}},attach:{},new:{},'analysis-mode':{value:'auto'}};
         const context={draftFiles:[],uploadBusy:false,pendingInput:pending,pendingApproval:null,
           navigation:0,feed:null,session:'same-chat',account:{},$:id=>elements[id],error:e=>{if(e)throw e;},
           clearBrowser(){shown=false;context.pendingInput=null;},renderDraftFiles(){},clearDraftFiles(){},
@@ -169,7 +169,7 @@ def test_new_prompt_hides_preview_before_post_and_preserves_pending_reply():
         const running=elements.input.onkeydown({key:'Enter',preventDefault(){}});
         assert.equal(shown,false);assert.equal(elements.input.disabled,true);
         await new Promise(resolve=>setImmediate(resolve));
-        assert.equal(posted.path,'/runs');assert.equal(posted.body.session_id,'same-chat');
+        assert.equal(posted.path,'/runs');assert.equal(posted.body.session_id,'same-chat');assert.equal(posted.body.analysis_mode,'auto');
         assert.equal(posted.body.pending_input_id,pending?.id||null);
         release();await running;assert.equal(elements.input.disabled,false);
       }

@@ -14,22 +14,6 @@ COMPLEX_INTENTS={'plan','compare','explain','prepare_booking','request_booking',
 from .task_parameters import parameters_for
 
 
-def domain_for(prediction,text):
-    topics=set(prediction.get('topics',[]));entities=prediction.get('entities',[])
-    if topics=={'Dining'}:return 'dining'
-    if topics&{'Entertainment','Events'}:return 'activities' if len(topics)==1 else None
-    if topics=={'Travel'}:
-        hotels=bool(re.search(r'\b(?:hotels?|rooms?|resorts?|lodging|check[ -]?in|check[ -]?out)\b',text,re.I))
-        flights=bool(re.search(r'\b(?:flights?|fly|airlines?|airfares?)\b',text,re.I))
-        if hotels and flights:return None
-        if hotels:return 'hotels'
-        if flights:return 'flights'
-        hotels=hotels or any(e['type'] in {'hotel','check_in','check_out','star_rating'} for e in entities)
-        flights=flights or any(e['type'] in {'airline','departure_date','return_date','cabin','passengers'} for e in entities)
-        if hotels and flights:return None
-        return 'hotels' if hotels else 'flights' if flights else None
-    return None
-
 
 def render_result(result):
     """Render actual MCP records, without another language-model call."""
@@ -94,58 +78,28 @@ class Gatekeeper:
                 'duration_ms':round((time.perf_counter()-started)*1000,2),'deepagent_required':True})
             return None
         if not config.SYSTEM1_ENABLED:return escalate('System 1 execution is disabled')
+        if analysis.get('requested_mode')=='llm':return escalate('LLM only explicitly selects System 2; local classifiers and direct execution are bypassed')
         if not analysis.get('accepted'):return escalate('Classification remains unresolved')
         intents=set(p.get('intents',[]))
         if p.get('complexity') not in {'low','medium'} or intents&COMPLEX_INTENTS:return escalate('Reasoning, planning, comparison or an approved action is required')
         if not intents or not intents<=READ_INTENTS:return escalate('No registered direct workflow covers this intent')
         if context.get('attached_files') or context.get('browser_preview'):return escalate('An attachment or browser context needs interpretation')
-        if re.search(r'\b(?:itinerary|day[ -]by[ -]day|trip planning|plan (?:a |my |our )?trip|compare|rank|explain|why|tradeoffs?)\b',text,re.I):
-            return escalate('The requested output requires planning or explanation')
-        if min(p.get('confidence',{}).get(k,0) for k in ('topics','intents','complexity'))<.85:
+        from .nlu_policy import confidence_threshold
+        if min(p.get('confidence',{}).get(k,0) for k in ('topics','intents','complexity','action'))<confidence_threshold(analysis.get('requested_mode','auto')):
             return escalate('Routing confidence is below the direct-execution threshold')
-        if 'recall_history' in intents and re.search(r'\b(?:my|our)\b.*\bpreferences?\b',text,re.I):
+        if 'recall_history' in intents:
             return await self.other_topic(user,session,run,context,escalate)
-        if analysis.get('tool_task') and not analysis['tool_task'].get('bounded'):
-            return escalate('The task contract contains an unsupported, ambiguous or additional requirement')
-        if re.search(r'\b(?:hotels?|flights?)\b',text,re.I) and re.search(r'\b(?:restaurants?|dining)\b',text,re.I):
-            return escalate('The request contains multiple dependent domain tasks')
         contract=analysis.get('tool_task') or {}
-        domain=(contract['domain'] if contract.get('bounded') and contract.get('action_status')=='resolved'
-            else domain_for(p,text))
-        if domain is None and p.get('dialogue_act') in {'follow_up','clarification_answer','correction','acknowledgement','topic_return'}:
-            from .harness_turns import previous_task
-            prior=previous_task(context) or {}
-            if context.get('execution_architecture')!='deepagent_system1_v2':
-                saved=self.db.one('''SELECT e.payload FROM events e JOIN runs r ON r.id=e.run_id
-                    WHERE r.user_id=? AND r.session_id=? AND e.kind='system1_gate'
-                    AND json_extract(e.payload,'$.route') IN ('direct_tool','clarification') ORDER BY e.id DESC LIMIT 1''',(user,session))
-                prior=json.loads(saved['payload']) if saved else prior
-            if prior.get('context_id')==(context.get('active_context') or {}).get('context_id'):
-                domain=prior.get('domain')
-        if domain is None and p.get('topics')==['Travel'] and re.search(r'\b(?:bookings?|reservations?)\b',text,re.I):domain='travel'
-        if domain is None and p.get('topics')==['Travel'] and re.search(r'\b(?:destinations?|cities|places to travel)\b',text,re.I):domain='destinations'
-        if domain is None:return await self.other_topic(user,session,run,context,escalate)
+        if not contract:
+            return await self.other_topic(user,session,run,context,escalate)
+        if not contract.get('bounded') or contract.get('action_status')!='resolved':
+            return escalate('The model-selected task requires reasoning or additional interpretation')
+        domain=contract['domain']
         parameters,evidence,unknown,source_ids=parameters_for(self.db,user,session,context,domain)
         context['system1_parameters']={'domain':domain,'parameters':parameters,'field_evidence':evidence,
             'unresolved':unknown,'source_message_ids':source_ids}
         if unknown:return escalate('Unresolved constraints or entity polarity require interpretation')
-        if domain=='dining':
-            tool='dining_get_menu' if re.search(r'\bmenu\b',text,re.I) else 'dining_check_availability' if 'check_availability' in intents or re.search(r'\b(?:availability|available|table|tables|slots?)\b',text,re.I) else 'dining_get_venue' if parameters.get('venue') else 'dining_search_venues'
-            if re.search(r'\b(?:my|our)\b.*\breservations?\b',text,re.I):tool='dining_list_reservations'
-            elif re.search(r'\bcuisines\b',text,re.I) and not parameters.get('cuisine'):tool='dining_list_cuisines'
-            elif re.search(r'\bneighborhoods\b',text,re.I):tool='dining_list_neighborhoods'
-        elif domain=='hotels':
-            tool='travel_search_rooms' if parameters.get('check_in') or parameters.get('check_out') or 'check_availability' in intents else 'travel_get_hotel' if parameters.get('hotel') else 'travel_search_hotels'
-            if re.search(r'\b(?:amenities|facilities)\b',text,re.I) and parameters.get('hotel'):tool='travel_get_hotel_amenities'
-            if re.search(r'\breviews?\b',text,re.I) and parameters.get('hotel'):tool='travel_get_hotel_reviews'
-            if re.search(r'\b(?:details|describe|more about)\b',text,re.I) and parameters.get('hotel'):tool='travel_get_hotel'
-        elif domain=='flights':tool='travel_search_flights'
-        elif domain=='travel':tool='travel_list_bookings'
-        elif domain=='destinations':tool='travel_search_destinations'
-        else:tool='travel_search_activities'
-        task=analysis.get('tool_task') or {}
-        if task.get('bounded') and task.get('action_status')=='resolved' and task.get('domain')==domain:
-            tool=task['action']
+        tool=contract['action']
         from availability.capabilities import CAPABILITIES,check_parameters
         try:missing=check_parameters(CAPABILITIES[tool],parameters)
         except (ValueError,TypeError):return escalate('Tool parameters require clarification or interpretation')

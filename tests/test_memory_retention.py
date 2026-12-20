@@ -126,13 +126,18 @@ async def test_failed_extraction_retries_across_sessions_and_restart_without_cop
     assert not context['summary'] and not context['recent_messages'] and not context['unsummarized_messages']
 
 
-async def test_service_recovers_queued_preference_before_first_answer_in_new_chat(database, users, tmp_path):
+async def test_legacy_summary_queue_recovers_preference_before_first_answer_in_new_chat(database, users, tmp_path,monkeypatch):
     import json
     from langchain_core.messages import AIMessage
     from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
     from personal_agent.agent import Engine
     from personal_agent.service import Service
     from test_agent import ScriptedModel, ScriptedBrowser, wait_service
+    from model_analysis_helpers import install_analysis,model_prediction
+    from personal_agent import config
+    # This queue belongs to the retained legacy fact/summary pipeline; current
+    # versioned L1/L2/L3 publication has separate cache and watermark tests.
+    monkeypatch.setattr(config,'MEMORY_LAYERED_RETRIEVAL',False)
 
     uid = users[0]['id']; sid = database.new_session(uid)
     path = str(tmp_path / 'retention-graph.sqlite')
@@ -140,10 +145,13 @@ async def test_service_recovers_queued_preference_before_first_answer_in_new_cha
         first_model = ScriptedModel(responses=[AIMessage(content='Thanks for sharing.')])
         engine = Engine(database, ScriptedBrowser(), saver, 'sk-controlled', model=first_model)
         service = Service(database, engine); service.memory = Memory(database, SummaryModel(fail=True))
+        await install_analysis(service,database,uid,sid,lambda mid,text:model_prediction(
+            mid,text,action='other',topics=['General'],intents=['state_preference'],complexity='high'))
         first_run = (await service.submit(uid, sid, 'My favorite color is white'))['run_id']
         await wait_service(service, first_run)
         source = database.one("SELECT id FROM messages WHERE session_id=? AND role='user'", (sid,))['id']
         assert not database.facts(uid) and database.one('SELECT * FROM pending_memory_summaries')
+        await service.close()
         await engine.client.close()
     reloaded = Database(database.path)
     async with AsyncSqliteSaver.from_conn_string(path) as saver:
@@ -153,10 +161,15 @@ async def test_service_recovers_queued_preference_before_first_answer_in_new_cha
         fact = stable_fact(source, 'My favorite color is white', 'Favorite color white', 'preference.color')
         service.memory = Memory(reloaded, SummaryModel(Digest(summary='Personal preference.', facts=[fact])))
         fresh = await service.new_session(uid)
+        await install_analysis(service,reloaded,uid,fresh,lambda mid,text:model_prediction(
+            mid,text,action='other',topics=['General'],intents=['answer_question'],complexity='high'))
         run = (await service.submit(uid, fresh, 'What is my favorite color?'))['run_id']
         await wait_service(service, run)
-        supplied = json.loads(model.seen[0][-1].content.split('\n', 1)[1])
+        supplied = next(json.loads(message.content.split(': ',1)[1]) for message in model.seen[0]
+            if isinstance(message.content,str) and message.content.startswith('Current scoped Aster context'))
         assert supplied['long_term_facts'][0]['text'] == 'Favorite color white'
-        assert not supplied['summary'] and not supplied['recent_messages'] and not supplied['unsummarized_messages']
+        assert not {'summary','recent_messages','unsummarized_messages'}&supplied.keys()
+        assert [m.content for m in model.seen[0] if m.type=='human']==['What is my favorite color?']
         assert not reloaded.one('SELECT * FROM pending_memory_summaries')
+        await service.close()
         await engine.client.close()

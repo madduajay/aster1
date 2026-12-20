@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="9" skipped="0" tests="63" time="18.769" timestamp="2026-12-20T15:23:13.483106-07:00" hostname="Ajays-MacBook-Air-2.local"><testcase classname="tests.test_itinerary_routing" name="test_known_destination_requires_dates_without_customer_defaults" time="0.010" /><testcase classname="tests.test_itinerary_routing" name="test_retry_researches_missing_attractions_and_loads_recovery_skill" time="1.383" /><testcase classname="tests.test_itinerary_routing" name="test_planning_limit_preserves_checked_options_and_days" time="0.764" /><testcase classname="tests.test_itinerary_routing" name="test_exhausted_attraction_search_stops_instead_of_repeating_web_tool" time="0.259" /><testcase classname="tests.test_itinerary_routing" name="test_composer_can_enable_dining_after_router_filtered_it_out" time="0.659" /><testcase classname="tests.test_itinerary_routing" name="test_specific_itinerary_dates_and_destination_are_recovered[Plan a trip to Dubai from Phoenix, Dec 1st to Dec 10th, day by day.-2026-12-01-2026-12-10-Dubai]" time="0.001" /><testcase classname="tests.test_itinerary_routing" name="test_specific_itinerary_dates_and_destination_are_recovered[Plan a trip to Tokyo January 19 to January 26, 2027, with an itinerary.-2027-01-19-2027-01-26-Tokyo]" time="0.000" /><testcase classname="tests.test_itinerary_routing" name="test_specific_itinerary_dates_and_destination_are_recovered[Plan a trip to Paris Dec 28 to Jan 5, day-by-day.-2026-12-28-2027-01-05-Paris]" time="0.000" /><testcase classname="tests.test_itinerary_routing" name="test_specific_itinerary_dates_and_destination_are_recovered[Plan a trip to Lisbon, 2099-03-01 to 2099-03-10.-2099-03-01-2099-03-10-Lisbon]" time="0.000" /><testcase classname="tests.test_itinerary_routing" name="test_open_exploration_is_not_promoted_to_a_fixed_itinerary[Plan a trip somewhere warm; I do not know when.]" time="0.000" /><testcase classname="tests.test_itinerary_routing" name="test_open_exploration_is_not_promoted_to_a_fixed_itinerary[Plan a trip to Tokyo January 19 to January 26, with an itinerary.]" time="0.000" /><testcase classname="tests.test_itinerary_routing" name="test_open_exploration_is_not_promoted_to_a_fixed_itinerary[Plan a trip to Dubai; dates are flexible.]" time="0.000" /><testcase classname="tests.test_itinerary_routing" name="test_open_exploration_is_not_promoted_to_a_fixed_itinerary[Plan a trip to Dubai Dec 1 to Dec 10 as one option; compare date windows.]" time="0.000" /><testcase classname="tests.test_itinerary_routing" name="test_fully_specified_itinerary_overrides_explore_and_delegates_before_research" time="0.372"><failure message="AssertionError: assert (set() == {'dining', 'travel'}&#10;  &#10;  Extra items in the right set:&#10;  'dining'&#10;  'travel'&#10;  Use -v to get more diff)">tests/test_itinerary_routing.py:208: in test_fully_specified_itinerary_overrides_explore_and_delegates_before_research
+    assert set(order[:2])=={'travel','dining'} and order[2]=='sightseeing'
+E   AssertionError: assert (set() == {'dining', 'travel'}
+E     
+E     Extra items in the right set:
+E     'dining'
+E     'travel'
+E     Use -v to get more diff)</failure></testcase><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[1 room-hotels-missing0-expected0]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[one room-hotels-missing1-expected1]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[2 adults-hotels-missing2-expected2]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[2 passengers-flights-missing3-expected3]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[From Phoenix-flights-missing4-expected4]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[Business class-flights-missing5-expected5]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[any airport is fine-flights-missing6-expected6]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[2026-12-01-dining-missing7-expected7]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[2 people-dining-missing8-expected8]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[hello-hotels-missing9-expected9]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[My favorite number is 1-hotels-missing10-expected10]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[1 room-flights-missing11-expected11]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_narrow_missing_detail_continuations[Cancel my trip-hotels-missing12-expected12]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_counts_require_user_evidence_instead_of_defaults[Two adults, one room-rooms0-party0]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_counts_require_user_evidence_instead_of_defaults[a double room for my wife and me-rooms1-party1]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_counts_require_user_evidence_instead_of_defaults[a couple of rooms for three of us-rooms2-party2]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_counts_require_user_evidence_instead_of_defaults[2 adults and 1 child in one suite-rooms3-party3]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_counts_require_user_evidence_instead_of_defaults[hotel for 2 nights-rooms4-party4]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_counts_require_user_evidence_instead_of_defaults[2 guests, 1 room; flight for 1-rooms5-party5]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_counts_require_user_evidence_instead_of_defaults[I want a hotel in Dubai-rooms6-party6]" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_business_trip_does_not_automatically_mean_business_cabin" time="0.000" /><testcase classname="tests.test_availability_followup" name="test_main_shortlist_cannot_bypass_subagent_discovery[hotels-c0-hotel-travel]" time="0.311" /><testcase classname="tests.test_availability_followup" name="test_main_shortlist_cannot_bypass_subagent_discovery[flights-c1-carrier-travel]" time="0.324" /><testcase classname="tests.test_availability_followup" name="test_main_shortlist_cannot_bypass_subagent_discovery[dining-c2-venue-dining]" time="0.263" /><testcase classname="tests.test_availability_followup" name="test_main_discards_malformed_optional_connections_before_delegating" time="0.227" /><testcase classname="tests.test_availability_followup" name="test_hotel_mentions_tolerate_generic_words_without_allowing_substitution[Find availability for hyatt grand central hotel new york December 1 to 3, 2099, 2 people, 1 room-Hyatt Grand Central New York-Hyatt Grand Central New York]" time="0.229" /><testcase classname="tests.test_availability_followup" name="test_hotel_mentions_tolerate_generic_words_without_allowing_substitution[Check Hyatt Grand Central NYC for 2 guests, 1 room-Hyatt Grand Central New York-Hyatt Grand Central New York]" time="0.250" /><testcase classname="tests.test_availability_followup" name="test_hotel_mentions_tolerate_generic_words_without_allowing_substitution[Check The Plaza hotel in New York for 2 guests, 1 room-The Plaza-The Plaza]" time="0.246" /><testcase classname="tests.test_availability_followup" name="test_hotel_mentions_tolerate_generic_words_without_allowing_substitution[Recommend New York hotels for 2 guests, 1 room-Hyatt Grand Central New York-None]" time="0.232" /><testcase classname="tests.test_availability_followup" name="test_hotel_mentions_tolerate_generic_words_without_allowing_substitution[Check Hyatt Grand Central New York for 2 guests, 1 room-Park Hyatt New York-Hyatt Grand Central New York]" time="0.224" /><testcase classname="tests.test_availability_followup" name="test_server_preserves_trip_when_model_omits_supplied_fields[From Phoenix-needs_input-partial0-Phoenix-economy]" time="0.922" /><testcase classname="tests.test_availability_followup" name="test_server_preserves_trip_when_model_omits_supplied_fields[any airport is fine-needs_input-partial1-Los Angeles-economy]" time="1.039" /><testcase classname="tests.test_availability_followup" name="test_server_preserves_trip_when_model_omits_supplied_fields[Make that business class-completed-partial2-Phoenix-business]" time="0.909" /><testcase classname="tests.test_availability_followup" name="test_one_room_resumes_pending_hotel_even_if_router_misses_followup[1 room]" time="0.920" /><testcase classname="tests.test_availability_followup" name="test_one_room_resumes_pending_hotel_even_if_router_misses_followup[continue]" time="0.931" /><testcase classname="tests.test_availability_followup" name="test_subagent_web_search_research_and_company_results_remain_separate" time="0.052" /><testcase classname="tests.test_research_routing" name="test_native_planner_selects_search_and_keeps_named_results[Recommend office equipment]" time="0.773" /><testcase classname="tests.test_research_routing" name="test_native_planner_selects_search_and_keeps_named_results[yes pls do]" time="0.808" /><testcase classname="tests.test_research_routing" name="test_native_planner_selects_search_and_keeps_named_results[again product options are missing]" time="0.963" /><testcase classname="tests.test_research_routing" name="test_ordinary_chat_does_not_force_search" time="0.602" /><testcase classname="tests.test_research_routing" name="test_unverified_hotel_rows_survive_repeated_render_filtering" time="0.000" /><testcase classname="tests.test_research_routing" name="test_invalid_search_arguments_stop_after_two_attempts" time="0.785"><failure message="assert (2 == 3)&#10; +  where 2 = len([None, None])&#10; +    where [None, None] = ScriptedModel(metadata={'lc_versions': {'langchain-core': '1.7.0', 'langchain': '1.4.7'}}, responses=[AIMessage(conten...retation&quot;}, &quot;retained_labels&quot;: {}, &quot;entity_conditions_to_resolve&quot;: []}', additional_kwargs={}, response_metadata={})]]).choices">tests/test_research_routing.py:78: in test_invalid_search_arguments_stop_after_two_attempts
+    assert len(model.choices)==3 and not model.offered
+E   assert (2 == 3)
+E    +  where 2 = len([None, None])
+E    +    where [None, None] = ScriptedModel(metadata={'lc_versions': {'langchain-core': '1.7.0', 'langchain': '1.4.7'}}, responses=[AIMessage(conten...retation"}, "retained_labels": {}, "entity_conditions_to_resolve": []}', additional_kwargs={}, response_metadata={})]]).choices</failure></testcase><testcase classname="tests.test_shopping_browser_first" name="test_named_retailer_reads_product_pages_before_search[this retailer-details]" time="0.565"><failure message="AssertionError: assert 'failed' == 'completed'&#10;  &#10;  - completed&#10;  + failed">tests/test_shopping_browser_first.py:51: in test_named_retailer_reads_product_pages_before_search
+    assert database.one('SELECT status FROM runs WHERE id=?',(rid,))['status']=='completed'
+E   AssertionError: assert 'failed' == 'completed'
+E     
+E     - completed
+E     + failed</failure></testcase><testcase classname="tests.test_shopping_browser_first" name="test_named_retailer_reads_product_pages_before_search[this retailer-listing_then_details]" time="0.582"><failure message="AssertionError: assert 'failed' == 'completed'&#10;  &#10;  - completed&#10;  + failed">tests/test_shopping_browser_first.py:51: in test_named_retailer_reads_product_pages_before_search
+    assert database.one('SELECT status FROM runs WHERE id=?',(rid,))['status']=='completed'
+E   AssertionError: assert 'failed' == 'completed'
+E     
+E     - completed
+E     + failed</failure></testcase><testcase classname="tests.test_shopping_browser_first" name="test_named_retailer_reads_product_pages_before_search[this retailer-blocked_then_search]" time="0.588"><failure message="AssertionError: assert 'failed' == 'completed'&#10;  &#10;  - completed&#10;  + failed">tests/test_shopping_browser_first.py:51: in test_named_retailer_reads_product_pages_before_search
+    assert database.one('SELECT status FROM runs WHERE id=?',(rid,))['status']=='completed'
+E   AssertionError: assert 'failed' == 'completed'
+E     
+E     - completed
+E     + failed</failure></testcase><testcase classname="tests.test_shopping_browser_first" name="test_named_retailer_reads_product_pages_before_search[https://retail.example-details]" time="0.572"><failure message="AssertionError: assert 'failed' == 'completed'&#10;  &#10;  - completed&#10;  + failed">tests/test_shopping_browser_first.py:51: in test_named_retailer_reads_product_pages_before_search
+    assert database.one('SELECT status FROM runs WHERE id=?',(rid,))['status']=='completed'
+E   AssertionError: assert 'failed' == 'completed'
+E     
+E     - completed
+E     + failed</failure></testcase><testcase classname="tests.test_shopping_browser_first" name="test_named_retailer_reads_product_pages_before_search[https://retail.example-listing_then_details]" time="0.587"><failure message="AssertionError: assert 'failed' == 'completed'&#10;  &#10;  - completed&#10;  + failed">tests/test_shopping_browser_first.py:51: in test_named_retailer_reads_product_pages_before_search
+    assert database.one('SELECT status FROM runs WHERE id=?',(rid,))['status']=='completed'
+E   AssertionError: assert 'failed' == 'completed'
+E     
+E     - completed
+E     + failed</failure></testcase><testcase classname="tests.test_shopping_browser_first" name="test_named_retailer_reads_product_pages_before_search[https://retail.example-blocked_then_search]" time="0.661"><failure message="AssertionError: assert 'failed' == 'completed'&#10;  &#10;  - completed&#10;  + failed">tests/test_shopping_browser_first.py:51: in test_named_retailer_reads_product_pages_before_search
+    assert database.one('SELECT status FROM runs WHERE id=?',(rid,))['status']=='completed'
+E   AssertionError: assert 'failed' == 'completed'
+E     
+E     - completed
+E     + failed</failure></testcase><testcase classname="tests.test_shopping_browser_first" name="test_recreated_graph_keeps_shopping_browser_first_after_manual_pause" time="0.261"><failure message="assert (False)&#10;During task with name 'tools' and id 'e87a01df-57a8-022b-f3a4-9a65709580da'">tests/test_shopping_browser_first.py:80: in test_recreated_graph_keeps_shopping_browser_first_after_manual_pause
+    state=await first.ainvoke({'messages':[HumanMessage(content=json.dumps(context))]},cfg,context=engine.invocation(uid, rid, context))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langgraph/pregel/main.py:4178: in ainvoke
+    async for chunk in self.astream(
+.venv/lib/python3.12/site-packages/langgraph/pregel/main.py:3529: in astream
+    async for _ in runner.atick(
+.venv/lib/python3.12/site-packages/langgraph/pregel/_runner.py:395: in atick
+    await arun_with_retry(
+.venv/lib/python3.12/site-packages/langgraph/pregel/_retry.py:737: in arun_with_retry
+    return await task.proc.ainvoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langgraph/_internal/_runnable.py:756: in ainvoke
+    input = await asyncio.create_task(
+.venv/lib/python3.12/site-packages/langgraph/_internal/_runnable.py:522: in ainvoke
+    ret = await self.afunc(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langgraph/prebuilt/tool_node.py:866: in _afunc
+    outputs = await asyncio.gather(*coros)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langgraph/prebuilt/tool_node.py:1250: in _arun_one
+    content = _handle_tool_error(e, flag=self._handle_tool_errors)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langgraph/prebuilt/tool_node.py:442: in _handle_tool_error
+    content = flag(e)  # type: ignore [assignment, call-arg]
+              ^^^^^^^
+.venv/lib/python3.12/site-packages/langgraph/prebuilt/tool_node.py:399: in _default_handle_tool_errors
+    raise e
+.venv/lib/python3.12/site-packages/langgraph/prebuilt/tool_node.py:1237: in _arun_one
+    return await self._awrap_tool_call(tool_request, execute)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:810: in composed
+    return await outer(request, call_inner)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/deepagents/middleware/filesystem.py:3902: in awrap_tool_call
+    tool_result = await handler(request)
+                  ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:807: in call_inner
+    return await inner(req, execute)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:810: in composed
+    return await outer(request, call_inner)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/middleware/types.py:2154: in async_wrapped
+    return await cast("_AsyncCallableReturningToolResponse", func)(request, handler)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+personal_agent/agent.py:902: in restrict_tools
+    try:result=await observed_tool(user,run,request,handler)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+personal_agent/eval_capture.py:118: in observed_tool
+    try:result=await handler(request)
+               ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:807: in call_inner
+    return await inner(req, execute)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:810: in composed
+    return await outer(request, call_inner)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/middleware/tool_retry.py:382: in awrap_tool_call
+    return await handler(request)
+           ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain/agents/factory.py:807: in call_inner
+    return await inner(req, execute)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/deepagents/middleware/skills.py:1411: in awrap_tool_call
+    return await handler(request)
+           ^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langgraph/prebuilt/tool_node.py:1228: in execute
+    return await self._execute_tool_async(req, input_type, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langgraph/prebuilt/tool_node.py:1183: in _execute_tool_async
+    content = _handle_tool_error(e, flag=self._handle_tool_errors)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langgraph/prebuilt/tool_node.py:442: in _handle_tool_error
+    content = flag(e)  # type: ignore [assignment, call-arg]
+              ^^^^^^^
+.venv/lib/python3.12/site-packages/langgraph/prebuilt/tool_node.py:399: in _default_handle_tool_errors
+    raise e
+.venv/lib/python3.12/site-packages/langgraph/prebuilt/tool_node.py:1126: in _execute_tool_async
+    response = await tool.ainvoke(call_args, config)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain_core/tools/structured.py:125: in ainvoke
+    return await super().ainvoke(input, config, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain_core/tools/base.py:774: in ainvoke
+    return await self.arun(tool_input, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain_core/tools/base.py:1262: in arun
+    raise error_to_raise
+.venv/lib/python3.12/site-packages/langchain_core/tools/base.py:1228: in arun
+    response = await coro_with_context(coro, context)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/langchain_core/tools/structured.py:179: in _arun
+    return await self.coroutine(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+personal_agent/agent.py:513: in browser_task
+    result=await self.browser_tasks.delegate(user,run,f'{run}:{runtime.tool_call_id}',task,domains,inspect_only)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_shopping_browser_first.py:68: in delegate
+    assert inspect_only and 'distinct matching product-detail pages' in task
+E   assert (False)
+E   During task with name 'tools' and id 'e87a01df-57a8-022b-f3a4-9a65709580da'</failure></testcase></testsuite></testsuites>

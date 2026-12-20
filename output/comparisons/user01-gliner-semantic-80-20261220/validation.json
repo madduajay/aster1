@@ -1,0 +1,53 @@
+{
+  "all_validated_runs_passed": true,
+  "runs": {
+    "auto": {
+      "completed": true,
+      "analysis_accepted": true,
+      "one_fresh_lookup": true,
+      "all_filters": true,
+      "same_three_records": true,
+      "eight_entities": true,
+      "correct_threshold": true,
+      "one_raw_l0": true,
+      "memory_backend": true,
+      "no_subagent": true
+    },
+    "laya": {
+      "completed": true,
+      "analysis_accepted": true,
+      "one_fresh_lookup": true,
+      "all_filters": true,
+      "same_three_records": true,
+      "eight_entities": true,
+      "correct_threshold": true,
+      "one_raw_l0": true,
+      "memory_backend": true,
+      "no_subagent": true
+    },
+    "llm": {
+      "completed": true,
+      "analysis_accepted": true,
+      "one_fresh_lookup": true,
+      "all_filters": true,
+      "same_three_records": true,
+      "eight_entities": true,
+      "correct_threshold": true,
+      "one_raw_l0": true,
+      "memory_backend": true,
+      "no_subagent": true
+    }
+  },
+  "focused_checks": {
+    "passed": 222,
+    "warnings": 1,
+    "seconds": 44.39
+  },
+  "excluded_llm_only_message_id": 10437,
+  "valid_llm_retry_message_id": 10439,
+  "failed_attempt_retained": true,
+  "memory_and_specialist_services_reloaded": true,
+  "git_diff_check": "passed",
+  "native_checkpoints_verified": true,
+  "services_ready": true
+}

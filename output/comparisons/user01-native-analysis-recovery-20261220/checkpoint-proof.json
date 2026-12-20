@@ -1,0 +1,29 @@
+[
+  {
+    "mode": "auto",
+    "message_id": 10441,
+    "native_human_messages": 1,
+    "native_tool_messages": 1,
+    "original_records_present": true,
+    "compact_turn_count": 1,
+    "legacy_records_empty": true
+  },
+  {
+    "mode": "laya",
+    "message_id": 10443,
+    "native_human_messages": 1,
+    "native_tool_messages": 1,
+    "original_records_present": true,
+    "compact_turn_count": 1,
+    "legacy_records_empty": true
+  },
+  {
+    "mode": "llm",
+    "message_id": 10445,
+    "native_human_messages": 1,
+    "native_tool_messages": 1,
+    "original_records_present": true,
+    "compact_turn_count": 1,
+    "legacy_records_empty": true
+  }
+]

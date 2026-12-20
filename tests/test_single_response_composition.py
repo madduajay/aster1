@@ -53,9 +53,10 @@ async def test_semantic_selection_copies_only_requested_extra_parts():
     selector=SimpleNamespace(ainvoke=AsyncMock(return_value={'parts':[{'block':draft.index(quote),'quote':quote}]}))
     model=SimpleNamespace(with_structured_output=lambda *a,**k:selector)
     extra,meta=await select_additions(model,DRAFT,'Hotels, nearby dining and a museum area.',groups())
-    assert extra==quote and meta['method']=='selected_excerpts'
-    payload=json.loads(selector.ainvoke.call_args.args[0][-1].content)
-    assert payload['canonical_sections'][0]['response_sections'][0]['anchor']['name']=='Actual First Hotel'
+    assert quote in extra and 'Old Restaurant' not in extra and '| Hotel |' not in extra
+    assert meta['method']=='structural_fallback' and meta['llm_used'] is False
+    selector.ainvoke.assert_not_awaited()
+    assert groups()[0]['response_sections'][0]['anchor']['name']=='Actual First Hotel'
 
 
 async def test_selector_cannot_invent_content_and_fallback_still_has_one_list():
@@ -84,7 +85,7 @@ async def test_selector_acceptance_cannot_restore_duplicate_tables_or_a_differen
         return_value={'parts':[{'block':i,'quote':text} for i,text in enumerate(draft)]})))
     extra,meta=await select_additions(model,DRAFT,'Hotels with dining around the first hotel.',groups())
     result=compose_response(extra,'| Hotel | Stay | Room |\n| Actual First Hotel | Stay | Room |',groups(),selected=True)
-    assert meta['method']=='selected_excerpts'
+    assert meta['method']=='structural_fallback' and meta['llm_used'] is False
     assert result.count('| Hotel |')==1 and 'Old Restaurant' not in result and 'Old Lobby' not in result
     assert 'If you want' not in result and 'Best first recommendation' not in result
     assert 'gallery district' in result

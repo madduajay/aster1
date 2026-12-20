@@ -70,6 +70,9 @@ async def test_harness_routes_preferences_to_dining_research_without_main_search
     model=ScriptedModel(responses=[AIMessage(content='',tool_calls=[{'name':'delegate_dining','args':{'queries':[
         {'domain':'dining','criteria':{'location':'New York','meal':'dinner'}}]},'id':'dining','type':'tool_call'}]),
         AIMessage(content='[Semma](https://restaurant.example/semma) — Indian food matching your cuisine preference.')])
+    from model_analysis_helpers import model_prediction
+    model.analysis_factory=lambda current:model_prediction(current['id'],current['content'],
+        action='planning_or_reasoning',topics=['Dining'],intents=['recommend'],complexity='high')
     engine=Engine(database,StubBrowsers(),InMemorySaver(),'sk-test',model=model,research_model=router,client=SimpleNamespace(responses=SimpleNamespace(create=create)))
     service=Service(database,engine)
     # This story tests preference delivery after successful broad routing.

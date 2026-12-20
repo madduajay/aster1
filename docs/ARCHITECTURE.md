@@ -1,21 +1,25 @@
 # Architecture
 
-The browser UI sends authenticated requests to FastAPI, which coordinates a per-user agent and SQLite storage.
+The browser UI sends authenticated requests to FastAPI. Every prompt enters the main native DeepAgent graph. [System 1 and System 2](system1-local-mcp.md) share one conversation checkpoint, short-term history and user/context long-term memory cache. Auto GLiNER and Auto Laya analyze the turn with uncertain-field LLM fallback; sufficiently grounded simple reads execute through native middleware/tool nodes without a reasoning-model call. LLM-only uses LLM analysis and the ordinary System 2 loop.
+
+[Current system architecture and deployment target](diagrams/aster-system1-system2-shared-memory-6000x3520-v16.svg) · [PNG](diagrams/aster-system1-system2-shared-memory-6000x3520-v16.png). The GCP BigQuery/Dataproc/Bigtable plane is the proposed cloud deployment target; it is distinct from the running local storage configuration.
 
 While a same-chat run is running/resuming, additional messages and draft attachments are saved to `run_followups` and return the existing run ID. A model-boundary yield lets the service append a combined request to the same LangGraph checkpoint, preserving completed tools. The router receives original messages, additions and tool outcomes and classifies outstanding work. Latest corrections take precedence. A finalizer also drains updates arriving during summary persistence. The UI handles `response_reset` when a partial answer is superseded. Stop/New Chat and browser input/approval controls retain their separate behavior; new instructions cannot authorize an older pending action.
 
-Travel requests distinguish exploration, comparison, concrete availability, preparation and execution. Main-agent research handles loose destination/date discovery before strict inventory validation. `personal_agent/travel_planning.py` owns typed, versioned chat drafts in the application database, separating confirmed user constraints from provisional assumptions and sourced options. The service loads that draft each turn; routing decides whether the current message concerns it. Drafts respect account ownership, context floors and source exclusions and never write long-term facts. Preparation reuses existing research, shopping and guarded browser tools.
+Travel requests distinguish exploration, comparison, concrete availability, preparation and execution. The main harness uses named local Dining/Travel MCP tools for straightforward discovery and native isolated `task` for complex specialist work; web search is not used for these catalog domains. `personal_agent/travel_planning.py` owns typed, versioned chat drafts in the application database, separating confirmed user constraints from provisional assumptions and sourced options. The service loads that draft each turn; routing decides whether the current message concerns it. Drafts respect account ownership, context floors and source exclusions and never write long-term facts. Preparation reuses existing research, shopping and guarded browser tools.
 
 Travel comparisons enforce `watch_policy=observe_only` through the gateway and task envelope. Workflow starts, schedules and watch registration reject that policy; ordinary concrete availability and explicit monitoring retain their existing behavior. Run events record travel intent, draft updates/errors and response metrics. Clarification-only detection is a heuristic; time to first options measures a saved candidate update rather than browser rendering latency.
 
-Dining and travel use the independent services described in [Dining and Travel Subagents](availability-subagents.md), including the current sequence diagram, ports, webhook contracts, shared-state ownership and user-configured Temporal Schedules (five-minute default, one-minute minimum). The dining-only flow below describes retained compatibility workers for earlier executions; new requests use `delegate_dining`/`delegate_travel`, subagent DeepAgent MCP searches, and signed subagent webhooks.
+Dining and travel use the independent services described in [Dining and Travel Subagents](availability-subagents.md), including the current sequence diagram, ports, webhook contracts, shared-state ownership and user-configured Temporal Schedules (five-minute default, one-minute minimum). The dining-only flow below describes retained compatibility workers for earlier executions; new specialist requests use native isolated `task`, scoped HTTP adapters and local MCP tools. Legacy `delegate_dining`/`delegate_travel` aliases remain registered only to resume persisted executions.
 
 | Component | Responsibility |
 | --- | --- |
 | `manage.py` | Manual HTTPS startup, shutdown, TLS fingerprint checks and Keychain loading |
 | `personal_agent/app.py` | Authentication, API routes, attachment upload and live browser controls |
 | `service.py` | User locks, task lifecycle, context, streaming, cancellation, and memory scheduling |
-| `agent.py` | DeepAgents graph, research routing, web search and model/tool limits |
+| `agent.py` / `prompts.py` | Native DeepAgent graph and its directly authored system prompt; named MCP tools, native task delegation and model/tool limits |
+| `system1_middleware.py` | Shared native entry, zero-reasoning-LLM System 1 tool execution, recovery hooks and private checkpoint metadata |
+| `redis_checkpoints.py` / `legacy_checkpoints.py` | Native Redis saver and read-only imports of retained Redis/SQLite checkpoints |
 | `db.py` / `memory.py` | SQLite persistence, summaries, preferences, correction and forgetting |
 | `background.py` | Idle memory worker, leased Temporal dispatch jobs and account-scoped alert status |
 | `availability/` | Main delegation gateway, dining/travel DeepAgents, shared scoped state, signed webhook inboxes, Company inventories and Temporal schedules/workflows |
@@ -66,7 +70,7 @@ flowchart TD
   Profile --> Agent
 ```
 
-All ordinary chat requests enter DeepAgent. A model-based router distinguishes dining availability from general recommendations and web research. The initial Company lookup runs as an agent tool, not a Temporal activity. Missing details return to the agent for clarification. Company errors do not create watches or imply unavailability. Only an accepted unavailable result queues Temporal, using a durable SQLite outbox and stable workflow ID. Its registration activity starts Company's event subscription; the workflow then waits for a signal. Available results never start a workflow. Form submissions also enter the same agent path.
+In this retained compatibility flow, ordinary chat requests still enter DeepAgent; persisted tasks can resume the earlier Company lookup and watch protocol. The initial Company lookup runs as an agent tool, not a Temporal activity. Missing details return to the agent for clarification. Company errors do not create watches or imply unavailability. Only an accepted unavailable result queues Temporal, using a durable SQLite outbox and stable workflow ID. Its registration activity starts Company's event subscription; the workflow then waits for a signal. Available results never start a workflow. Form submissions also enter the same agent path.
 
 Booking execution is a separate intent, including short follow-ups after an opening. These runs use Browser Use; the Company availability tool is hidden and also rejects invocation if attempted. This prevents a booking follow-up from rechecking Company and generating a second watch. Browser execution retains its approval and outcome-verification boundaries.
 

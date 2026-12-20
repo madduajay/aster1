@@ -276,7 +276,17 @@ def test_choose_and_flexible_windows_remain_provisional(database, users):
 
 
 async def run_planning(database, users, intent, user_text, responses, **decision_flags):
+    from model_analysis_helpers import model_prediction
+    if intent in {'explore','compare'}:
+        for response in responses:
+            for tool_call in response.tool_calls:
+                if tool_call['name'] in {'delegate_travel','delegate_dining'}:
+                    for query in tool_call['args']['queries']:
+                        query.update(research_only=True,research_goal=user_text)
     model = ScriptedModel(responses=responses)
+    if intent!='none':
+        model.analysis_factory=lambda current:model_prediction(current['id'],current['content'],
+            action='planning_or_reasoning',topics=['Travel'],intents=['compare' if intent=='compare' else 'plan'],complexity='high')
     router_call = AsyncMock(return_value=ResearchDecision(requires_research=intent not in {'none','execute'}, travel_intent=intent, **decision_flags))
     router = SimpleNamespace(with_structured_output=lambda *a, **k: SimpleNamespace(ainvoke=router_call))
     found = SimpleNamespace(output_text='Portugal, Japan and Costa Rica are candidates; dates/prices need research.',
@@ -312,7 +322,7 @@ async def test_undated_trip_clarifies_without_inventing_or_checking_dates(databa
     try:
         assert database.one('SELECT status FROM runs WHERE id=?',(run,))['status']=='completed'
         assert not service.availability.store.rows('SELECT * FROM tasks')
-        assert not TravelPlans(database).load(user,sid)['windows']
+        assert not (TravelPlans(database).load(user,sid) or {}).get('windows',[])
         assert not any(c and c.get('function',{}).get('name')=='delegate_travel' for c in model.choices)
         reply=database.rows("SELECT content FROM messages WHERE session_id=? AND role='assistant'",(sid,))[-1]['content']
         assert 'dates' in reply and 'What' in reply and 'economy' not in reply
@@ -341,21 +351,28 @@ async def test_loose_requests_research_before_questions_without_availability(dat
         trip_itinerary=True, travel_availability=True, dining_availability=True)
     try:
         assert database.one('SELECT status FROM runs WHERE id=?', (run,))['status'] == 'completed'
-        assert model.choices[0]['function']['name'] == 'delegate_travel'
+        assert model.choices[0] is None
+        assert 'task' in model.offered and 'delegate_travel' not in model.offered
         engine_search=service.engine.client.responses.create
         engine_search.assert_not_called()
-        assert database.one("SELECT id FROM events WHERE run_id=? AND kind='travel_discovery_skill'",(run,))
+        assert database.one("SELECT id FROM events WHERE run_id=? AND kind='availability_pending'",(run,))
         answer=database.rows("SELECT content FROM messages WHERE session_id=? AND role='assistant'",(sid,))[-1]['content']
         assert 'Planning defaults' not in answer and '7 days' not in answer
-        assert not {'compose_trip', 'delegate_dining'} & set(model.offered)
-        assert 'generate_illustration' not in model.offered
-        assert 'delegate_travel' in model.offered and 'web_search' not in model.offered
+        assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='trip_plan'",(run,))
+        assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='illustration'",(run,))
+        assert 'task' in model.offered and 'web_search' not in model.offered
         assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='trip_requested'", (run,))
         draft = TravelPlans(database).load(uid, sid)
         assert draft['destinations'][0]['name'] == 'Portugal' and not draft['confirmed']
-        assert 'travel_draft' in json.loads(router.call_args.args[0][-1].content)
-        metrics = json.loads(database.one("SELECT payload FROM events WHERE run_id=? AND kind='travel_response_metrics'", (run,))['payload'])
-        assert metrics['has_options'] and not metrics['clarification_only'] and metrics['seconds_to_first_options'] >= 0
+        from test_agent import scoped_model_context
+        assert scoped_model_context(model.seen[-1])['travel_draft']['destinations'][0]['name']=='Portugal'
+        router.assert_not_awaited()
+        first_options=database.one("SELECT payload FROM events WHERE run_id=? AND kind='harness_turn_audit' ORDER BY id DESC LIMIT 1",(run,))
+        started=database.one('SELECT created FROM runs WHERE id=?',(run,))['created']
+        assert first_options
+        calls=json.loads(first_options['payload'])['tool_calls']
+        assert calls and calls[0]['finished_at']>=started
+        assert '[Portugal]' in answer and 'Which month' in answer
         assert not service.availability.store.rows('SELECT * FROM subscriptions')
     finally:await service.close()
 
@@ -363,7 +380,7 @@ async def test_loose_requests_research_before_questions_without_availability(dat
 async def test_unrelated_turn_does_not_expose_update_tool_or_resume_draft(database, users):
     service, model, router, uid, sid, run = await run_planning(database, users, 'none', 'What is 2+2?', [AIMessage(content='4')])
     try:
-        assert 'update_travel_plan' not in model.offered
+        assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='travel_draft_updated'",(run,))
         assert TravelPlans(database).load(uid, sid) is None
         assert database.rows("SELECT content FROM messages WHERE session_id=? AND role='assistant'", (sid,))[-1]['content']=='4'
         assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='availability_pending'", (run,))
@@ -394,7 +411,7 @@ async def test_prepare_reuses_research_and_saves_checklist_without_execution(dat
     service, model, router, uid, sid, run = await run_planning(database, users, 'prepare', 'Help prepare for Portugal.', replies)
     try:
         assert len(TravelPlans(database).load(uid, sid)['preparation']) == 2
-        assert not {'delegate_travel', 'delegate_dining', 'compose_trip'} & set(model.offered)
+        assert not database.one("SELECT id FROM events WHERE run_id=? AND kind IN ('availability_pending','trip_plan')",(run,))
         assert not service.availability.store.rows('SELECT * FROM monitors')
     finally:await service.close()
 
@@ -504,7 +521,8 @@ async def test_trip_form_execution_keeps_browser_approval_without_dining_delegat
         run=(await service.submit(user,sid,'Fill my arrival form for this trip.'))['run_id'];await wait_service(service,run)
         paused=service.active(user)
         assert paused['status']=='approval' and not browser.completed
-        assert 'do not reinterpret it as a dining booking' in str(model.seen[0])
+        assert 'Fill my arrival form for this trip.' in str(model.seen[0])
+        assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='availability_pending'",(run,))
         assert not {'delegate_dining','delegate_travel'} & set(model.offered)
         await service.resume(user,run,'approve',paused['approval_id']);await wait_service(service,run)
         assert len(browser.completed)==1
@@ -547,10 +565,10 @@ async def test_followup_resumes_saved_draft_after_unrelated_turn(database,users)
     original=TravelPlans(database).load(user,sid)
     try:
         router.return_value=ResearchDecision(requires_research=False,travel_intent='none')
-        model.responses=[AIMessage(content='4')];model.i=0
+        model.responses=[AIMessage(content='4')];model.i=0;model.analysis_factory=None
         unrelated=(await service.submit(user,sid,'What is 2+2?'))['run_id'];await wait_service(service,unrelated)
         assert TravelPlans(database).load(user,sid)==original
-        assert 'update_travel_plan' not in model.offered
+        assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='travel_draft_updated'",(unrelated,))
         next_mid=database.one('SELECT MAX(id) n FROM messages')['n']+1
         router.return_value=ResearchDecision(requires_research=True,travel_intent='compare')
         model.responses=[call('delegate_travel',{'queries':[{'domain':'hotels','criteria':{'destination':'Portugal'}}]},'seasons'),
@@ -560,7 +578,9 @@ async def test_followup_resumes_saved_draft_after_unrelated_turn(database,users)
         draft=TravelPlans(database).load(user,sid)
         assert draft['selected']['destination']=='Portugal'
         assert draft['destinations']==original['destinations']
-        received=json.loads(router.call_args.args[0][-1].content)['travel_draft']
+        from test_agent import scoped_model_context
+        received=scoped_model_context(model.seen[-1])['travel_draft']
+        router.assert_not_awaited()
         assert received['destinations'][0]['name']=='Portugal'
         assert not service.availability.store.rows('SELECT * FROM monitors')
     finally:await service.close()

@@ -2,11 +2,11 @@
 
 ## Main DeepAgent: System 1 and System 2 with shared memory
 
-![Aster System 1 and System 2 architecture](aster-system1-system2-shared-memory-6000x3520-v15.png)
+![Aster System 1 and System 2 architecture](aster-system1-system2-shared-memory-6000x3520-v16.png)
 
-[6000 × 3520 PNG](aster-system1-system2-shared-memory-6000x3520-v15.png) · [Editable SVG](aster-system1-system2-shared-memory-6000x3520-v15.svg) · [Harness close-up](aster-main-harness-system1-system2-2000x1740-v15.png)
+[6000 × 3520 PNG](aster-system1-system2-shared-memory-6000x3520-v16.png) · [Editable SVG](aster-system1-system2-shared-memory-6000x3520-v16.svg) · [Harness close-up](aster-main-harness-system1-system2-2000x1740-v16.png)
 
-Every prompt enters the main DeepAgent graph. System 1 middleware uses local GLiNER/Laya classification, grounded input parsing and native tool execution; confident simple Auto requests skip LLM inference. LLM-only mode classifies with an LLM. Uncertain fields retain fallback, and complex or unresolved work continues to System 2 model reasoning in the same main harness.
+Every prompt enters the main DeepAgent graph. System 1 middleware uses local GLiNER/Laya classification, model-extracted inputs, source validation and native tool execution; confident simple Auto requests skip LLM inference. LLM-only mode bypasses System 1 execution and uses System 2. Uncertain fields retain fallback, and complex or unresolved work continues to System 2 model reasoning in the same main harness.
 
 Both paths share short-term turn history, the user/context long-term Redis cache and one `user_id:session_id` checkpoint thread. Relevant parameters, memory and completed tool results remain available on handoff. Child specialists retain separate linked checkpoint threads. The right-hand BigQuery/Dataproc/Bigtable memory plane remains the agreed proposed cloud deployment target.
 

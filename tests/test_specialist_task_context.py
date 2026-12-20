@@ -146,7 +146,7 @@ async def test_hotel_dependency_delivers_dining_preferences_to_actual_dining_res
             return {'request_id':sent.request_id,'results':[{'query_id':'av-'+digest([uid,sid,sent.request_id,'hotels',c])[:40],
                 'domain':'hotels','criteria':c,'status':'completed','available':True,'options':[{'name':'Harbor Hotel'}]}]}
         assert role=='dining'
-        return await Agent(role,tmp_path,ScriptedModel(responses=[AIMessage(content='Done')]),InMemorySaver(),research_client=object()).query(sent)
+        return await Agent(role,tmp_path,ScriptedModel(responses=[AIMessage(content='',tool_calls=[{'name':'research_nearby_dining','args':{},'id':'nearby'}])]),InMemorySaver(),research_client=object()).query(sent)
     service.availability.api=api
     task=Task(request_id='targeted-memory-handoff',user_id=user,session_id=sid,source_message_id=mid,
         prompt='Find hotels and restaurants.',queries=[{'domain':'hotels','criteria':H}],

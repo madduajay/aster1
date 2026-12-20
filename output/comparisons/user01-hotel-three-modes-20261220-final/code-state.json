@@ -1,0 +1,7 @@
+{
+  "before_nlu_laya_diff_sha256": "a44dbdb364dd7fbba2918b3ec43e0c80ba610e25e9bb12427102e99f7a1ca740",
+  "changes_authorized": false,
+  "scope": "benchmark only; no harness changes",
+  "after_nlu_laya_diff_sha256": "a44dbdb364dd7fbba2918b3ec43e0c80ba610e25e9bb12427102e99f7a1ca740",
+  "code_unchanged": true
+}

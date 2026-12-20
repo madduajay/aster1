@@ -8,10 +8,10 @@ RUNTIME = Path(os.environ.get("PERSONAL_AGENT_RUNTIME", ROOT / ".runtime"))
 NLU_ENABLED = os.environ.get('ASTER_NLU_ENABLED','true').lower() == 'true'
 SYSTEM1_ENABLED = os.environ.get('ASTER_SYSTEM1_ENABLED','true').lower() == 'true'
 DINING_TRAVEL_MCP_URL = os.environ.get('ASTER_DINING_TRAVEL_MCP_URL','http://127.0.0.1:55475/mcp/')
-NLU_DEFAULT_MODE = os.environ.get('ASTER_NLU_MODE','auto')
-if NLU_DEFAULT_MODE not in {'auto','laya','llm'}:raise ValueError('ASTER_NLU_MODE must be auto, laya or llm')
+# Startup always selects GLiNER; explicit per-request modes remain available.
+NLU_DEFAULT_MODE = 'auto'
 NLU_MODEL_PATH = Path(os.environ.get('ASTER_NLU_MODEL_PATH',RUNTIME / 'models/gliner2.5-base-v1'))
-NLU_CONFIDENCE = float(os.environ.get('ASTER_NLU_CONFIDENCE','.85'))
+NLU_CONFIDENCE = float(os.environ.get('ASTER_NLU_CONFIDENCE','.80'))
 if not .5 <= NLU_CONFIDENCE <= 1:raise ValueError('ASTER_NLU_CONFIDENCE must be between .5 and 1')
 NLU_TIMEOUT = float(os.environ.get('ASTER_NLU_TIMEOUT','8'))
 LAYA_ENABLED = os.environ.get('ASTER_LAYA_ENABLED','true').lower() == 'true'

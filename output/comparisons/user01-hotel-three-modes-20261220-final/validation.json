@@ -1,0 +1,43 @@
+{
+  "all_passed": true,
+  "live_runs": {
+    "auto": {
+      "completed": true,
+      "analysis_accepted": true,
+      "all_eight_filters_preserved": true,
+      "same_three_hotels_and_prices": true,
+      "one_search": true,
+      "one_l0_write": true,
+      "same_memory_cache": true,
+      "correct_local_backend": true,
+      "all_eight_ner_inputs": true,
+      "no_subagent_needed": true
+    },
+    "laya": {
+      "completed": true,
+      "analysis_accepted": true,
+      "all_eight_filters_preserved": true,
+      "same_three_hotels_and_prices": true,
+      "one_search": true,
+      "one_l0_write": true,
+      "same_memory_cache": true,
+      "correct_local_backend": true,
+      "all_eight_ner_inputs": true,
+      "no_subagent_needed": true
+    },
+    "llm": {
+      "completed": true,
+      "analysis_accepted": true,
+      "all_eight_filters_preserved": true,
+      "same_three_hotels_and_prices": true,
+      "one_search": true,
+      "one_l0_write": true,
+      "same_memory_cache": true,
+      "correct_local_backend": true,
+      "all_eight_ner_inputs": true,
+      "no_subagent_needed": true
+    }
+  },
+  "code_unchanged": true,
+  "test_or_eval_suites_run": false
+}

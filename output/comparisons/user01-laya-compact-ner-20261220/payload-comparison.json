@@ -1,0 +1,19 @@
+{
+  "gliner_prompt_schema_byte_identical": true,
+  "gliner_digest": "831efb22b1d313c7390e190e253c71f80d18bda6d78a4b86dcaa739247451cdc",
+  "before": {
+    "input_chars": 13012,
+    "schema_chars": 13746,
+    "entity_groups": 39
+  },
+  "after": {
+    "input_chars": 10039,
+    "schema_chars": 5314,
+    "entity_groups": 0
+  },
+  "reasoning_binding": {
+    "final_laya_standalone": "existing low setting preserved",
+    "gliner_main_and_llm_only_settings": "unchanged",
+    "non_reasoning_trial": "rejected after source/count functional failure"
+  }
+}

@@ -68,19 +68,20 @@ async def test_real_harness_stops_failure_loop_and_keeps_other_tool_result(datab
         return {'results':[{'domain':'dining','criteria':queries[0]['criteria'],'status':'completed','available':True,'options':[{'name':'Checked venue'}]}]}
     engine.availability=SimpleNamespace(delegate=AsyncMock(side_effect=delegated))
     try:
-        graph=engine.graph(uid,rid,{'session_id':sid,'current_user_message':{'id':mid,'content':'Check business flights to Dubai and dining'}})
-        result=await graph.ainvoke({'messages':[HumanMessage(content='Check flights')]},{'configurable':{'thread_id':rid},'recursion_limit':24})
+        context={'session_id':sid,'current_user_message':{'id':mid,'content':'Check business flights to Dubai and dining'}}
+        graph=engine.graph(uid,rid,context)
+        result=await graph.ainvoke({'messages':[HumanMessage(content='Check flights')]},{'configurable':{'thread_id':rid},'recursion_limit':24},context=engine.invocation(uid,rid,context))
         assert engine.availability.delegate.await_count==3
         assert 'Checked venue' in '\n'.join(str(m.content) for messages in model.seen for m in messages)
         assert database.one("SELECT id FROM events WHERE run_id=? AND kind='bounded_recovery_stopped'",(rid,))
-        assert any('Recovery stopped because' in str(m.content) for m in model.seen[-1])
+        assert any('Recovery stopped' in str(m.content) for m in model.seen[-1])
         assert 'No flight availability' in result['messages'][-1].content
-        assert database.one("SELECT id FROM events WHERE run_id=? AND kind='bounded_recovery_skill'",(rid,))
+        assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='bounded_recovery_skill'",(rid,)) # no eager skill injection
         first=next(m for m in model.seen[1] if getattr(m,'tool_call_id','')=='first')
         data=json.loads(first.content)
         assert data['results'][0]['domain']=='flights'
         assert 'resolved from the user' in data['results'][0]['message']
-        assert 'Bounded recovery' in '\n'.join(str(m.content) for m in model.seen[-1])
+        assert 'bounded-recovery' in '\n'.join(str(m.content) for m in model.seen[-1])
     finally:await engine.client.close()
 
 

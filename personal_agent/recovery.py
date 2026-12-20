@@ -5,7 +5,7 @@ import json
 HARD={'error','failed','rejected','blocked','requires_correction','needs_revision'}
 SOFT={'needs_checks','needs_research','needs_plan','planning_gap'}
 NEEDS_INPUT={'needs_input','needs_clarification'}
-PROGRESS_TOOLS={'web_search','delegate_dining','delegate_travel','compose_trip','browser_task'}
+PROGRESS_TOOLS={'web_search','task','delegate_dining','delegate_travel','compose_trip','browser_task'}
 TRANSIENT={'TimeoutError','ReadTimeout','ConnectTimeout','ConnectionError','ConnectError','ServiceUnavailable','RateLimitError'}
 
 
@@ -16,6 +16,11 @@ def stable(value):
 
 
 def outcome(value):
+    from langgraph.types import Command
+    if isinstance(value,Command):
+        messages=(value.update or {}).get('messages',[]) if isinstance(value.update,dict) else []
+        tool=next((m for m in reversed(messages) if getattr(m,'type',None)=='tool'),None)
+        if tool is not None:value=tool
     if getattr(value,'status',None)=='error':return 'hard',{'status':'error'}
     if hasattr(value,'content'):value=value.content
     if isinstance(value,str):

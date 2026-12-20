@@ -1,0 +1,63 @@
+{
+  "checks": [
+    {
+      "message_id": 10447,
+      "mode": "auto",
+      "completed": true,
+      "analysis_accepted": true,
+      "fresh_hotel_tool_calls": 1,
+      "all_requested_parameters": true,
+      "record_count": 3,
+      "all_records_match": true,
+      "record_ids": [
+        "b8e70d99cf8ea36010d18442",
+        "6cf34abf1209987a319ed18a",
+        "25ded533dce362761e72fe28"
+      ],
+      "response_cites_every_record": true,
+      "context_resolution_failed": false,
+      "raw_prompt_l0_copies": 1,
+      "recovery_needed": false
+    },
+    {
+      "message_id": 10449,
+      "mode": "laya",
+      "completed": true,
+      "analysis_accepted": true,
+      "fresh_hotel_tool_calls": 1,
+      "all_requested_parameters": true,
+      "record_count": 3,
+      "all_records_match": true,
+      "record_ids": [
+        "b8e70d99cf8ea36010d18442",
+        "6cf34abf1209987a319ed18a",
+        "25ded533dce362761e72fe28"
+      ],
+      "response_cites_every_record": true,
+      "context_resolution_failed": false,
+      "raw_prompt_l0_copies": 1,
+      "recovery_needed": false
+    },
+    {
+      "message_id": 10451,
+      "mode": "llm",
+      "completed": true,
+      "analysis_accepted": true,
+      "fresh_hotel_tool_calls": 1,
+      "all_requested_parameters": true,
+      "record_count": 3,
+      "all_records_match": true,
+      "record_ids": [
+        "b8e70d99cf8ea36010d18442",
+        "6cf34abf1209987a319ed18a",
+        "25ded533dce362761e72fe28"
+      ],
+      "response_cites_every_record": true,
+      "context_resolution_failed": false,
+      "raw_prompt_l0_copies": 1,
+      "recovery_needed": false
+    }
+  ],
+  "same_records_across_modes": true,
+  "first_attempt_success_all_modes": true
+}

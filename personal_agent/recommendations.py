@@ -79,10 +79,17 @@ def preference_brief(context,domain,plan=()):
 def research_payload(brief):
     """Only task-relevant ordinary preferences, without internal IDs or profiles."""
     if not brief:return None
+    from .knowledge.storage import domain_for
+    evidence=brief.get('context_evidence') or {}
+    notes=[n['text'] for n in evidence.get('notes',[]) if n.get('text') and
+        domain_for(n['text'],n.get('memory_key',''))==brief['domain']]
     return {'domain':brief['domain'],'current_request':brief['current_request'],
         'saved_preferences':[n['text'] for n in brief['preferences']],
         'criterion_plan':[{k:c[k] for k in ('quote','disposition','current_request_quote')} for c in brief.get('criterion_plan',[])],
-        **({'context_evidence':brief['context_evidence']} if brief.get('context_evidence') else {}),
+        # The specialist already has the complete scoped snapshot in its
+        # checkpoint. Discovery tools need domain facts, not the user's raw
+        # profile, conversation excerpts or internal context identifiers.
+        **({'context_evidence':{'notes':notes}} if notes else {}),
         'precedence':'Explicit current requirements override conflicting saved preferences; other relevant preferences still apply.'}
 
 

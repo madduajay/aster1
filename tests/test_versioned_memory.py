@@ -16,7 +16,7 @@ from personal_agent.knowledge.versions import (
     register,commit,view,bind_resolution,coverage,processed_frontier,retain_baseline,restore_baseline,privacy_guard)
 from personal_agent.knowledge.activity import ingest
 from personal_agent.layered_memory import MemoryStore
-from personal_agent.redis_checkpoints import RedisCheckpointSaver
+from legacy_checkpoint_fixture import RedisCheckpointSaver
 from test_active_context import Router
 
 
@@ -350,7 +350,7 @@ async def test_checkpoint_migration_preserves_sqlite_interrupt_parent_chain(tmp_
     from langgraph.graph import StateGraph,START,END
     from langgraph.types import interrupt,Command
     from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
-    from personal_agent.redis_checkpoints import MigratingRedisCheckpointSaver
+    from legacy_checkpoint_fixture import MigratingRedisCheckpointSaver
     class State(TypedDict):value:int
     def pause(state):return {'value':state['value']+int(interrupt('Continue?'))}
     builder=StateGraph(State);builder.add_node('pause',pause);builder.add_edge(START,'pause');builder.add_edge('pause',END)

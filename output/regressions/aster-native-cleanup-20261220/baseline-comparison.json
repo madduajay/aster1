@@ -1,0 +1,56 @@
+{
+  "baseline_failures": 12,
+  "broad_suite_failures": 12,
+  "new_failures_in_same_bounded_broad_run": 0,
+  "stop_after_failures": 12,
+  "same_failure_ids": [
+    [
+      "tests.test_agent",
+      "test_approval_survives_service_restart"
+    ],
+    [
+      "tests.test_agent",
+      "test_backlog_summary_keeps_current_message_verbatim"
+    ],
+    [
+      "tests.test_agent",
+      "test_real_deepagents_context_and_session_digest"
+    ],
+    [
+      "tests.test_agent",
+      "test_rejection_never_executes_browser_task"
+    ],
+    [
+      "tests.test_agent",
+      "test_search_uses_responses_and_keeps_sources"
+    ],
+    [
+      "tests.test_agent",
+      "test_spending_tool_uses_gateway_live_totals_and_not_chat_recall[False]"
+    ],
+    [
+      "tests.test_agent",
+      "test_spending_tool_uses_gateway_live_totals_and_not_chat_recall[True]"
+    ],
+    [
+      "tests.test_agent_dining",
+      "test_agent_calls_company_first_and_starts_no_workflow_for_available_venue"
+    ],
+    [
+      "tests.test_agent_dining",
+      "test_agent_lookup_precedes_unavailable_only_workflow_and_retry_reuses_request"
+    ],
+    [
+      "tests.test_agent_dining",
+      "test_failed_company_lookup_does_not_create_a_temporal_watch"
+    ],
+    [
+      "tests.test_agent_dining",
+      "test_missing_user_details_do_not_query_company_or_start_workflow"
+    ],
+    [
+      "tests.test_agent_dining",
+      "test_ordinary_agent_reply_does_not_call_company_or_temporal"
+    ]
+  ]
+}

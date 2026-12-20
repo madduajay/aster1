@@ -260,6 +260,7 @@ async def test_fast_approval_waits_for_interrupt_checkpoint_finalization(databas
     class Graph:
         closed=False
         resumed=False
+        async def aget_state(self,*args,**kwargs):return SimpleNamespace(values={})
         async def astream(self,payload,*args,**kw):
             try:
                 if not self.closed:
@@ -271,7 +272,7 @@ async def test_fast_approval_waits_for_interrupt_checkpoint_finalization(databas
                 # The UI can observe approval while the saver is still finishing.
                 await asyncio.sleep(.05)
                 self.closed=True
-    graph=Graph();engine=SimpleNamespace(model=SummaryModel(),graph=lambda *a:graph)
+    graph=Graph();engine=SimpleNamespace(model=SummaryModel(),graph=lambda *a,**kw:graph,invocation=lambda *a:SimpleNamespace())
     service=Service(database,engine)
     run=(await service.submit(user,sid,'Perform the controlled action'))['run_id']
     while not service.active(user) or service.active(user)['status']!='approval':await asyncio.sleep(.001)

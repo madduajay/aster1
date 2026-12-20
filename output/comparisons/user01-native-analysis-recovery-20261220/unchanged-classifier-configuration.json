@@ -1,0 +1,15 @@
+{
+  "thresholds": {
+    "gliner": 0.8,
+    "laya": 0.85,
+    "llm": 0.85
+  },
+  "default_mode": "auto",
+  "gliner_inference_source_sha256": "3638ec914f718c299a1017d274db927a65a3f3866cb4698ce0a20b4f80d3a4a3",
+  "model_files": {
+    "personal_agent/gliner_schema.py": "e126b8beb61823591fc9e1acd54212578fc244267412f19109c200d78a644a59",
+    "personal_agent/laya_classifier.py": "2e1865a9213fe449239638276440b69f948ef56916d37894ffab67e54147266f",
+    "personal_agent/nlu_policy.py": "9cfd06773f04091e1ae5913bfe983544ff39917c8b03af267fbb3373ad6d3fac",
+    "personal_agent/config.py": "20397365a621741bf9326d1777e005cfe6423f3424250ec3e7bbe2cb74778072"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "successful_first_search": 10355,
+  "failed_followup": 10357,
+  "main_error": "Embedded JSON confidence scores were redacted; replaced with structured request storage."
+}

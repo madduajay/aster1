@@ -43,7 +43,6 @@ class Service:
         self.analyzer=TurnAnalyzer(db,getattr(engine,'research_model',None))
         self.tasks = {}
         self.session_init_tasks = {}
-        self.graphs = {}
         self.user_locks = {}
         self.cancel_reasons = {}
         self.background = Background(self)
@@ -459,16 +458,22 @@ class Service:
         """Resolve each new user turn, including messages merged into an active run."""
         current=context['current_user_message'];through=context.get('active_context',{}).get('message_id',0)
         messages={m['id']:m for m in context.get('active_request_messages',[]) if m.get('role')=='user' and m['id']>through}
-        if current['id']>through:messages[current['id']]=current
+        reinterpret=context.get('_interpretation_needs_native_planning') and not context.get('_interpretation_memory_refreshed')
+        if current['id']>through or reinterpret:messages[current['id']]=current
         for message in sorted(messages.values(),key=lambda m:m['id']):
             analysis=await self.analyzer.analyze(user,session,message['id'])
             context['turn_analysis']=analysis
-            result=await self.harness_memory.resolve(user,session,message['id'],analysis)
+            from .completed_work import checkpoint_context_reference
+            reference=None if reinterpret else checkpoint_context_reference({**context,'current_user_message':message})
+            memory_analysis=({**analysis,'requires_context_refresh':True} if reinterpret else
+                {**analysis,'checkpoint_context_reference':reference} if reference else analysis)
+            result=await self.harness_memory.resolve(user,session,message['id'],memory_analysis)
             from .nlu_schema import stage
             stage(self.db,user,session,message['id'],'context_resolver',result['resolved_context'].get('method','unknown'))
             context['shared_memory']=result['memory'];context['active_context']=result['resolved_context']
             context['uncovered_memory_events']=result['uncovered_events']
             context['memory_publication']=result['cache']
+        if reinterpret:context['_interpretation_memory_refreshed']=True
         work={k:context[k] for k in ('active_context','current_user_message','travel_draft','spending_task',
             'pending_availability','recent_availability','dining_watches') if k in context}
         await asyncio.to_thread(self.harness_memory.cache.put,user,'ongoing_work:'+session,work)
@@ -483,6 +488,10 @@ class Service:
         """Interpret and hydrate this turn from inside DeepAgent middleware."""
         current=context['current_user_message']
         context['turn_analysis']=await self.analyzer.analyze(user,session,current['id'])
+        if context['turn_analysis'].get('status') in {'partial','unavailable'}:
+            # Resolve failed interpretation inside the native graph before
+            # selecting a memory scope or treating old inventory as an answer.
+            return
         dependencies=context.setdefault('_memory_dependencies',[])
         if config.MEMORY_LAYERED_RETRIEVAL:
             dependencies.extend(await self.attach_active_memory(user,session,context))
@@ -528,10 +537,6 @@ class Service:
                 self.db.event(run, 'progress', 'A previous memory update is still pending; its original conversation is retained.')
             context = (self.memory_gateway.call('session_context',user,session) if config.MEMORY_LAYERED_RETRIEVAL
                 else self.memory.context(user,session,''))
-            if sum(len(m['content']) for m in context['unsummarized_messages']) > 100000:
-                await self.memory.summarize(user, session)
-                context = (self.memory_gateway.call('session_context',user,session) if config.MEMORY_LAYERED_RETRIEVAL
-                    else self.memory.context(user,session,''))
             current = self.db.one("SELECT id,role,content FROM messages WHERE session_id=? AND role='user' ORDER BY id DESC LIMIT 1", (session,))
             latest = current['content']
             context['current_user_message'] = current
@@ -576,24 +581,30 @@ class Service:
             from .thread_ids import checkpoint_thread_id
             thread=checkpoint_thread_id(self.db,user,session,run,resume=decision is not None)
             context['checkpoint_thread_id']=thread
-            graph = self.graphs.get(run) or self.engine.graph(user, run, context, max_calls, max_searches)
-            self.graphs[run] = graph
+            graph = self.engine.graph(max_calls=max_calls,max_searches=max_searches)
+            if decision:
+                restored=await graph.aget_state({'configurable':{'thread_id':thread}})
+                saved=restored.values.get('aster_context') or {}
+                # Approval resumes use checkpointed task/memory metadata and
+                # the original native messages, without rebuilding the graph.
+                context.update(saved)
+            invocation=self.engine.invocation(user,run,context,max_calls,max_searches)
             cfg = {"configurable": {"thread_id": thread}, "recursion_limit": 110}
             # Context carries all uncovered messages, including the current one, exactly once.
-            payload = Command(resume=decision) if decision else {"aster_turn":{},"messages": [HumanMessage(id='aster-user-'+str(current['id']),content=(
-                "Continue this session and answer current_user_message in the supplied context.\n" +
-                json.dumps(context, ensure_ascii=False)))]}
+            from .system1_middleware import context_message
+            payload = Command(resume=decision) if decision else {"aster_turn":{},"messages": [context_message(context)]}
             from .browser_policy import browser_policy
             async with asyncio.timeout(browser_policy().task_seconds):
                 while True:
+                    steering_paused=False
                     try:
                         from .harness_turns import record_graph_handoff
                         if isinstance(payload,Command):record_graph_handoff(self.db,user,session,run,context,'resume_reference_only')
-                        async with aclosing(graph.astream(payload, cfg, stream_mode=['messages', 'updates'])) as stream:
+                        async with aclosing(graph.astream(payload, cfg, context=invocation,stream_mode=['messages', 'updates'])) as stream:
                             async for mode, event in stream:
                                 if mode == 'messages':
                                     chunk, metadata = event
-                                    if isinstance(chunk, AIMessageChunk) and metadata.get('langgraph_node') == 'model' and 'research_router' not in metadata.get('tags',[]):
+                                    if isinstance(chunk, AIMessageChunk) and metadata.get('langgraph_node') == 'model' and 'research_router' not in metadata.get('tags',[]) and not context.get('native_structured_answer'):
                                         text = text_content(chunk.content)
                                         if text:
                                             buffer += text
@@ -608,6 +619,9 @@ class Service:
                                                         self.db.event(run, 'token', clean)
                                 elif mode == 'updates' and '__interrupt__' in event:
                                     approval = event['__interrupt__'][0].value
+                                    if approval.get('type')=='followup_pending':
+                                        steering_paused=True
+                                        continue
                                     approval_id = secrets.token_hex(4)
                                     self.db.execute("UPDATE runs SET status='approval',approval=?,approval_id=? WHERE id=?",
                                                     (json.dumps(approval), approval_id, run))
@@ -626,16 +640,12 @@ class Service:
                         pass
                     else:
                         if not pending_followups(self.db,run):break
-                    state=await graph.aget_state(cfg)
-                    context['completed_work']=[{'tool':getattr(m,'name',''),'result':str(m.content)[:6000]}
-                        for m in state.values.get('messages',[]) if m.type=='tool'][-12:]
                     context=prepare_context(self.db,user,run,context)
                     context['_memory_dependencies']=sorted(set(dependencies+context.get('_memory_dependencies',[])))
-                    graph=self.engine.graph(user,run,context,max_calls,max_searches)
-                    self.graphs[run]=graph
+                    invocation=self.engine.invocation(user,run,context,max_calls,max_searches)
                     capture_context(user,session,run,context['current_user_message']['id'],context.get('shared_memory'),
                         memory_reference,harness_context=context,force=True,delivery='followup_resolved_context')
-                    payload={'aster_turn':{},'messages':[HumanMessage(id='aster-user-'+str(context['current_user_message']['id']),content=CONTINUATION+'\n'+json.dumps(context,ensure_ascii=False))]}
+                    payload=Command(resume=True,update={'messages':[context_message(context)]}) if steering_paused else {'aster_turn':{},'messages':[context_message(context)]}
                     buffer=pending=''
                     self.db.event(run,'response_reset',{})
                     self.db.event(run,'progress','Combining your messages and continuing the same task…')
@@ -643,7 +653,8 @@ class Service:
             dependencies=sorted(set(dependencies+context.get('_memory_dependencies',[])))
             direct_turn=state.values.get('aster_turn') or {}
             if direct_turn.get('run_id')==run and direct_turn.get('message_id')==context['current_user_message']['id'] and direct_turn.get('status')=='handled_by_system1':
-                await self.complete_system1(user,session,run,context,direct_turn['response'],dependencies)
+                response=next((m.content for m in reversed(state.values.get('messages',[])) if getattr(m,'id',None)==direct_turn.get('response_message_id')),direct_turn.get('response',''))
+                await self.complete_system1(user,session,run,context,response,dependencies)
                 return
             if not buffer:
                 state = await graph.aget_state(cfg)
@@ -651,6 +662,9 @@ class Service:
                     if message.type == 'ai' and not getattr(message, 'tool_calls', []):
                         buffer = text_content(message.content)
                         break
+            if state.values.get('structured_response') is not None:
+                from .native_harness import answer_text
+                buffer=answer_text(state.values['structured_response'],state.values.get('messages',[]))
             sources = evidence_sources(self.db, run)
             buffer = self.browser_outcome(user,run,buffer)
             buffer = vetted_text(buffer, sources)
@@ -670,28 +684,29 @@ class Service:
                 if incomplete and not plan:
                     research=incomplete_research(results,buffer)
                     if research:buffer='**Researched options — availability not confirmed**\n\n'+vetted_text(research,sources)+'\n\n'+buffer
-                from .response_parts import select_additions,empty_catalog_results
+                from .response_parts import additional_prose,empty_catalog_results
                 from .response_completion import completion_event
                 composition_started=time.perf_counter()
-                if empty_catalog_results(results):
-                    buffer='';composition={'method':'canonical_only','parts':0,'llm_used':False,
-                        'reason':'No usable local tool records were returned'}
-                elif completion_event(self.db,run,context['current_user_message']['id']):
-                    buffer='';composition={'method':'canonical_only','parts':0,'llm_used':False}
-                else:
-                    composer=self.engine.composition_model
-                    if composer is not None and not self.engine.count(run,'model_calls',25):composer=None
-                    buffer,composition=await select_additions(composer,buffer,
-                        context.get('combined_user_request') or context.get('current_user_message',{}).get('content',''),results)
+                buffer=additional_prose(buffer,results,keep_analysis=True)
+                composition={'method':'native_structured_answer' if state.values.get('structured_response') is not None else 'source_validated_narrative',
+                    'parts':len(buffer.split('\n\n')) if buffer else 0,'llm_used':False}
                 composition['duration_seconds']=round(time.perf_counter()-composition_started,6)
                 self.db.event(run,'response_composition',composition)
                 capture_event(user,run,'response_composition',composition,force=True)
                 buffer=compose_response(buffer,checked_options,results,incomplete=incomplete,
-                    selected=composition['method']=='selected_excerpts')
+                    selected=composition['method']=='native_structured_answer')
                 if not plan and self.db.one("SELECT id FROM events WHERE run_id=? AND kind='itinerary_requested' LIMIT 1",(run,)) and not any(r['status']=='needs_input' for g in results for r in g['results']):buffer+='\n\nThe day-by-day itinerary could not be completed; the checked options are listed above.'
                 from availability.intervals import label
                 intervals={r.get('interval_seconds',300) for r in results if r.get('status')=='monitoring'}
                 for interval in sorted(intervals):buffer+='\n\nI’ll check every '+label(interval)+' and post changes here.'
+                self.db.event(run,'token',buffer)
+            elif self.db.one("SELECT id FROM events WHERE run_id=? AND kind='local_mcp_result' LIMIT 1",(run,)):
+                from .native_harness import local_answer
+                outcomes=[json.loads(r['payload']) for r in self.db.rows(
+                    "SELECT payload FROM events WHERE run_id=? AND kind='local_mcp_result' ORDER BY id",(run,))]
+                buffer=local_answer(buffer,outcomes,context)
+                self.db.event(run,'response_composition',{'method':'native_structured_answer','llm_used':False,
+                    'reason':'Actual local tool records rendered once; no final excerpt-selector call'})
                 self.db.event(run,'token',buffer)
             elif self.unchecked_dining(run):
                 candidates=unverified_link_candidates(buffer)
@@ -767,10 +782,14 @@ class Service:
         except Exception as exc:
             status = 'failed'
             limits={'Model-call limit reached':'model_calls','Context limit reached; conversation retained. Start a new chat or retry summarization.':'context'}
-            if type(exc) is RuntimeError and str(exc) in limits:self.db.event(run,'planner_limit',{'reason':limits[str(exc)]})
+            from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
+            from langchain.agents.middleware.tool_call_limit import ToolCallLimitExceededError
+            from langgraph.errors import GraphRecursionError
+            budget_exhausted=isinstance(exc,(ModelCallLimitExceededError,ToolCallLimitExceededError,GraphRecursionError)) or type(exc) is RuntimeError and str(exc) in limits
+            if budget_exhausted:self.db.event(run,'planner_limit',{'reason':limits.get(str(exc),'native_harness_limit')})
             buffer = vetted_text(buffer, evidence_sources(self.db, run))
             body="I couldn’t complete this request. Your conversation is saved. Please try again."
-            if type(exc) is RuntimeError and str(exc) in limits and self.db.one("SELECT id FROM events WHERE run_id=? AND kind='itinerary_requested'",(run,)):
+            if budget_exhausted and self.db.one("SELECT id FROM events WHERE run_id=? AND kind='itinerary_requested'",(run,)):
                 from availability.presentation import availability_text,render,run_results
                 partial=self.db.one("SELECT payload FROM events WHERE run_id=? AND kind='trip_plan_progress' ORDER BY id DESC LIMIT 1",(run,))
                 results=run_results(self.db,run)
@@ -789,13 +808,11 @@ class Service:
             capture_event(user,run,'trace_end',{'status':status})
             if status=='completed' and pending_followups(self.db,run):
                 # Updates arriving during summary persistence still join the original run.
-                self.graphs.pop(run,None)
                 self.tasks[run]=asyncio.create_task(self.execute(user,session,run,max_calls=max_calls,max_searches=max_searches))
                 return
             if status not in {'approval','input'}:
                 self.db.execute("UPDATE runs SET status=?,approval=NULL,approval_id=NULL WHERE id=?", (status, run))
                 self.db.event(run, 'done', {"status": status})
-                self.graphs.pop(run, None)
             if self.tasks.get(run) is asyncio.current_task():self.tasks.pop(run, None)
 
     async def complete_system1(self,user,session,run,context,body,dependencies):
@@ -878,7 +895,6 @@ class Service:
         # Cancellation before execute starts (or just after an interrupt) has no
         # coroutine finalizer. Always revoke the pause and retire the database row.
         self.db.execute("UPDATE runs SET status='cancelled',approval=NULL,approval_id=NULL WHERE id=? AND user_id=?", (run_id,user))
-        self.graphs.pop(run_id, None)
         self.tasks.pop(run_id, None)
         browser_tasks = getattr(self.engine, 'browser_tasks', None)
         if browser_tasks:

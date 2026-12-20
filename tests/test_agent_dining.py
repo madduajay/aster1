@@ -5,15 +5,13 @@ from unittest.mock import AsyncMock
 import pytest
 from langchain_core.messages import AIMessage
 
-from personal_agent.agent import ResearchDecision
-from dining_test_helpers import agent_service,lookup_messages,fake_company,submit_agent,FakeTemporal,emit_opening
+from dining_test_helpers import agent_service,lookup_messages,fake_company,submit_agent,FakeTemporal,emit_opening,dining_analysis
 
 
 async def test_agent_calls_company_first_and_starts_no_workflow_for_available_venue(database,users):
     service=agent_service(database,lookup_messages(venue='Nobu',reply='Nobu has tables at 18:30, 19:00, 19:30.'))
     calls=fake_company(service)
-    router_call=AsyncMock(return_value=ResearchDecision(requires_research=False,dining_availability=True))
-    service.engine.research_model=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(ainvoke=router_call))
+    dining_analysis(service)
     uid=users[0]['id'];sid=database.new_session(uid)
     try:
         result=await submit_agent(service,uid,sid,'Check Nobu availability in New York on 2099-12-01 for 2.')
@@ -21,7 +19,8 @@ async def test_agent_calls_company_first_and_starts_no_workflow_for_available_ve
         assert [name for name,_ in calls]==['search_dining']
         assert not service.dining.client.requests
         assert not database.rows('SELECT id FROM background_jobs')
-        assert service.engine.model.choices[0]=={'type':'function','function':{'name':'delegate_dining'}}
+        assert 'task' in service.engine.model.offered
+        assert 'delegate_dining' not in service.engine.model.offered
         assert database.one('SELECT searches FROM run_usage')['searches']==0
         assert database.one("SELECT status FROM dining_watches")['status']=='available'
     finally:await service.close();await service.engine.client.close()
@@ -43,7 +42,7 @@ async def test_agent_lookup_precedes_unavailable_only_workflow_and_retry_reuses_
         assert [name for name,_ in calls]==['search_dining','search_dining']
         assert calls[0][1]==calls[1][1]
         messages=service.engine.model.seen[1]
-        assert any(call['name']=='delegate_dining' for m in messages for call in getattr(m,'tool_calls',[]))
+        assert any(call['name']=='task' for m in messages for call in getattr(m,'tool_calls',[]))
         assert any(m.type=='tool' and json.loads(m.content).get('watch_status')=='active' for m in messages)
         assert not service.background.snapshot(uid)['notifications']
     finally:await service.close();await service.engine.client.close()
@@ -116,13 +115,13 @@ async def test_restaurant_availability_delegates_without_main_presearch(database
     service=agent_service(database,lookup_messages(venue='Peacock Indian Bar & Grill',location='Scottsdale',
         reply='Peacock: 18:30, 19:00, 19:30.'))
     calls=fake_company(service)
-    decision=AsyncMock(return_value=ResearchDecision(requires_research=True,dining_availability=True))
-    service.engine.research_model=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(ainvoke=decision))
+    dining_analysis(service)
     service.engine.client.responses.create=AsyncMock(return_value=dining_discovery_provider())
     try:
         uid=users[0]['id'];result=await submit_agent(service,uid,database.new_session(uid),
             'Find Indian restaurants around Phoenix with tables on 2099-12-01 for 2.')
-        assert service.engine.model.choices[0]=={'type':'function','function':{'name':'delegate_dining'}}
+        assert 'task' in service.engine.model.offered
+        assert 'delegate_dining' not in service.engine.model.offered
         service.engine.client.responses.create.assert_not_called()
         assert 'web_search' not in service.engine.model.offered
         assert calls[0][1]['venue']=='Peacock Indian Bar & Grill'
@@ -130,17 +129,17 @@ async def test_restaurant_availability_delegates_without_main_presearch(database
     finally:await service.close();await service.engine.client.close()
 
 
-async def test_web_only_dining_times_are_blocked_even_if_model_skips_mcp(database,users):
+@pytest.mark.parametrize('mode',['auto','laya','llm'])
+async def test_web_only_dining_times_are_blocked_even_if_model_skips_mcp(database,users,mode):
     discover=AIMessage(content='',tool_calls=[{'name':'web_search','args':{
         'query':'Find Indian restaurants near Phoenix','official_domains':['resy.com']},'id':'discover','type':'tool_call'}])
     service=agent_service(database,[discover,AIMessage(content='Peacock has a confirmed 7:00 PM table for 2.\n')])
     calls=fake_company(service)
-    decision=AsyncMock(return_value=ResearchDecision(requires_research=True,dining_availability=True))
-    service.engine.research_model=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(ainvoke=decision))
+    dining_analysis(service)
     service.engine.client.responses.create=AsyncMock(return_value=dining_discovery_provider())
     try:
         uid=users[0]['id'];result=await submit_agent(service,uid,database.new_session(uid),
-            'Find Indian restaurants around Phoenix with a table for 2 on 2099-12-01 at 7 PM.')
+            'Find Indian restaurants around Phoenix with a table for 2 on 2099-12-01 at 7 PM.',analysis_mode=mode)
         assert not calls and '7:00 PM' not in result['reply']
         assert "couldn't check dining availability" in result['reply']
         tokens=database.rows("SELECT payload FROM events WHERE run_id=? AND kind='token'",(result['run_id'],))
@@ -149,47 +148,70 @@ async def test_web_only_dining_times_are_blocked_even_if_model_skips_mcp(databas
 
 
 def booking_messages():
-    return [AIMessage(content='',tool_calls=[{'name':'browser_task','args':{
-        'task':'Book Carbone New York for 2 on 2099-12-01 at 19:00 using https://carbonenewyork.com/.',
-        'official_domains':['carbonenewyork.com']},'id':'book-table','type':'tool_call'}]),
-        AIMessage(content='The booking flow is open.')]
+    return [AIMessage(content='',tool_calls=[{'name':'dining_create_reservation','args':{
+        'venue':'Carbone','location':'New York','date':'2099-12-01','party_size':2,
+        'preferred_time':'19:00'},'id':'book-table','type':'tool_call'}]),
+        AIMessage(content='The approved local reservation was created.')]
+
+
+def booking_provider(monkeypatch):
+    provider=AsyncMock(return_value={'status':'completed','records':[],
+        'message':'Approved reservation created.','sources':[]})
+    monkeypatch.setattr('availability.discovery.call_unified',provider)
+    return provider
+
+
+async def approve_booking(service,user,session,text,provider):
+    from test_agent import wait_service
+    result=await service.submit(user,session,text)
+    await wait_service(service,result['run_id'])
+    run=service.db.one('SELECT * FROM runs WHERE id=?',(result['run_id'],))
+    assert run['status']=='approval'
+    assert json.loads(run['approval'])['type']=='local_catalog_action'
+    provider.assert_not_awaited() # Native interrupt precedes any mutation.
+    await service.resume(user,run['id'],'approve',run['approval_id'])
+    await wait_service(service,run['id'])
+    assert service.db.one('SELECT status FROM runs WHERE id=?',(run['id'],))['status']=='completed'
+    return result
 
 
 @pytest.mark.parametrize('followup',['book now','reserve it','go ahead and book'])
-async def test_booking_after_opening_uses_browser_without_another_company_check(database,users,followup):
+async def test_booking_after_opening_uses_native_approved_tool_without_another_company_check(database,users,followup,monkeypatch):
     service=agent_service(database,lookup_messages()+booking_messages());calls=fake_company(service)
-    decisions=AsyncMock(side_effect=[ResearchDecision(requires_research=False,dining_availability=True),
-        ResearchDecision(requires_research=False,dining_booking=True)])
-    service.engine.research_model=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(ainvoke=decisions))
-    delegate=AsyncMock(return_value={'status':'verified','verification':{'success':True}})
-    service.engine.browser_tasks=SimpleNamespace(delegate=delegate)
+    dining_analysis(service)
+    provider=booking_provider(monkeypatch)
     try:
         uid=users[0]['id'];sid=database.new_session(uid)
         await submit_agent(service,uid,sid,'Check Carbone availability in New York on 2099-12-01 for 2.')
         await emit_opening(service)
-        result=await submit_agent(service,uid,sid,followup)
-        delegate.assert_awaited_once()
-        assert '19:00' in delegate.call_args.args[3] and 'for 2' in delegate.call_args.args[3]
+        dining_analysis(service,booking=True)
+        result=await approve_booking(service,uid,sid,followup,provider)
+        provider.assert_awaited_once()
+        assert provider.call_args.args[2]=='dining_create_reservation'
+        assert provider.call_args.args[3]['preferred_time']=='19:00'
+        assert provider.call_args.args[3]['party_size']==2
         assert len(calls)==1 and len(service.dining.client.requests)==1
         assert database.one('SELECT COUNT(*) n FROM dining_watches')['n']==1
         assert not database.rows("SELECT id FROM events WHERE run_id=? AND kind IN ('dining_required','dining_lookup')",(result['run_id'],))
         assert 'search_dining' not in service.engine.model.offered
-        assert followup in str(decisions.call_args) and 'A table has opened up' in str(decisions.call_args)
+        assert any(m.type=='human' and m.content==followup for m in service.engine.model.seen[-1])
+        notices=[m for m in service.engine.model.seen[-1] if m.type=='ai' and 'A table has opened up' in m.content]
+        assert len(notices)==1
+        assert '2099-12-01' in notices[0].content and '19:00' in notices[0].content
     finally:await service.close();await service.engine.client.close()
 
 
-async def test_booking_request_cannot_invoke_company_even_if_model_attempts_it(database,users):
+async def test_booking_request_cannot_invoke_company_even_if_model_attempts_it(database,users,monkeypatch):
     service=agent_service(database,lookup_messages()[:1]+booking_messages());calls=fake_company(service)
-    decision=AsyncMock(return_value=ResearchDecision(requires_research=False,dining_availability=True,dining_booking=True))
-    service.engine.research_model=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(ainvoke=decision))
-    service.engine.browser_tasks=SimpleNamespace(delegate=AsyncMock(return_value={'status':'verified','verification':{'success':True}}))
+    dining_analysis(service,booking=True)
+    provider=booking_provider(monkeypatch)
     try:
         uid=users[0]['id'];sid=database.new_session(uid)
         database.message(uid,sid,'user','Carbone New York, 2099-12-01, 19:00, for 2.')
-        await submit_agent(service,uid,sid,'Book now')
+        await approve_booking(service,uid,sid,'Book now',provider)
         assert not calls and not service.dining.client.requests
         assert not database.rows('SELECT id FROM dining_watches')
-        service.engine.browser_tasks.delegate.assert_awaited_once()
+        provider.assert_awaited_once()
         messages=service.engine.model.seen[1]
         assert any(m.type=='tool' and json.loads(m.content).get('status')=='blocked' for m in messages)
     finally:await service.close();await service.engine.client.close()

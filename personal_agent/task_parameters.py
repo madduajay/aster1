@@ -16,6 +16,17 @@ AMENITY_ALIASES={'pool':'swimming_pool','swimming pool':'swimming_pool','swimmin
     'near sea beach':'beach_access','beach access':'beach_access','fitness center':'gym'}
 
 
+NUMBER_WORDS=dict(zip(('one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve',
+    'thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'),range(1,21)))
+
+
+def count_value(value):
+    """Normalize an already model-extracted numeric span, not a user prompt."""
+    tokens=re.findall(r"[A-Za-z]+|\d+",value.casefold())
+    values=[int(t) if t.isdigit() else NUMBER_WORDS[t] for t in tokens if t.isdigit() or t in NUMBER_WORDS]
+    return values[0] if len(values)==1 else None
+
+
 def normalized_filter(field,value):
     if field=='amenities':return AMENITY_ALIASES.get(value.casefold(),value.casefold().replace(' ','_'))
     if field=='dietary_requirements':
@@ -29,7 +40,6 @@ def discovery_filter_evidence(task):
     """Immutable explicit filters from a complete, source-grounded task."""
     if not task or not task.get('bounded'):return {},[]
     from availability.capabilities import DISCOVERY_FILTERS
-    from .tool_tasks import count_value
     allowed=DISCOVERY_FILTERS.get(task['domain'],set());values={};evidence=[]
     for entity in task['entities']:
         field=ENTITY_FIELDS.get(entity['type'])
@@ -45,8 +55,6 @@ def discovery_filter_evidence(task):
 
 def parameters_for(db,user,session,context,domain):
     """Use source-checked spans and the current task's owned conversation state."""
-    from availability.contracts import Query
-    from availability.preference_policy import bind
     from availability.task_brief import date_values
     analysis=context['turn_analysis'];current=context['current_user_message']
     visible={m['id']:m for m in db.visible_messages(user,session) if m['id']<=current['id']}
@@ -81,14 +89,6 @@ def parameters_for(db,user,session,context,domain):
             carry={'date','party_size','preferred_time','meal'} if domain=='dining' else {'check_in','check_out','guests','rooms','departure_date','return_date','passengers','cabin'}
             p.update({k:v for k,v in prior.get('parameters',{}).items() if k in carry})
             source_ids.update(prior.get('source_message_ids',[]))
-    selection=re.search(r'\b(first|second|third|fourth|fifth)\b',current['content'],re.I)
-    if prior and selection and domain in {'dining','hotels'}:
-        options=prior.get('result',{}).get('records',[])
-        index=['first','second','third','fourth','fifth'].index(selection[1].casefold())
-        if index<len(options):
-            chosen=options[index];p['venue' if domain=='dining' else 'hotel']=chosen['name']
-            p['location' if domain=='dining' else 'destination']=chosen.get('city') or chosen.get('destination')
-            source_ids.add(prior['source_message_id'])
     for entity in sorted(analysis['prediction'].get('entities',[]),key=lambda e:e['source_message']):
         source=visible.get(entity['source_message'])
         if not source or source['role']!='user' or source['content'][entity['start']:entity['end']]!=entity['text']:continue
@@ -102,7 +102,9 @@ def parameters_for(db,user,session,context,domain):
         if field in {'location','destination','origin'}:
             from availability.locations import canonical_location
             value=canonical_location(value) or value
-        if field in {'stars','rooms','party_size','guests','passengers','limit'}:continue # Ground counts below, without model normalization.
+        if field in {'stars','rooms','party_size','guests','passengers','limit'}:
+            value=count_value(value)
+            if value is None:unknown.append(entity);continue
         if field in {'date','check_in','check_out','departure_date','return_date'}:
             values=date_values(value,source['created'],field)
             if len(values)!=1:unknown.append(entity);continue
@@ -126,31 +128,8 @@ def parameters_for(db,user,session,context,domain):
             p[field]=value
         else:p[field]=value
         evidence.append({'field':field,'source_message_id':source['id'],'quote':entity['text']})
-    texts=[visible[mid]['content'] for mid in sorted(source_ids,reverse=True) if mid in visible and visible[mid]['role']=='user']
-    text=current['content']
     if domain in {'hotels','flights','activities'} and p.get('location') and not p.get('destination'):p['destination']=p.pop('location')
     if domain=='dining' and p.get('destination') and not p.get('location'):p['location']=p.pop('destination')
-    if domain in {'dining','hotels','flights'}:
-        q=Query(domain=domain,criteria={k:v for k,v in p.items() if k in {'venue','hotel','carrier','location','destination','origin','date','check_in','check_out','departure_date','return_date','preferred_time','party_size','guests','rooms','stars','passengers','cabin','meal','cuisine'}})
-        preferences=[n for n in context.get('shared_memory',{}).get('notes',[]) if n.get('kind')=='preference' and n.get('memory_key')]
-        q=bind(q,texts,preferences,dates_known=True)
-        p.update(q.criteria)
-        span=(context.get('travel_date_resolution') or {}).get('span')
-        if domain=='hotels' and span:
-            if span.get('start'):p['check_in']=span['start']
-            if span.get('end'):p['check_out']=span['end']
-        # A date entity alone may represent a dining follow-up, but never infer
-        # a hotel checkout or room/party count from it.
-        if domain=='dining' and 'date' not in p:
-            values=date_values(text,visible[current['id']]['created'],'date')
-            if len(values)==1:p['date']=next(iter(values))
-    # A pool mentioned explicitly is not dependent on successful entity recall.
-    if domain=='hotels' and re.search(r'\b(?:swimming pool|pool)\b',text,re.I):
-        if re.search(r'\b(?:no|without|not|exclude|avoid)\b',text,re.I):unknown.append({'text':'pool polarity'})
-        else:p['amenities']=list(dict.fromkeys([*p.get('amenities',[]),'swimming_pool']))
-    from .tool_tasks import explicit_count
-    count=explicit_count(text,domain)
-    if count is not None:p['limit']=count
     from .recommendations import preference_brief
     brief=preference_brief(context,'dining' if domain=='dining' else 'travel') if domain!='activities' else None
     if brief:p['preferences']=[{'text':n['text'],'memory_key':n.get('memory_key')} for n in brief['preferences']]

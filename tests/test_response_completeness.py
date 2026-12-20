@@ -181,7 +181,7 @@ async def test_travel_returns_exact_hotel_handoff_without_doing_dining_research(
             'available':True,'options':[{'name':'Harbor Hotel'}],'provenance':'Company hotels'}
     monkeypatch.setattr('availability.research.search',search)
     monkeypatch.setattr('availability.subagent.call_company',company)
-    model=ScriptedModel(responses=[AIMessage(content='',tool_calls=[{'name':'web_search','args':{'query_index':0},'id':'research','type':'tool_call'}]),AIMessage(content='Done')])
+    model=ScriptedModel(responses=[AIMessage(content='',tool_calls=[{'name':'web_search','args':{'query_index':0},'id':'research','type':'tool_call'}]),AIMessage(content='',tool_calls=[{'name':'search_hotels','args':{'query_index':0},'id':'inventory','type':'tool_call'}]),AIMessage(content='Done')])
     response=await Agent('travel',tmp_path,model,InMemorySaver(),research_client=object()).query(task)
     assert response['results'][0]['available'] and inventory==['hotels']
     assert response['dining_handoff']['anchor']['name']=='Harbor Hotel'

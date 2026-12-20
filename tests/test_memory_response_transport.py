@@ -64,7 +64,8 @@ async def test_full_answer_finishes_through_remote_memory_json_api(database,user
             from personal_agent.knowledge.session_inspection import prompt_memory
             _workers[config.RUNTIME].queue.join()
             mid=database.one("SELECT json_extract(payload,'$.message_id') mid FROM events WHERE run_id=? AND kind='request_message'",(run,))['mid']
-            evidence=prompt_memory(database,uid,sid,mid)['snapshots'][0]
+            snapshots=prompt_memory(database,uid,sid,mid)['snapshots']
+            evidence=next(s for s in snapshots if s['delivery']=='system1_middleware')
             assert evidence['complete'] and evidence['supplied_to_harness']
             if with_memory:assert evidence['resolved_context']['durable_context_id']
             else:

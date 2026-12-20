@@ -1,16 +1,20 @@
 # Prompt analysis and LLM override
 
+Failed analysis is recovered inside the native DeepAgent model node using `ProviderStrategy`, the existing field-repair schema and locked-field merge, and the same conversation checkpoint. Source ownership, exact entity spans and visibility are checked before accepting recovery. Only unresolved fields are repaired; GLiNER/Laya inference and acceptance thresholds are unchanged. Memory scope is hydrated after recovery, before the existing native tool node continues. A completed interpretation is internal state, never a customer answer or proof that a lookup occurred.
+
+Native `ModelRetryMiddleware` permits one retry for transient model failures or invalid structured output. If recovery still fails or its source validation fails, the run reports failure without synthesizing inventory from memory. No prompt resubmission, duplicate L0 write or tool replay is performed. The analysis panel records recovery status and duration separately from the original failed analysis; recovery duration belongs to the main-model timing.
+
 Every new chat prompt has an `analysis_mode`: `auto` (Auto GLiNER, default), `laya` (Auto Laya), or `llm` (LLM only).
 The chat composer exposes this as **Routing: Auto · GLiNER + LLM / Auto · Laya + LLM / LLM only**.
 The selected value is remembered for the signed-in user on that browser.
-Registered bounded tasks can execute through System 1 without answer-generation inference. See [Tool task classifiers](tool-task-classifiers.md) for the current `aster_nlu_v4` contract and attribution rules.
+Registered bounded tasks can execute through System 1 without answer-generation inference. See [Tool task classifiers](tool-task-classifiers.md) for the current model-selected capability contract and attribution rules.
 
 Auto first attempts the local `fastino/gliner2.5-base-v1` boundary model via
 `gliner2==2.2.0`'s `AutoExtractor`. Bounded tasks verify a registry capability action and reuse grounded parameters. The general interpreter classifies topics, intents, complexity and dialogue; unresolved parameter spans can use local extraction. Memory scopes and execution routing derive from policy rather than independent classification heads.
 Topics include the user's existing context families; unseen topics remain
 eligible for open-vocabulary LLM resolution. No additional subagents are created.
 
-The confidence threshold is 0.85, a configurable conservative cutoff, not an
+The GLiNER confidence threshold is 0.80 (Laya remains 0.85), a configurable cutoff, not an
 accuracy claim or calibrated probability. Selection is **per field and per
 entity span**. Confident GLiNER values retain their original scores. A weak
 memory or dialogue head does not replace a confident topic, intent, complexity,
@@ -84,7 +88,7 @@ Configuration variables:
 | `ASTER_NLU_ENABLED` | `true` | Disable local GLiNER with `false`; Auto falls back to LLM |
 | `ASTER_NLU_MODE` | `auto` | Default mode when no request/browser override exists |
 | `ASTER_NLU_MODEL_PATH` | `.runtime/models/gliner2.5-base-v1` | Local prepared model directory |
-| `ASTER_NLU_CONFIDENCE` | `.85` | Minimum accepted head/entity score |
+| `ASTER_NLU_CONFIDENCE` | `.80` | GLiNER minimum accepted head/entity score; conflicting model outputs still require repair |
 | `ASTER_NLU_TIMEOUT` | `8` | Local per-prompt inference deadline in seconds |
 
 Results are stored per owned prompt in `prompt_analysis`, with source-content
@@ -129,13 +133,11 @@ A proposed date window that exactly repeats the user's confirmed start/end dates
 
 ## Completion after validated lookups
 
-The existing semantic router can explicitly mark `structured_response_sufficient` for a simple lookup whose inventory tables and cited descriptions cover the request. The default is false. Requested comparisons, rankings, explanations, independent topics, itineraries and actions retain full narrative generation and semantic excerpt selection.
+Every request enters the native DeepAgent graph. For a sufficiently grounded registered read in an Auto mode, System 1 emits a typed call into the native tool node and renders the actual result without a planning or final-answer LLM call. Analysis may still need an uncertain-field repair; Laya always uses LLM NER. Missing required inputs produce a clarification. Complex work and LLM-only requests retain the ordinary System 2 model/tool loop.
 
-A conservative fallback recognizes simple show/find/list/search/check requests without narrative/action cues or additional coordinated work. It avoids a second narrative merely because saved preferences exist or the router omits its optional coverage flag. All domain, result, plan and safety guards still apply. Coverage proofs are bound to the current prompt and response phase, so they cannot suppress a later clarification, correction or other steered request.
+For a completed narrow lookup on an Auto System 2 path, canonical completion is allowed only after the expected domains, supported results, required plan persistence and steering/recovery conditions are satisfied. Canonical inventory renders once through the existing citation and inventory safeguards. Requested comparisons, rankings, explanations and independent sections retain native structured answer parts with actual tool references. LLM-only does not take the Auto completion shortcut.
 
-For an eligible lookup, the harness still waits for every expected domain, successful validation, no missing fields or failed requested sections, no steering/recovery work, and successful travel-plan persistence when required. It then records `canonical_response_ready` and finishes without a second model-generated inventory narrative. The service renders the existing authoritative tables and requested sections through the existing citation and inventory safeguards. Its `response_composition` event records `method=canonical_only`, `llm_used=false` and the composition duration. This also avoids the separate excerpt-selection LLM call. Plan generation/validation, research, inventory, preferences, memory writes and checks remain in their normal paths. The optimization applies to all users and all analysis modes; it is not a GLiNER/Laya saving.
-
-An empty narrative never invokes excerpt selection, even on the ordinary path. An incomplete or uncertain lookup retains the full response path and its necessary clarification or evidence-gap handling.
+The final answer uses native `ProviderStrategy`; no separate excerpt-selection LLM is invoked. Incomplete or uncertain outcomes retain their explicit gaps, necessary clarification and source checks. Canonical presentation and omitted generation calls are shared harness behavior, not classifier-only savings.
 
 Each execution records the stage, domain, actual backend, model revision, retained/uncertain spans, per-field source, confidence type, fallback reason and timing. Memory and eval dashboards show the extraction table and expandable field details. GLiNER confidence is an uncalibrated model score; LLM confidence is self-reported. Older runs are not relabeled or replayed.
 

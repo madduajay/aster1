@@ -46,7 +46,8 @@ async def test_trip_dining_overrides_prepare_and_directly_calls_dining(database,
         run=(await service.submit(user,sid,'Show me some dining options also for the travel above'+meals))['run_id']
         await wait_service(service,run)
         assert database.one('SELECT status FROM runs WHERE id=?',(run,))['status']=='completed', database.rows("SELECT kind,payload FROM events WHERE run_id=? AND kind IN ('diagnostic','error')",(run,))
-        assert service.engine.model.choices[0]=={'type':'function','function':{'name':'delegate_dining'}}
+        assert service.engine.model.choices[0] is None
+        assert 'task' in service.engine.model.offered and 'delegate_dining' not in service.engine.model.offered
         assert len(captured)==1
         queries=captured[0].queries
         assert len(queries)==(6 if meals else 9)

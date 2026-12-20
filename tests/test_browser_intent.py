@@ -126,7 +126,7 @@ async def test_page_request_forces_browser_once_then_allows_final_answer(databas
         engine=Engine(database,SimpleNamespace(),saver,'sk-controlled',model=model,browser_tasks=SimpleNamespace(delegate=delegate))
         service=Service(database,engine);service.memory=Memory(database,SummaryModel())
         run=(await service.submit(user,sid,'Can you show me the main page of example.org?'))['run_id'];await wait_service(service,run)
-        assert model.choices==[{'type':'function','function':{'name':'browser_task'}},None]
+        assert model.choices==[None,None] # Native planner; actual browser delegation remains asserted.
         assert delegate.await_count==1
         assert delegate.call_args.args[4]==['example.org']
         assert database.one('SELECT status FROM runs WHERE id=?',(run,))['status']=='completed'
@@ -152,7 +152,7 @@ async def test_site_actions_delegate_despite_prior_inability_claims(database,use
             research_model=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(ainvoke=router)))
         service=Service(database,engine);service.memory=Memory(database,SummaryModel())
         run=(await service.submit(uid,sid,text))['run_id'];await wait_service(service,run)
-        assert model.choices==[{'type':'function','function':{'name':'browser_task'}},None]
+        assert model.choices==[None,None] # Native planner; actual browser delegation remains asserted.
         delegate.assert_awaited_once()
         assert '123.45' in database.one('SELECT content FROM messages ORDER BY id DESC')['content']
         assert database.one('SELECT status FROM runs WHERE id=?',(run,))['status']=='completed'
@@ -170,7 +170,7 @@ async def test_unknown_website_can_ask_for_clarification_after_one_blocked_attem
         service=Service(database,engine);service.memory=Memory(database,SummaryModel())
         run=(await service.submit(user,sid,'Show me the website for that unknown company'))['run_id'];await wait_service(service,run)
         delegate.assert_not_awaited()
-        assert model.choices[0]=={'type':'function','function':{'name':'browser_task'}}
+        assert model.choices[0] is None # Native planner; unknown website guard is checked below.
         # A final response with no tools need not call bind_tools again.
         assert len(model.seen)==2
         assert database.one('SELECT status FROM runs WHERE id=?',(run,))['status']=='completed'

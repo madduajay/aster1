@@ -29,7 +29,7 @@ def previous_task(context,domain=None):
         decision=row.get('decision',{});task=row.get('resolved_task',{})
         kind=task.get('domain') or decision.get('domain')
         if domain is not None and kind!=domain:continue
-        if decision.get('route') not in {'direct_tool','clarification'}:continue
+        if decision.get('route') not in {'direct_tool','clarification'} and not task.get('domain'):continue
         parameters=task.get('parameters',decision.get('parameters',{}))
         calls=[c for c in row['tool_calls'] if c['status']=='returned']
         return {**decision,'domain':kind,'parameters':parameters,'source_message_id':row['source_message_id'],
@@ -63,31 +63,48 @@ def make_record(db,user,session,run,context):
         'decision':context['system1_gate'],'analysis':{k:analysis[k] for k in ('accepted','backend','requested_mode','prediction','tool_task') if k in analysis},
         'resolved_context':context.get('active_context',{}),'resolved_task':context.get('system1_parameters',{}),
         'memory_reference':{'publication':context.get('memory_publication',{}),'note_ids':context.get('shared_memory',{}).get('dependency_note_ids',[])},
-        'memory_available':{'long_term':context.get('shared_memory',{}),'uncovered_events':context.get('uncovered_memory_events',[]),
-            'short_term':{k:context[k] for k in ('summary','recent_messages','unsummarized_messages','current_user_message') if k in context}},
+        # Exact per-prompt memory snapshots live in the existing eval/audit
+        # capture. Keep provenance references, not another history in state.
         'memory_applied':context.get('system1_memory_use'),'tool_calls':[],
         'privacy_guard':guard,'source_hashes':{str(mid):fingerprint(visible[mid]['content']) if mid in visible else 'unavailable' for mid in sources}}
 
 
 def materialize(records,messages):
-    """Join checkpoint metadata with real native tool messages, including an interrupted turn."""
-    rows={str(r['source_message_id']):{**r,'tool_calls':list(r.get('tool_calls',[]))} for r in records}
-    tool_results={m.tool_call_id:m for m in messages if getattr(m,'type',None)=='tool'}
-    for row in rows.values():
-        mid=row['source_message_id'];call_id='aster-system1-'+str(mid)
-        ai=next((m for m in messages if any(c['id']==call_id for c in getattr(m,'tool_calls',[]))),None)
-        if ai is None:continue
-        call=next(c for c in ai.tool_calls if c['id']==call_id)
-        decision=row['decision'];tool=tool_results.get(call_id)
-        item={'call_id':call_id,'tool':decision['tool'],'parameters':decision['parameters'],
-            'started_at':row['created_at'],'status':'started'}
-        if tool:
-            try:result=json.loads(tool.content)
-            except (ValueError,TypeError):result={'status':'error','message':'Tool returned an invalid result'}
-            item.update(status='returned' if getattr(tool,'status','success')!='error' else 'uncertain',
-                finished_at=(getattr(tool,'additional_kwargs',{}) or {}).get('completed_at',row['updated_at']),result=result)
-        row['tool_calls']=[item]
+    """Project native AI/tool messages into compact owner-scoped audit records."""
+    rows={str(r['source_message_id']):{**r,'tool_calls':[{**c,'status':'compacted','result':{}}
+        for c in r.get('tool_calls',[])]} for r in records}
+    results={m.tool_call_id:m for m in messages if getattr(m,'type',None)=='tool'}
+    current=None
+    for message in messages:
+        if getattr(message,'type',None)=='human':
+            ident=str(getattr(message,'id',''))
+            current=rows.get(ident.removeprefix('aster-user-')) if ident.startswith('aster-user-') else None
+        for call in getattr(message,'tool_calls',[]):
+            row=current
+            if row is None and call['id'].startswith('aster-system1-'):
+                row=rows.get(call['id'].removeprefix('aster-system1-'))
+            if row is None:continue
+            tool=results.get(call['id']);name=call['name'];args=call.get('args',{})
+            parameters=(getattr(tool,'additional_kwargs',{}) or {}).get('executed_arguments',args)
+            if name=='dining_travel_tool':name=args.get('name',name);parameters=args.get('parameters',{})
+            item={'call_id':call['id'],'tool':name,'parameters':parameters,'started_at':row['created_at'],'status':'started'}
+            if tool is not None:
+                from availability.native_mcp import payload
+                result=payload(tool)
+                item.update(status='returned' if getattr(tool,'status','success')!='error' else 'uncertain',
+                    finished_at=(getattr(tool,'additional_kwargs',{}) or {}).get('completed_at',row['updated_at']),result=result)
+            row['tool_calls']=[c for c in row['tool_calls'] if c['call_id']!=call['id']]+[item]
+            if name.startswith(('dining_','travel_')) and not row.get('resolved_task',{}).get('domain'):
+                from availability.capabilities import CAPABILITIES
+                cap=CAPABILITIES.get(name)
+                if cap:row['resolved_task']={'domain':cap.domain,'parameters':parameters,'source_message_ids':[row['source_message_id']]}
     return list(rows.values())
+
+
+def compact_records(rows):
+    """Checkpoint only classification/provenance metadata, never tool payloads."""
+    return {str(row['source_message_id']):{**{k:v for k,v in row.items() if k not in {'tool_calls','prepared_response','prompt','response'}},
+        'tool_calls':[{k:v for k,v in c.items() if k!='result'} for c in row['tool_calls']]} for row in rows}
 
 
 def attach(context,rows,db=None,run=None):
@@ -109,7 +126,7 @@ def attach(context,rows,db=None,run=None):
     return context
 
 
-def reusable_result(db,user,session,context,tool,parameters):
+def reusable_result(db,user,session,context,tool,parameters,*,exclude_call_id=None):
     from availability.capabilities import CAPABILITIES
     cap=CAPABILITIES.get(tool)
     if not cap or cap.mutation:return None
@@ -120,6 +137,7 @@ def reusable_result(db,user,session,context,tool,parameters):
     for row in reversed(valid_records(db,user,session,context.get('harness_turns',[]),current['id'])):
         if row['source_message_id']!=current['id'] and not reasoning:continue
         for call in row['tool_calls']:
+            if call['call_id']==exclude_call_id:continue
             if call['tool']!=tool or call['parameters']!=parameters:continue
             if call['status']!='returned':return {'status':'unconfirmed_prior_attempt','message':'Inspect the unconfirmed prior outcome before retrying.'}
             if call['result'].get('status') not in {'completed','not_found'}:continue
@@ -168,6 +186,9 @@ def record_model_handoff(db,user,run,context,messages):
     present=set()
     for message in messages:
         if getattr(message,'type',None)!='human':continue
+        identifier=str(getattr(message,'id',''))
+        if identifier.startswith('aster-user-') and identifier.removeprefix('aster-user-').isdigit():
+            present.add(int(identifier.removeprefix('aster-user-')))
         contents=message.content if isinstance(message.content,list) else [message.content]
         for part in contents:
             text=part.get('text','') if isinstance(part,dict) else part

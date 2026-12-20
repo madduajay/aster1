@@ -1,0 +1,163 @@
+{
+  "all_functional_checks_passed": true,
+  "runs": {
+    "auto": {
+      "completed_accepted": true,
+      "all_filters_preserved": true,
+      "same_three_records": true,
+      "one_native_lookup": true,
+      "no_repeat_lookup": true,
+      "reuse_original": true,
+      "one_l0_per_turn": true,
+      "shared_redis_memory": true,
+      "memory_resolution_succeeded": true,
+      "no_generic_reference_as_named_entity": true,
+      "current_only_ner": true,
+      "prior_facts_reused": true,
+      "follow_up_resolved": true,
+      "entity_providers": true,
+      "no_other_local_model": true,
+      "mode_execution_respects_uncertainty": true
+    },
+    "laya": {
+      "completed_accepted": true,
+      "all_filters_preserved": true,
+      "same_three_records": true,
+      "one_native_lookup": true,
+      "no_repeat_lookup": true,
+      "reuse_original": true,
+      "one_l0_per_turn": true,
+      "shared_redis_memory": true,
+      "memory_resolution_succeeded": true,
+      "no_generic_reference_as_named_entity": true,
+      "current_only_ner": true,
+      "prior_facts_reused": true,
+      "follow_up_resolved": true,
+      "entity_providers": true,
+      "no_other_local_model": true,
+      "mode_execution_respects_uncertainty": true
+    },
+    "llm": {
+      "completed_accepted": true,
+      "all_filters_preserved": true,
+      "same_three_records": true,
+      "one_native_lookup": true,
+      "no_repeat_lookup": true,
+      "reuse_original": true,
+      "one_l0_per_turn": true,
+      "shared_redis_memory": true,
+      "memory_resolution_succeeded": true,
+      "no_generic_reference_as_named_entity": true,
+      "current_only_ner": true,
+      "prior_facts_reused": true,
+      "follow_up_resolved": true,
+      "entity_providers": true,
+      "no_other_local_model": true,
+      "mode_execution_respects_uncertainty": true
+    }
+  },
+  "checkpoints": [
+    {
+      "mode": "auto",
+      "thread_id": "79ff229a8667e517ed3c11372aca7f67:915fa57148a1191b77c8734abb6102bc",
+      "one_thread_for_both_turns": true,
+      "source_message_ids": [
+        10409,
+        10411
+      ],
+      "native_human_messages": 2,
+      "native_tool_messages": 1,
+      "native_tool_names": [
+        "travel_search_rooms"
+      ],
+      "records_present_in_native_tool_messages": true,
+      "compact_turn_count": 2,
+      "legacy_record_channel_empty": true,
+      "full_tool_records_in_parallel_metadata": [],
+      "compact_tool_calls_have_no_result": true,
+      "complex_native_structured_parts": 1
+    },
+    {
+      "mode": "laya",
+      "thread_id": "79ff229a8667e517ed3c11372aca7f67:2ebd65a47a6ed23fc5d9a1739a440303",
+      "one_thread_for_both_turns": true,
+      "source_message_ids": [
+        10413,
+        10415
+      ],
+      "native_human_messages": 2,
+      "native_tool_messages": 1,
+      "native_tool_names": [
+        "travel_search_rooms"
+      ],
+      "records_present_in_native_tool_messages": true,
+      "compact_turn_count": 2,
+      "legacy_record_channel_empty": true,
+      "full_tool_records_in_parallel_metadata": [],
+      "compact_tool_calls_have_no_result": true,
+      "complex_native_structured_parts": 1
+    },
+    {
+      "mode": "llm",
+      "thread_id": "79ff229a8667e517ed3c11372aca7f67:45a3ba1de7fe90101ed672148a45b75a",
+      "one_thread_for_both_turns": true,
+      "source_message_ids": [
+        10417,
+        10419
+      ],
+      "native_human_messages": 2,
+      "native_tool_messages": 1,
+      "native_tool_names": [
+        "travel_search_rooms"
+      ],
+      "records_present_in_native_tool_messages": true,
+      "compact_turn_count": 2,
+      "legacy_record_channel_empty": true,
+      "full_tool_records_in_parallel_metadata": [],
+      "compact_tool_calls_have_no_result": true,
+      "complex_native_structured_parts": 1
+    }
+  ],
+  "limits": [
+    "Single samples, not controlled causal latency measurements.",
+    "Earlier failed verification attempts are retained separately."
+  ],
+  "focused_regression_checks": {
+    "passed": 100,
+    "warnings": 1,
+    "seconds": 23.24
+  },
+  "broader_legacy_test_failures": {
+    "passed_before_stop": 100,
+    "failed": 3,
+    "test": "tests/test_system1_gatekeeper.py::test_complete_hotel_request_calls_local_tool_without_deepagent[auto-0/5/-1]",
+    "fixture_gap": "context_for supplies no action confidence or model-selected tool_task, so the current native gate legitimately escalates. No production GLiNER changes made to accommodate these fixtures."
+  },
+  "additional_native_regression_checks": {
+    "passed": 188,
+    "warnings": 1,
+    "seconds": 34.78,
+    "files": [
+      "tests/test_native_harness.py",
+      "tests/test_native_replacements.py",
+      "tests/test_native_read_grounding.py",
+      "tests/test_system1_middleware.py",
+      "tests/test_capability_analysis.py",
+      "tests/test_subagent_analysis_mode.py",
+      "tests/test_context_continuation.py"
+    ]
+  },
+  "git_diff_check": "passed",
+  "laya_complete_topic_check": {
+    "message_id": 10413,
+    "retained_local_travel_score": 0.9958,
+    "complete_decision_confidence": 0.99,
+    "merged_confidence": 0.99,
+    "confidence_scope": "complete_set_v1",
+    "route": "direct_tool",
+    "analysis_ner_llm_calls": 1,
+    "memory_resolver_llm_calls": 0,
+    "main_llm_calls": 0,
+    "entity_backend": "llm"
+  }
+}

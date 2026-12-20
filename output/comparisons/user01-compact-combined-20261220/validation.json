@@ -1,0 +1,134 @@
+{
+  "all_functional_checks_passed": true,
+  "runs": {
+    "auto": {
+      "completed_accepted": true,
+      "all_filters_preserved": true,
+      "same_three_records": true,
+      "one_native_lookup": true,
+      "no_repeat_lookup": true,
+      "reuse_original": true,
+      "one_l0_per_turn": true,
+      "shared_redis_memory": true,
+      "memory_resolution_succeeded": true,
+      "no_generic_reference_as_named_entity": true,
+      "current_only_ner": true,
+      "prior_facts_reused": true,
+      "follow_up_resolved": true,
+      "entity_providers": true,
+      "no_other_local_model": true,
+      "mode_execution_respects_uncertainty": true
+    },
+    "laya": {
+      "completed_accepted": true,
+      "all_filters_preserved": true,
+      "same_three_records": true,
+      "one_native_lookup": true,
+      "no_repeat_lookup": true,
+      "reuse_original": true,
+      "one_l0_per_turn": true,
+      "shared_redis_memory": true,
+      "memory_resolution_succeeded": true,
+      "no_generic_reference_as_named_entity": true,
+      "current_only_ner": true,
+      "prior_facts_reused": true,
+      "follow_up_resolved": true,
+      "entity_providers": true,
+      "no_other_local_model": true,
+      "mode_execution_respects_uncertainty": true
+    },
+    "llm": {
+      "completed_accepted": true,
+      "all_filters_preserved": true,
+      "same_three_records": true,
+      "one_native_lookup": true,
+      "no_repeat_lookup": true,
+      "reuse_original": true,
+      "one_l0_per_turn": true,
+      "shared_redis_memory": true,
+      "memory_resolution_succeeded": true,
+      "no_generic_reference_as_named_entity": true,
+      "current_only_ner": true,
+      "prior_facts_reused": true,
+      "follow_up_resolved": true,
+      "entity_providers": true,
+      "no_other_local_model": true,
+      "mode_execution_respects_uncertainty": true
+    }
+  },
+  "checkpoints": [
+    {
+      "mode": "auto",
+      "thread_id": "79ff229a8667e517ed3c11372aca7f67:b15b400dff4736474049c46ae229ee64",
+      "one_thread_for_both_turns": true,
+      "source_message_ids": [
+        10397,
+        10399
+      ],
+      "native_human_messages": 2,
+      "native_tool_messages": 1,
+      "native_tool_names": [
+        "travel_search_rooms"
+      ],
+      "records_present_in_native_tool_messages": true,
+      "compact_turn_count": 2,
+      "legacy_record_channel_empty": true,
+      "full_tool_records_in_parallel_metadata": [],
+      "compact_tool_calls_have_no_result": true,
+      "complex_native_structured_parts": 1
+    },
+    {
+      "mode": "laya",
+      "thread_id": "79ff229a8667e517ed3c11372aca7f67:d560d59074c409494893ace13631e824",
+      "one_thread_for_both_turns": true,
+      "source_message_ids": [
+        10401,
+        10403
+      ],
+      "native_human_messages": 2,
+      "native_tool_messages": 1,
+      "native_tool_names": [
+        "travel_search_rooms"
+      ],
+      "records_present_in_native_tool_messages": true,
+      "compact_turn_count": 2,
+      "legacy_record_channel_empty": true,
+      "full_tool_records_in_parallel_metadata": [],
+      "compact_tool_calls_have_no_result": true,
+      "complex_native_structured_parts": 1
+    },
+    {
+      "mode": "llm",
+      "thread_id": "79ff229a8667e517ed3c11372aca7f67:57143e6da302c6c42d7348e5f18a85b3",
+      "one_thread_for_both_turns": true,
+      "source_message_ids": [
+        10405,
+        10407
+      ],
+      "native_human_messages": 2,
+      "native_tool_messages": 1,
+      "native_tool_names": [
+        "travel_search_rooms"
+      ],
+      "records_present_in_native_tool_messages": true,
+      "compact_turn_count": 2,
+      "legacy_record_channel_empty": true,
+      "full_tool_records_in_parallel_metadata": [],
+      "compact_tool_calls_have_no_result": true,
+      "complex_native_structured_parts": 1
+    }
+  ],
+  "limits": [
+    "Single samples, not controlled causal latency measurements.",
+    "Earlier failed verification attempts are retained separately.",
+    "Laya hotel-search repair gave zero confidence to its no-additional-topic decision; uncertainty checks required one memory resolver plus two main calls.",
+    "Laya follow-up required an entity-only source repair; complete NER recall is not established by these source-validity checks.",
+    "Some comparison prose makes unsupported amenity-list-size distinctions. Full responses are retained; no added semantic-validation call."
+  ],
+  "regression_checks": {
+    "passed": 310,
+    "warnings": 51,
+    "seconds": 78.65,
+    "git_diff_check": "passed"
+  }
+}

@@ -20,10 +20,13 @@ async def test_mcp_lists_and_executes_local_tools_with_authenticated_user_contex
                 async with ClientSession(read,write) as session:
                     await session.initialize();tools=await session.list_tools()
                     assert len(tools.tools)>=35
-                    result=await session.call_tool('dining_search_venues',{'parameters':{'location':'New York','cuisine':'Indian'}})
+                    room=next(t for t in tools.tools if t.name=='travel_search_rooms')
+                    assert 'parameters' not in room.inputSchema['properties']
+                    assert room.inputSchema['properties']['destination']['type']=='string'
+                    assert 'rooms' in room.inputSchema['required']
+                    result=await session.call_tool('dining_search_venues',{'location':'New York','cuisine':'Indian'})
                     body=result.structuredContent or json.loads(next(c.text for c in result.content if c.type=='text'))
                     assert not result.isError and body['records'] and body['data_mode']=='local_demo'
                     assert all('Indian' in r['cuisine'] for r in body['records'])
-                    result=await session.call_tool('travel_search_rooms',{'parameters':{'destination':'New York'}})
-                    body=result.structuredContent or json.loads(next(c.text for c in result.content if c.type=='text'))
-                    assert body['status']=='needs_input' and 'rooms' in body['missing_fields']
+                    result=await session.call_tool('travel_search_rooms',{'destination':'New York'})
+                    assert result.isError # Typed MCP contract rejects incomplete room requests before execution.

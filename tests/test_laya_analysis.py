@@ -31,7 +31,7 @@ def confident_answers(topics=TOPICS):
 
 def test_all_classifications_and_custom_topics_are_covered_without_large_choice_sets():
     spec,mapping=questions(TOPICS+['Gardening'])
-    assert {v[0] for v in mapping.values()}|set(spec).intersection(HEADS)|{'memory_required'}==set(HEADS)
+    assert {v[0] for v in mapping.values()}|set(spec).intersection(HEADS)|{'memory_required'}==set(HEADS)-{'action'}
     assert 'memory_required' not in spec  # Derived from the same saved-information scope question.
     assert any('Gardening' in labels for head,labels in mapping.values() if head=='topics')
     assert {v for head,labels in mapping.values() if head=='intents' for v in labels}==set(INTENTS)-{'unknown'}
@@ -46,8 +46,10 @@ def test_multiple_labels_in_same_choice_group_are_repaired_without_losing_retain
     assert selection['retained']['topics']==['Dining']
     assert selection['pending']['topics']=='multilabel_coverage_requires_review'
     assert 'Travel' in selection['candidates']['topics']
-    patch={k:{'value':['Travel'] if k=='topics' else ['compare'] if k=='intents' else [],'confidence':.96}
+    patch={k:{'value':['Travel'] if k=='topics' else ['compare'] if k=='intents' else 'planning_or_reasoning' if k=='action' else [],'confidence':.96}
         for k in selection['pending'] if k!='entities'}
+    for key in ('topics','intents'):
+        if key in patch:patch[key]['value']=[*selection['retained'].get(key,[]),*patch[key]['value']]
     patch['entities']=[]
     merged=merge(selection,patch,lambda e:e)
     assert set(merged['base']['topics'])=={'Dining','Travel'}
@@ -69,7 +71,7 @@ def test_complete_multilabel_checks_keep_confident_heads_local():
     coverage={k:choice_answer(['complete','additional'],'complete') for k in ['topics','intents']}
     p,raw=convert(answers,mapping,TOPICS,.85,coverage)
     selected=select(p,raw,'Find dining options',.85,entity_review=True,backend='laya')
-    assert set(selected['pending'])=={'entities'}
+    assert set(selected['pending'])=={'action','entities'}
     assert selected['field_sources']['memory_required']['derived_from']=='memory_scopes'
     assert selected['base']['memory_required'] is False
 
@@ -85,22 +87,18 @@ def test_additional_or_uncertain_coverage_still_requires_field_repair():
         assert selected['retained']['topics']==['Dining']
 
 
-def test_targeted_checks_confirm_only_agreeing_low_confidence_heads():
+def test_uncertain_heads_go_to_existing_ner_call_without_redundant_local_confirmation():
     from personal_agent.laya_classifier import coverage_questions
     answers,mapping=confident_answers()
     answers['complexity']=choice_answer(['low','medium','high'],'low',score=.65)
     answers['dialogue_act']=choice_answer(list(questions(TOPICS)[0]['dialogue_act']['criteria']),'standalone_request',score=.6)
     spec=coverage_questions(answers,mapping,.85)
-    assert {'bounded_task','standalone_request'}<=set(spec)
-    for score in [.84,.9]:
-        coverage={key:choice_answer(['yes','no'],'yes',score) for key in ['bounded_task','standalone_request']}
-        p,raw=convert(answers,mapping,TOPICS,.85,coverage)
-        selected=select(p,raw,'Find dining options',.85,entity_review=True,backend='laya')
-        assert ('complexity' in selected['pending'])==(score<.85)
-        assert ('dialogue_act' in selected['pending'])==(score<.85)
-        assert selected['field_sources']['complexity']['verification']['confidence']==score
-    answers['complexity']=choice_answer(['low','medium','high'],'high',score=.99)
-    assert 'bounded_task' not in coverage_questions(answers,mapping,.85)
+    assert not {'bounded_task','standalone_request'}&set(spec)
+    coverage={key:choice_answer(['complete','additional'],'complete') for key in ['topics','intents']}
+    p,raw=convert(answers,mapping,TOPICS,.85,coverage)
+    selected=select(p,raw,'Find dining options',.85,entity_review=True,backend='laya')
+    assert {'complexity','dialogue_act','entities'}<=set(selected['pending'])
+    assert p.confidence['complexity']==.65 and p.confidence['dialogue_act']==.6
 
 
 def test_positive_memory_scope_derives_need_without_assuming_full_scope_coverage():
@@ -158,10 +156,10 @@ async def test_laya_keeps_confident_labels_and_repairs_coverage_and_entities(dat
     try:
         r=await a.analyze(uid,sid,mid)
         assert r['accepted'] and r['backend']=='hybrid' and r['requested_mode']=='laya'
-        assert set(r['llm_requested_fields'])=={'topics','intents','entities'}
-        assert all(r['field_sources'][k]['backend']==('hybrid' if k in {'topics','intents'} else 'laya') for k in HEADS)
+        assert set(r['llm_requested_fields'])=={'action','topics','intents','entities'}
+        assert all(r['field_sources'][k]['backend']==('hybrid' if k in {'topics','intents'} else 'llm' if k=='action' else 'laya') for k in HEADS)
         assert r['field_sources']['memory_required']['derived_from']=='memory_scopes'
-        assert r['entity_sources'][0]['backend']=='grounded_parser' and r['prediction']['entities'][0]['text']=='phoenix'
+        assert r['entity_sources'][0]['backend']=='llm' and r['prediction']['entities'][0]['text']=='phoenix'
         assert r['gliner_attempt'] is None and r['laya_attempt']['model']==MODEL_ID
         assert r['timings_ms']['gliner']==0 and r['laya_attempt']['revision']==REVISION
         assert stored(database,uid,sid,mid)['requested_mode']=='laya'
@@ -181,6 +179,84 @@ async def test_laya_unavailable_uses_full_llm_without_gliner(database,users):
         assert r['fallback_reason']=='laya_unavailable_or_prediction_invalid'
         a._extract.assert_not_called()
     finally:await a.close()
+
+
+@pytest.mark.parametrize('topic',['Dining','Travel','Spending','Benefits','Gardening'])
+def test_laya_compacts_output_without_removing_entity_vocabulary_or_uncertainty(database,topic):
+    from personal_agent.nlu_schema import COMMON_ENTITIES,DOMAIN_ENTITIES,Entity
+    from personal_agent.nlu_merge import patch_schema
+    from typing import get_args,get_origin
+    p=prediction(7,topics=[topic],confidence={head:.6 for head in HEADS})
+    s=select(p,{},'Find options',.85,entity_review=True,backend='laya')
+    a=TurnAnalyzer(database)
+    try:
+        schema,messages=a.repair_spec(s,{'id':7,'role':'user','content':'Find options'},[])
+        request=json.loads(messages[-1].content)
+        assert get_origin(schema.model_fields['entities'].annotation) is list
+        assert get_args(schema.model_fields['entities'].annotation)==(Entity,)
+        assert set(request['fields_to_resolve'])==set(s['pending'])
+        assert set(COMMON_ENTITIES)<=set(request['entity_types'])
+        assert set(DOMAIN_ENTITIES.get(topic,{}))<=set(request['entity_types'])
+        assert request['list_repair_semantics']=='complete_set_v1'
+        assert 'uncertain_candidates' not in request
+        assert 'Historical checkpoint facts retain their cited sources' in messages[0].content
+        assert len(json.dumps(schema.model_json_schema()))<len(json.dumps(patch_schema(s['pending'],request['entity_types']).model_json_schema()))
+    finally:a.laya.close();a.executor.shutdown(wait=False)
+
+
+async def test_laya_native_raw_metadata_keeps_ner_sources_and_reports_usage(database,users):
+    from langchain_core.messages import AIMessage
+    from test_model_interpretation import TEXT,extracted
+    from personal_agent.nlu_policy import apply
+    uid=users[0]['id'];sid=database.new_session(uid);mid=database.message(uid,sid,'user',TEXT)
+    prepare(database,uid,sid,mid,'laya')
+    p=prediction(mid,topics=['Travel'],action='travel_search_rooms',entities=extracted(mid))
+    p=type(p).model_validate(apply(p))
+    class AuditedJudge(Judge):
+        def with_structured_output(self,schema,**kwargs):
+            assert kwargs['include_raw'] is True
+            assert 'reasoning_effort' not in kwargs
+            invoke=super().with_structured_output(schema,**kwargs).ainvoke
+            async def wrapped(messages,**config):
+                return {'parsed':await invoke(messages,**config),'parsing_error':None,
+                    'raw':AIMessage(content='',usage_metadata={'input_tokens':120,'output_tokens':80,'total_tokens':200})}
+            return NS(ainvoke=wrapped)
+    a=TurnAnalyzer(database,AuditedJudge(p));a._extract=Mock(side_effect=AssertionError('No GLiNER'))
+    a.laya.extract=AsyncMock(return_value=(p.model_copy(update={'entities':[]}),{},{}))
+    try:
+        result=await a.analyze(uid,sid,mid)
+        assert result['accepted'] and len(result['prediction']['entities'])==8
+        assert {e['backend'] for e in result['entity_sources']}=={'llm'}
+        call=result['analysis_llm_calls'][0]
+        assert call['usage']['total_tokens']==200
+        assert call['payload_profile']['entity_output']=='present_spans_array'
+        assert all(call[k]>=0 for k in ('provider_roundtrip_ms','prepare_ms','validation_merge_ms'))
+        a._extract.assert_not_called()
+    finally:await a.close()
+
+
+def test_uncertain_core_shares_coverage_and_action_with_required_llm_ner():
+    class Model:
+        tok=NS(encode=lambda *args,**kwargs:[1]*30)
+        def __init__(self):self.calls=[]
+        def predict(self,text,schema):
+            self.calls.append(schema);answers={}
+            for key,q in schema.items():
+                chosen={'complexity':'low','dialogue_act':'standalone_request'}.get(key)
+                if chosen is None:chosen=next((v for v in ('Travel','recommend') if v in q['criteria']),'none')
+                answers[key]=choice_answer(q['criteria'],chosen,score=.65 if key=='complexity' else .99)
+            return {'answers':answers,'usage':{}}
+    c=LayaClassifier();c.model=Model();c._action=Mock(side_effect=AssertionError('Unnecessary action inference'))
+    try:
+        p,raw,details=c._infer('Find hotel rooms',TOPICS)
+        assert len(c.model.calls)==1 and details['native_predict_calls']==1
+        assert details['coverage_deferred_to_llm_ner'] and details['action_deferred_to_llm_ner']
+        selected=select(p,raw,'Find hotel rooms',.85,entity_review=True,backend='laya')
+        assert {'topics','intents','complexity','action','entities'}<=set(selected['pending'])
+        assert selected['retained']['topics']==['Travel']
+        assert p.confidence['complexity']==.65 and p.confidence['action']==0
+        c._action.assert_not_called()
+    finally:c.close()
 
 
 async def test_llm_only_bypasses_both_local_models(database,users):
@@ -209,6 +285,61 @@ async def test_busy_laya_worker_does_not_queue_unbounded_inference(monkeypatch):
     try:
         with pytest.raises(RuntimeError,match='busy'):await c.extract('Hello',TOPICS)
     finally:c.inflight.cancel();c.close()
+
+
+def test_current_task_is_classified_without_replaying_historical_requests():
+    current='Compare these three options. Do not search again.'
+    history='CURRENT REQUEST: '+current+'\nPRIOR CONTEXT: Find hotels and book a room.'
+    class Model:
+        tok=NS(encode=lambda *args,**kwargs:[1]*30)
+        def __init__(self):self.calls=[]
+        def predict(self,text,schema):
+            self.calls.append((text,schema))
+            answers={}
+            for key,q in schema.items():
+                options=q['criteria']
+                chosen={'complexity':'high','dialogue_act':'follow_up',
+                    'topics':'complete','intents':'complete'}.get(key)
+                if chosen is None:chosen=next((v for v in ('Travel','compare') if v in options),'none')
+                answers[key]=choice_answer(options,chosen)
+            return {'answers':answers,'usage':{}}
+    c=LayaClassifier();c.model=Model()
+    try:
+        p,raw,details=c._infer(current,TOPICS,history)
+        assert p.action=='planning_or_reasoning' and p.intents==['compare']
+        assert details['classification_input_scope']=='current_prompt_only'
+        assert details['dialogue_input_scope']=='conversation'
+        assert details['entity_backend']=='llm' and p.entities==[]
+        assert [set(q) for text,q in c.model.calls if text==history]==[{'dialogue_act'}]
+        assert all(text==current for text,q in c.model.calls if set(q)!={'dialogue_act'})
+        assert details['native_predict_calls']==3
+        assert not details['action_model_called']
+        selected=select(p,raw,current,.85,entity_review=True,backend='laya')
+        assert set(selected['pending'])=={'entities'}
+    finally:c.close()
+
+
+def test_single_turn_batches_independent_native_questions_and_rejects_lost_context():
+    class Model:
+        tok=NS(encode=lambda *args,**kwargs:[1]*30)
+        def __init__(self):self.calls=[];self.truncate=False
+        def predict(self,text,schema):
+            self.calls.append((text,schema))
+            answers={}
+            for key,q in schema.items():
+                chosen={'complexity':'high','dialogue_act':'standalone_request',
+                    'topics':'complete','intents':'complete'}.get(key)
+                if chosen is None:chosen=next((v for v in ('Travel','explain') if v in q['criteria']),'none')
+                answers[key]=choice_answer(q['criteria'],chosen)
+            return {'answers':answers,'usage':{'state_tokens_dropped':int(self.truncate)}}
+    c=LayaClassifier();c.model=Model()
+    try:
+        p,raw,details=c._infer('Explain hotel cancellation policies',TOPICS)
+        assert 'dialogue_act' in c.model.calls[0][1]
+        assert details['native_predict_calls']==2
+        c.model.truncate=True
+        with pytest.raises(ValueError,match='truncated'):c._infer('Explain these policies',TOPICS,'Earlier conversation')
+    finally:c.close()
 
 
 def test_laya_mode_is_retained_by_specialist_policy_and_never_allows_gliner():

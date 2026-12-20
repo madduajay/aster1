@@ -2,9 +2,6 @@
 import json
 from pathlib import Path
 
-import httpx
-from mcp import ClientSession
-from mcp.client.streamable_http import streamable_http_client
 
 from .security import Security
 
@@ -18,16 +15,24 @@ async def call_unified(runtime,user,tool,parameters,approval=None):
 
 
 async def _call(runtime,user,tool,parameters,approval=None):
-    from personal_agent import config
-    security=Security(runtime)
-    async with httpx.AsyncClient(headers=security.headers(user),timeout=25,trust_env=False) as http:
-        async with streamable_http_client(config.DINING_TRAVEL_MCP_URL,http_client=http) as (read,write,_):
-            async with ClientSession(read,write) as session:
-                arguments={} if tool=='list_capabilities' else {'parameters':parameters}
-                if approval:arguments['approval']=approval
-                await session.initialize();result=await session.call_tool(tool,arguments)
-                if result.isError:raise ValueError('Dining/Travel MCP tool failed')
-                return result.structuredContent or json.loads(next(c.text for c in result.content if c.type=='text'))
+    from .native_mcp import tools,payload
+    if tool=='list_capabilities':
+        from .capabilities import CAPABILITIES
+        return {'tools':[vars(c) for c in CAPABILITIES.values()],'web_search':False}
+    selected=next(t for t in tools(runtime,user=user) if t.name==tool)
+    # Approval is application-issued metadata and is never model-visible.
+    if approval:
+        from .security import Security
+        from langchain_mcp_adapters.tools import convert_mcp_tool_to_langchain_tool
+        from mcp.types import Tool
+        from .tool_schemas import schema
+        from personal_agent import config
+        async def authorize(request,handler):
+            return await handler(request.override(args={**request.args,'approval':approval},headers=Security(runtime).headers(user)))
+        selected=convert_mcp_tool_to_langchain_tool(None,Tool(name=tool,description=selected.description,inputSchema=schema(tool)),
+            connection={'transport':'streamable_http','url':config.DINING_TRAVEL_MCP_URL},tool_interceptors=[authorize])
+    result=await selected.ainvoke({'type':'tool_call','id':'catalog-read','name':tool,'args':parameters})
+    return payload(result)
 
 
 class MCPDiscovery:
@@ -51,10 +56,15 @@ class MCPDiscovery:
     async def inventory(self,security,domain,arguments,user):
         tool={'dining':'dining_check_availability','hotels':'travel_search_rooms','flights':'travel_search_flights'}[domain]
         result=await call_unified(self.runtime,user,tool,arguments['criteria'])
-        options=result.get('records',[])
-        return {**result,'query_id':arguments['query_id'],'domain':domain,'criteria':arguments['criteria'],
-            'options':options,'available':result.get('available') if type(result.get('available')) is bool else bool(options),
-            'provenance':'Provider '+result.get('provider','unconfigured')}
+        return inventory_result(result,domain,arguments['criteria'],arguments['query_id'])
+
+
+def inventory_result(result,domain,parameters,query_id):
+    """One evidence adapter for native main and specialist tool nodes."""
+    options=result.get('records',[])
+    return {**result,'query_id':query_id,'domain':domain,'criteria':parameters,
+        'options':options,'available':result.get('available') if type(result.get('available')) is bool else bool(options),
+        'provenance':'Provider '+result.get('provider','unconfigured')}
 
 
 def record_evidence(result,domain):

@@ -1,0 +1,56 @@
+[
+  {
+    "mode": "auto",
+    "thread_id": "79ff229a8667e517ed3c11372aca7f67:7793dab192488a229a9f731199d994f3",
+    "message_count": 6,
+    "human_ids": [
+      "aster-user-10309",
+      "aster-user-10311"
+    ],
+    "tool_calls": [
+      {
+        "tool": "dining_travel_tool",
+        "call_id": "aster-system1-10309",
+        "status": "success"
+      }
+    ],
+    "current_structured_response_present": true,
+    "separate_system1_journal": false
+  },
+  {
+    "mode": "laya",
+    "thread_id": "79ff229a8667e517ed3c11372aca7f67:e6cabfa846b54a80a829d827e0ce3826",
+    "message_count": 6,
+    "human_ids": [
+      "aster-user-10313",
+      "aster-user-10315"
+    ],
+    "tool_calls": [
+      {
+        "tool": "dining_travel_tool",
+        "call_id": "aster-system1-10313",
+        "status": "success"
+      }
+    ],
+    "current_structured_response_present": true,
+    "separate_system1_journal": false
+  },
+  {
+    "mode": "llm",
+    "thread_id": "79ff229a8667e517ed3c11372aca7f67:c7eec17c58702a7c2a784cca90d9f3dd",
+    "message_count": 6,
+    "human_ids": [
+      "aster-user-10317",
+      "aster-user-10319"
+    ],
+    "tool_calls": [
+      {
+        "tool": "dining_travel_tool",
+        "call_id": "call_2d3590ab014f4f8c9750bfb93ba57b0c",
+        "status": "success"
+      }
+    ],
+    "current_structured_response_present": true,
+    "separate_system1_journal": false
+  }
+]

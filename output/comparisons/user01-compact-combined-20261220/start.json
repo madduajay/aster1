@@ -1,0 +1,13 @@
+{
+  "simple_prompt": "Show me 3 five-star hotels in New York with a swimming pool for 2 people and 1 room, check in 2026-12-21 and check out 2026-12-30.",
+  "complex_prompt": "Using only the three hotels you just listed, compare their total stay prices, pool amenities and locations. Rank them and recommend one for a romantic stay, explaining the tradeoffs and any missing evidence. Do not search again or recheck availability.",
+  "started_at": 1797797079.486652,
+  "modes": [
+    "auto",
+    "laya",
+    "llm"
+  ],
+  "interpretation_policy": "model_classification_and_entities",
+  "policy": "native_compact_combined_v1",
+  "default_mode": "auto"
+}

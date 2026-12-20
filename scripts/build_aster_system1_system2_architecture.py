@@ -14,7 +14,7 @@ import build_aster_target_architecture as a
 
 SVG='http://www.w3.org/2000/svg'
 ET.register_namespace('',SVG)
-STEM='aster-system1-system2-shared-memory-6000x3520-v15'
+STEM='aster-system1-system2-shared-memory-6000x3520-v16'
 SOURCE=a.OUT/'aster-system-admin-memory-4800x3520-v13.svg'
 
 
@@ -85,7 +85,7 @@ def execution_plane():
     a.rect(52,302,655,447,'white',a.BLUE,14,2)
     a.icon('star',70,317,a.BLUE,.75)
     a.text(106,337,'Main DeepAgent Harness',26,a.BLUE,700,bounds=(102,688))
-    a.text(70,355,'Same Python process • Auto: local classifier • LLM-only: LLM classifier',13,a.MUTED,bounds=(67,690))
+    a.text(70,355,'Same Python process • Auto: System 1 + 2 • LLM-only: System 2',13,a.MUTED,bounds=(67,690))
     a.rect(70,371,294,207,'#eaf4ff','#76a9e8',10,1.2)
     a.text(85,400,'System 1 • fast path',21,a.BLUE,700,bounds=(81,351))
     a.lines(85,427,[
@@ -103,8 +103,8 @@ def execution_plane():
         'Complex / dependent requests',
         'Receives relevant shared memory',
         'Reuses completed tool results',
-        'Native tools + specialist delegation',
-        'Answer grounded in tool evidence'
+        'Native task delegation + skills',
+        'Native structured final answer'
     ],14,step=24,bounds=(401,677))
     a.path([(217,578),(217,600),(539,600),(539,578)],a.PURPLE)
     a.rect(288,583,180,18,'white','none',3,0)
@@ -151,7 +151,7 @@ def execution_plane():
     a.lines(516,921,[
         'Native messages + state',
         'Tool results + resume',
-        'Both paths checkpoint here'
+        'Native LangGraph Redis saver'
     ],13,step=21,bounds=(513,695))
 
     # Specialist isolation is distinct from the shared main conversation thread.
@@ -159,7 +159,7 @@ def execution_plane():
         'Dining • Travel',
         'System 2 delegates when needed',
         'Scoped task + relevant memory',
-        'Own child checkpoint threads',
+        'Isolated native task • child thread',
         'Temporal for long-running tasks',
         'Structured results return to main'
     ],'users',title_size=17.2,body_size=12.5,step=19)
@@ -202,7 +202,7 @@ def build():
     original=ET.parse(SOURCE).getroot()
     a.S.append(f'<svg xmlns="{SVG}" width="6000" height="3520" viewBox="0 0 3000 1760" font-family="Arial, Helvetica, sans-serif" text-rendering="geometricPrecision">')
     a.S.append('<title>Aster — System 1 and System 2 inside one DeepAgent harness</title>')
-    a.S.append('<desc>Every prompt enters the main DeepAgent graph. Its System 1 middleware uses local GLiNER or Laya action classification, grounded parsing and native tool execution. Confident simple Auto requests need no LLM. Uncertain fields retain LLM fallback; LLM-only mode classifies with an LLM. System 2 performs model reasoning and planning within the same harness. Both paths share short-term history, user/context Redis long-term cache and a single user_id:session_id conversation checkpoint. Handoffs retain completed tool results. Child specialists keep separate linked checkpoint threads. The existing BigQuery, Dataproc, Bigtable and MCP memory cloud plane remains a proposed deployment target, not a claim that migration has been deployed.</desc>')
+    a.S.append('<desc>Every prompt enters the main DeepAgent graph. Its System 1 middleware uses local GLiNER or Laya action classification, grounded parsing and native tool execution. Confident simple Auto requests need no LLM. Uncertain fields retain LLM fallback; LLM-only mode bypasses System 1 execution and uses System 2. System 2 performs model reasoning and planning within the same harness. Both paths share short-term history, user/context Redis long-term cache and a single user_id:session_id conversation checkpoint. Handoffs retain completed tool results. Child specialists keep separate linked checkpoint threads. The existing BigQuery, Dataproc, Bigtable and MCP memory cloud plane remains a proposed deployment target, not a claim that migration has been deployed.</desc>')
     a.S.append(ET.tostring(original.find(f'{{{SVG}}}defs'),encoding='unicode'))
     a.rect(0,0,3000,1760,'white','none',0,0)
     a.text(34,58,'Aster — End-to-End Agent, Memory & Learning Architecture',39,a.NAVY,700,bounds=(30,2600))
@@ -434,7 +434,7 @@ async def render(svg):
                 raise RuntimeError('Text overflow requires layout correction')
             png=a.OUT/(STEM+'.png');await page.screenshot(path=str(png),full_page=False)
             dimensions=struct.unpack('>II',png.read_bytes()[16:24]);assert dimensions==(6000,3520),dimensions
-            detail=a.OUT/'aster-main-harness-system1-system2-2000x1740-v15.png'
+            detail=a.OUT/'aster-main-harness-system1-system2-2000x1740-v16.png'
             await page.screenshot(path=str(detail),clip={'x':30,'y':140,'width':1000,'height':870})
             assert struct.unpack('>II',detail.read_bytes()[16:24])==(2000,1740)
             report={'png':str(png),'svg':str(svg),'dimensions':list(dimensions),'text_overflows':0,'external_raster_assets':0,

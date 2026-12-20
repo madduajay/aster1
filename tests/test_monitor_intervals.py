@@ -43,6 +43,9 @@ async def test_chat_acknowledges_actual_ten_minute_cadence(database,users):
     uid=users[0]['id'];sid=database.new_session(uid)
     model=[AIMessage(content='',tool_calls=[{'name':'delegate_dining','args':{'queries':[{'domain':'dining','criteria':D}],'monitor':True},'id':'monitor','type':'tool_call'}]),AIMessage(content='Monitoring started.')]
     service=service_for(database,model)
+    from model_analysis_helpers import model_prediction
+    service.engine.model.analysis_factory=lambda current:model_prediction(current['id'],current['content'],
+        action='planning_or_reasoning',topics=['Dining'],intents=['monitor_availability'],complexity='high')
     service.engine.research_model=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(ainvoke=AsyncMock(return_value=ResearchDecision(requires_research=False,dining_availability=True,monitoring_requested=True))))
     async def delegate(user,run,*args,**kwargs):
         result={'status':'monitoring','interval_seconds':600,'results':[{'domain':'dining','criteria':D,'status':'completed','available':True,'options':[{'name':'Carbone','times':['19:00']}]}]}

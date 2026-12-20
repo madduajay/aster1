@@ -89,7 +89,7 @@ async def test_service_supplies_previous_chat_to_real_graph_without_action_tools
     from personal_agent.service import Service
     from personal_agent.memory import Memory
     from conftest import SummaryModel
-    from test_agent import ScriptedModel,ScriptedBrowser,wait_service
+    from test_agent import ScriptedModel,ScriptedBrowser,wait_service,scoped_model_context
     uid=users[0]['id'];older=database.new_session(uid)
     database.message(uid,older,'user','Earlier chat topic')
     old=database.new_session(uid)
@@ -104,8 +104,7 @@ async def test_service_supplies_previous_chat_to_real_graph_without_action_tools
             run=(await service.submit(uid,current,question))['run_id']
             await wait_service(service,run)
             assert database.one('SELECT status FROM runs WHERE id=?',(run,))['status']=='completed'
-            payload=next(m.content for m in model.seen[0] if m.type=='human' and 'supplied context' in m.content)
-            context=json.loads(payload.split('\n',1)[1])
+            context=scoped_model_context(model.seen[0])
             assert context['session_recall']['session']['id']==(old if offset==1 else older)
             assert context['session_recall']['offset']==offset
             assert context['session_recall']['messages'][0]['content']==('my name is tiger' if offset==1 else 'Earlier chat topic')

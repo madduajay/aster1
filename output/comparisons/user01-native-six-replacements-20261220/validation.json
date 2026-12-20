@@ -1,0 +1,110 @@
+{
+  "all_passed": true,
+  "runs": {
+    "auto": {
+      "completed_both": true,
+      "exactly_one_named_lookup": true,
+      "same_three_records_all_modes": true,
+      "all_constraints_retained": true,
+      "one_list_in_simple_response": true,
+      "no_new_catalog_lookup_in_complex": true,
+      "all_three_reused_from_original": true,
+      "one_l0_copy_each_prompt": true,
+      "memory_resolution_failed": false,
+      "memory_cache_redis": true,
+      "local_models_bypassed_llm_mode": true,
+      "no_specialist_needed_for_comparison": true
+    },
+    "laya": {
+      "completed_both": true,
+      "exactly_one_named_lookup": true,
+      "same_three_records_all_modes": true,
+      "all_constraints_retained": true,
+      "one_list_in_simple_response": true,
+      "no_new_catalog_lookup_in_complex": true,
+      "all_three_reused_from_original": true,
+      "one_l0_copy_each_prompt": true,
+      "memory_resolution_failed": false,
+      "memory_cache_redis": true,
+      "local_models_bypassed_llm_mode": true,
+      "no_specialist_needed_for_comparison": true
+    },
+    "llm": {
+      "completed_both": true,
+      "exactly_one_named_lookup": true,
+      "same_three_records_all_modes": true,
+      "all_constraints_retained": true,
+      "one_list_in_simple_response": true,
+      "no_new_catalog_lookup_in_complex": true,
+      "all_three_reused_from_original": true,
+      "one_l0_copy_each_prompt": true,
+      "memory_resolution_failed": false,
+      "memory_cache_redis": true,
+      "local_models_bypassed_llm_mode": true,
+      "no_specialist_needed_for_comparison": true
+    }
+  },
+  "checkpoint_checks": [
+    {
+      "mode": "auto",
+      "thread_id": "79ff229a8667e517ed3c11372aca7f67:39fb2df2a88908a3dfbfb7e7419b08b1",
+      "one_thread_for_both_turns": true,
+      "source_message_ids": [
+        10321,
+        10323
+      ],
+      "native_human_messages": 2,
+      "native_tool_messages": 1,
+      "native_tool_names": [
+        "travel_search_rooms"
+      ],
+      "records_present_in_native_tool_messages": true,
+      "compact_turn_count": 2,
+      "legacy_record_channel_empty": true,
+      "full_tool_records_in_parallel_metadata": [],
+      "compact_tool_calls_have_no_result": true,
+      "complex_native_structured_parts": 1
+    },
+    {
+      "mode": "laya",
+      "thread_id": "79ff229a8667e517ed3c11372aca7f67:72180f7391374c8ecc48990fba805bd7",
+      "one_thread_for_both_turns": true,
+      "source_message_ids": [
+        10325,
+        10327
+      ],
+      "native_human_messages": 2,
+      "native_tool_messages": 1,
+      "native_tool_names": [
+        "travel_search_rooms"
+      ],
+      "records_present_in_native_tool_messages": true,
+      "compact_turn_count": 2,
+      "legacy_record_channel_empty": true,
+      "full_tool_records_in_parallel_metadata": [],
+      "compact_tool_calls_have_no_result": true,
+      "complex_native_structured_parts": 1
+    },
+    {
+      "mode": "llm",
+      "thread_id": "79ff229a8667e517ed3c11372aca7f67:558fb4882c0ba3727a46d53bbc9837b0",
+      "one_thread_for_both_turns": true,
+      "source_message_ids": [
+        10333,
+        10335
+      ],
+      "native_human_messages": 2,
+      "native_tool_messages": 1,
+      "native_tool_names": [
+        "travel_search_rooms"
+      ],
+      "records_present_in_native_tool_messages": true,
+      "compact_turn_count": 2,
+      "legacy_record_channel_empty": true,
+      "full_tool_records_in_parallel_metadata": [],
+      "compact_tool_calls_have_no_result": true,
+      "complex_native_structured_parts": 1
+    }
+  ],
+  "regression_checks": 151
+}

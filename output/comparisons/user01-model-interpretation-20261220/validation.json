@@ -1,0 +1,117 @@
+{
+  "all_functional_checks_passed": true,
+  "runs": {
+    "auto": {
+      "completed": true,
+      "model_interpretation": true,
+      "all_inputs_preserved": true,
+      "same_three_records": true,
+      "one_native_lookup": true,
+      "no_repeat_lookup": true,
+      "reuse_original": true,
+      "one_l0_per_turn": true,
+      "shared_redis_memory": true,
+      "context_resolution_succeeded": true,
+      "entity_provider": true,
+      "no_gliner_in_laya_or_llm": true,
+      "no_laya_in_gliner_or_llm": true,
+      "llm_only_bypasses_direct_execution": true
+    },
+    "laya": {
+      "completed": true,
+      "model_interpretation": true,
+      "all_inputs_preserved": true,
+      "same_three_records": true,
+      "one_native_lookup": true,
+      "no_repeat_lookup": true,
+      "reuse_original": true,
+      "one_l0_per_turn": true,
+      "shared_redis_memory": true,
+      "context_resolution_succeeded": true,
+      "entity_provider": true,
+      "no_gliner_in_laya_or_llm": true,
+      "no_laya_in_gliner_or_llm": true,
+      "llm_only_bypasses_direct_execution": true
+    },
+    "llm": {
+      "completed": true,
+      "model_interpretation": true,
+      "all_inputs_preserved": true,
+      "same_three_records": true,
+      "one_native_lookup": true,
+      "no_repeat_lookup": true,
+      "reuse_original": true,
+      "one_l0_per_turn": true,
+      "shared_redis_memory": true,
+      "context_resolution_succeeded": true,
+      "entity_provider": true,
+      "no_gliner_in_laya_or_llm": true,
+      "no_laya_in_gliner_or_llm": true,
+      "llm_only_bypasses_direct_execution": true
+    }
+  },
+  "checkpoints": [
+    {
+      "mode": "auto",
+      "thread_id": "79ff229a8667e517ed3c11372aca7f67:8adf3958615e51d3410b0e36cfca3a32",
+      "one_thread_for_both_turns": true,
+      "source_message_ids": [
+        10341,
+        10343
+      ],
+      "native_human_messages": 2,
+      "native_tool_messages": 1,
+      "native_tool_names": [
+        "travel_search_rooms"
+      ],
+      "records_present_in_native_tool_messages": true,
+      "compact_turn_count": 2,
+      "legacy_record_channel_empty": true,
+      "full_tool_records_in_parallel_metadata": [],
+      "compact_tool_calls_have_no_result": true,
+      "complex_native_structured_parts": 1
+    },
+    {
+      "mode": "laya",
+      "thread_id": "79ff229a8667e517ed3c11372aca7f67:9572c77c98df3b8aba1e12fc6a1bc8c5",
+      "one_thread_for_both_turns": true,
+      "source_message_ids": [
+        10345,
+        10347
+      ],
+      "native_human_messages": 2,
+      "native_tool_messages": 1,
+      "native_tool_names": [
+        "travel_search_rooms"
+      ],
+      "records_present_in_native_tool_messages": true,
+      "compact_turn_count": 2,
+      "legacy_record_channel_empty": true,
+      "full_tool_records_in_parallel_metadata": [],
+      "compact_tool_calls_have_no_result": true,
+      "complex_native_structured_parts": 1
+    },
+    {
+      "mode": "llm",
+      "thread_id": "79ff229a8667e517ed3c11372aca7f67:129907f9abd73badffef311cc07f04dd",
+      "one_thread_for_both_turns": true,
+      "source_message_ids": [
+        10349,
+        10351
+      ],
+      "native_human_messages": 2,
+      "native_tool_messages": 1,
+      "native_tool_names": [
+        "travel_search_rooms"
+      ],
+      "records_present_in_native_tool_messages": true,
+      "compact_turn_count": 2,
+      "legacy_record_channel_empty": true,
+      "full_tool_records_in_parallel_metadata": [],
+      "compact_tool_calls_have_no_result": true,
+      "complex_native_structured_parts": 1
+    }
+  ],
+  "regression_checks_passed": 238,
+  "prose_caveat": "Laya and LLM-only comparisons overstate exclusivity of romantic tags. St. Regis has romantic in vibes; Park Hyatt also has romantic in amenities. This is a synthesis wording issue, not an entity extraction or result-reuse failure."
+}

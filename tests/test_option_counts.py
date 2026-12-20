@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import pytest
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.memory import InMemorySaver
-from availability.option_counts import requested,policy
+from availability.option_counts import policy
 from availability.company import Stock
 from availability.contracts import Task
 from availability.security import Security
@@ -25,7 +25,11 @@ from test_agent import ScriptedModel
     ('Find business flights for 2 passengers','flights',None),('Show 7 options','hotels',7),
     ('Show 4 options for hotels','flights',None),('Show five hotels and flights','flights',5),
     ('Show 6 each for hotels and flights','hotels',6),('Show 15 hotels','hotels',15)])
-def test_option_counts_are_not_occupancy_or_star_ratings(text,domain,count):assert requested(text,domain)==count
+def test_typed_query_counts_are_not_inferred_from_occupancy_or_star_ratings(database,users,text,domain,count):
+    uid=users[0]['id'];sid=database.new_session(uid);rid='typed-count'
+    database.execute("INSERT INTO runs(id,user_id,session_id,status,created) VALUES(?,?,?,'completed',?)",(rid,uid,sid,time.time()))
+    query=SimpleNamespace(domain=domain,criteria={'limit':count} if count is not None else {})
+    assert policy(database,rid,text,[domain],queries=[query])[domain]=={'count':count if count is not None else 5,'explicit':count is not None}
 
 
 def test_list_lengths_are_not_misread_as_people():
@@ -41,7 +45,7 @@ def test_unspecified_counts_are_stable_across_runs(database,users):
     assert first['hotels']=={'count':5,'explicit':False}
     assert policy(database,'count-run-a','Show hotel options',['hotels'])==first
     assert policy(database,'count-run-b','Show hotel options',['hotels'])['hotels']['count']==5
-    assert policy(database,'count-run-c','Show 2 hotels',['hotels'])['hotels']=={'count':2,'explicit':True}
+    assert policy(database,'count-run-c','Show 2 hotels',['hotels'],queries=[SimpleNamespace(domain='hotels',criteria={'limit':2})])['hotels']=={'count':2,'explicit':True}
 
 
 async def test_more_than_three_candidates_survive_extraction():

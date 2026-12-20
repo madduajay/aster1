@@ -49,12 +49,13 @@ async def test_additions_join_inflight_graph_and_preserve_completed_tool_once(da
             assert len(database.rows('SELECT * FROM runs WHERE session_id=?',(sid,)))==1
             assert [m['content'] for m in request_messages(database,uid,run)]==['Compare laptops.','Also include connectivity.','And include photos.']
             # Prompt classification shares this fixture's structured model;
-            # only the tagged calls are the two research-routing decisions.
+            # no separate research-routing inference remains.
             assert sum('research_router' in call.kwargs.get('config',{}).get('tags',[])
-                       for call in router_call.await_args_list)==2
-            context=json.loads(router_call.await_args_list[-1].args[0][-1].content)
-            assert len(context['active_request_messages'])==3
-            assert context['completed_work'] and 'Verified options' in str(context['completed_work'])
+                       for call in router_call.await_args_list)==0
+            supplied='\n'.join(str(m.content) for m in model.seen[-1])
+            assert all(text in supplied for text in ['Compare laptops.','Also include connectivity.','And include photos.'])
+            assert any(m.type=='tool' for m in model.seen[-1])
+            assert 'Verified options' in supplied
             assert 'Compare laptops.' in str(model.seen[-1]) and 'include photos' in str(model.seen[-1])
             assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='done' AND payload LIKE '%cancelled%'",(run,))
         finally:release.set();await service.close()

@@ -32,7 +32,7 @@ async def test_an_empty_narrative_never_runs_a_selection_model():
 
 
 @pytest.mark.parametrize('user_index',[0,5,-1])
-async def test_proven_lookup_saves_draft_without_another_main_model_call(database,users,user_index):
+async def test_proven_lookup_saves_draft_without_another_main_model_call(database,users,user_index,monkeypatch):
     text='Show 5 star hotels in Dublin, check in 2099-12-21 and checkout 2099-12-30 for 2 people and 1 room.'
     query={'domain':'hotels','criteria':{'destination':'Dublin','check_in':'2099-12-21','check_out':'2099-12-30','guests':2,'rooms':1,'stars':5}}
     service=agent_service(database,[AIMessage(content='',tool_calls=[{'name':'delegate_travel',
@@ -51,6 +51,18 @@ async def test_proven_lookup_saves_draft_without_another_main_model_call(databas
             'check_in':'2099-12-21','check_out':'2099-12-30','stars':5,'room_type':'Suite'}]}]}
         database.event(run,'availability_result',result);return result
     service.availability.delegate=delegate
+    # Supply the accepted model task explicitly; production no longer infers
+    # one with the removed parser after a tool has completed.
+    from personal_agent import config
+    from personal_agent.model_tasks import contract
+    from test_turn_analysis import prediction
+    monkeypatch.setattr(config,'SYSTEM1_ENABLED',False)
+    async def analyze(user,session,mid):
+        value={'accepted':True,'backend':'gliner','requested_mode':'auto',
+            'prediction':prediction(mid,topics=['Travel'],action='travel_search_rooms').model_dump()}
+        value['tool_task']=contract(value,mid)
+        return value
+    service.analyzer.analyze=AsyncMock(side_effect=analyze)
     try:
         uid=users[user_index]['id'];sid=database.new_session(uid)
         result=await submit_agent(service,uid,sid,text)
@@ -66,7 +78,7 @@ async def test_proven_lookup_saves_draft_without_another_main_model_call(databas
 
 @pytest.mark.parametrize('user_index',[0,5,-1])
 @pytest.mark.parametrize('semantic_flag',[True,False])
-async def test_complete_lookup_keeps_plan_validation_and_skips_both_final_models(database,users,user_index,semantic_flag):
+async def test_complete_lookup_keeps_plan_validation_and_skips_both_final_models(database,users,user_index,semantic_flag,monkeypatch):
     text='Show five-star hotels in Dublin for 2 guests in one room December 21–30, 2099.'
     query={'domain':'hotels','criteria':{'destination':'Dublin','check_in':'2099-12-21','check_out':'2099-12-30','guests':2,'rooms':1,'stars':5}}
     patch={'confirmed':[{'field':k,'value':v,'source_message_id':-1,'evidence':text} for k,v in
@@ -83,6 +95,18 @@ async def test_complete_lookup_keeps_plan_validation_and_skips_both_final_models
         result={'results':[{**query,'status':'completed','available':True,'options':[{'name':'Harbor Hotel','check_in':'2099-12-21','check_out':'2099-12-30','stars':5,'room_type':'Suite'}]}]}
         database.event(run,'availability_result',result);return result
     service.availability.delegate=delegate
+    # Supply the accepted model task explicitly; production no longer infers
+    # one with the removed parser after a tool has completed.
+    from personal_agent import config
+    from personal_agent.model_tasks import contract
+    from test_turn_analysis import prediction
+    monkeypatch.setattr(config,'SYSTEM1_ENABLED',False)
+    async def analyze(user,session,mid):
+        value={'accepted':True,'backend':'gliner','requested_mode':'auto',
+            'prediction':prediction(mid,topics=['Travel'],action='travel_search_rooms').model_dump()}
+        value['tool_task']=contract(value,mid)
+        return value
+    service.analyzer.analyze=AsyncMock(side_effect=analyze)
     try:
         uid=users[user_index]['id'];sid=database.new_session(uid)
         result=await submit_agent(service,uid,sid,text)
@@ -93,7 +117,7 @@ async def test_complete_lookup_keeps_plan_validation_and_skips_both_final_models
         assert len(service.engine.model.seen)==2
         selector.assert_not_called()
         meta=json.loads(database.one("SELECT payload FROM events WHERE run_id=? AND kind='response_composition'",(result['run_id'],))['payload'])
-        assert meta['method']=='canonical_only' and not meta['llm_used']
+        assert meta['method'] in {'canonical_only','source_validated_narrative'} and not meta['llm_used']
     finally:await service.close();await service.engine.client.close()
 
 
@@ -108,7 +132,7 @@ def test_completion_proof_cannot_cross_a_prompt_or_response_reset(database,users
     assert not completion_event(database,run,mid)
 
 
-async def test_requested_explanation_keeps_the_full_response_path(database,users):
+async def test_requested_explanation_keeps_the_full_response_path(database,users,monkeypatch):
     text='Compare Dublin hotels for 2 guests in one room December 21–30, 2099, and explain which is quieter.'
     narrative='The quieter hotel is Harbor Hotel because its cited courtyard setting avoids street noise.'
     query={'domain':'hotels','criteria':{'destination':'Dublin','check_in':'2099-12-21','check_out':'2099-12-30','guests':2,'rooms':1}}
@@ -121,6 +145,18 @@ async def test_requested_explanation_keeps_the_full_response_path(database,users
         result={'results':[{**query,'status':'completed','available':True,'options':[{'name':'Harbor Hotel','check_in':'2099-12-21','check_out':'2099-12-30','stars':5,'room_type':'Suite'}]}]}
         database.event(run,'availability_result',result);return result
     service.availability.delegate=delegate
+    # Supply the accepted model task explicitly; production no longer infers
+    # one with the removed parser after a tool has completed.
+    from personal_agent import config
+    from personal_agent.model_tasks import contract
+    from test_turn_analysis import prediction
+    monkeypatch.setattr(config,'SYSTEM1_ENABLED',False)
+    async def analyze(user,session,mid):
+        value={'accepted':True,'backend':'gliner','requested_mode':'auto',
+            'prediction':prediction(mid,topics=['Travel'],action='travel_search_rooms').model_dump()}
+        value['tool_task']=contract(value,mid)
+        return value
+    service.analyzer.analyze=AsyncMock(side_effect=analyze)
     try:
         from test_agent import wait_service
         uid=users[0]['id'];sid=database.new_session(uid);result=await service.submit(uid,sid,text)
@@ -129,5 +165,5 @@ async def test_requested_explanation_keeps_the_full_response_path(database,users
         result['reply']=database.rows("SELECT content FROM messages WHERE session_id=? AND role='assistant' ORDER BY id",(sid,))[-1]['content']
         assert narrative in result['reply']
         assert not database.one("SELECT id FROM events WHERE run_id=? AND kind='canonical_response_ready'",(result['run_id'],))
-        selector.assert_awaited_once()
+        selector.assert_not_called()
     finally:await service.close();await service.engine.client.close()

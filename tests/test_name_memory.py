@@ -104,7 +104,7 @@ async def test_service_saves_before_model_and_supplies_name_to_fresh_graph_after
     from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
     from personal_agent.agent import Engine
     from personal_agent.service import Service
-    from test_agent import ScriptedModel, ScriptedBrowser, wait_service
+    from test_agent import ScriptedModel, ScriptedBrowser, wait_service, scoped_model_context
 
     uid = users[0]['id']; sid = database.new_session(uid)
     path = str(tmp_path / 'names-graph.sqlite')
@@ -115,17 +115,23 @@ async def test_service_saves_before_model_and_supplies_name_to_fresh_graph_after
             engine = Engine(db, ScriptedBrowser(), saver, 'sk-controlled', model=model)
             service = Service(db, engine)
             service.memory = Memory(db, SummaryModel(fail=first))
+            from test_active_context import Router
+            service.memory_gateway.kernel.active_context.model=Router(lambda request:{
+                'context_ref':None,'topic':'Preferences','scope':'topic','scope_kind':'topic',
+                'label':'Identity','intent':'Recall saved user identity','attributes':[],
+                'memory_needs':['name identity'],'source_message_ids':[request['current_message']['id']],
+                'standalone':True,'confidence':1.0,'reason':'Explicit saved identity request.'})
             if not first:
                 sid = await service.new_session(uid)
             run = (await service.submit(uid, sid, 'my name is John' if first else 'what is my name'))['run_id']
             await wait_service(service, run)
             assert db.one('SELECT status FROM runs WHERE id=?', (run,))['status'] == 'completed'
-            context = json.loads(model.seen[0][-1].content.split('\n', 1)[1])
-            assert context['long_term_facts'][0]['memory_key'] == 'profile.name'
+            context = scoped_model_context(model.seen[0])
+            assert db.one("SELECT memory_key FROM facts WHERE id=?",(context['long_term_facts'][0]['id'],))['memory_key']=='profile.name'
             assert context['long_term_facts'][0]['text'] == "User's name is John."
             if not first:
-                assert not context['recent_messages'] and not context['unsummarized_messages']
-                assert context['current_user_message']['content'] == 'what is my name'
+                assert 'recent_messages' not in context and 'unsummarized_messages' not in context
+                assert [m.content for m in model.seen[0] if m.type=='human']==['what is my name']
             await engine.client.close()
 
 

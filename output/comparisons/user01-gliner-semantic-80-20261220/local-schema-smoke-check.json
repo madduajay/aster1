@@ -1,0 +1,2909 @@
+[
+  {
+    "case": "hotel",
+    "prompt": "Show me 3 five-star hotels in New York with a swimming pool for 2 people and 1 room, check in 2026-12-21 and check out 2026-12-30.",
+    "before": {
+      "seconds": 0.89,
+      "prediction": {
+        "action": "travel_search_rooms",
+        "topics": [
+          "Travel",
+          "General",
+          "Lifestyle"
+        ],
+        "intents": [
+          "recommend",
+          "answer_question"
+        ],
+        "complexity": "medium",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "action": 0.5977855324745178,
+          "topics": 0.5172951817512512,
+          "intents": 0.7320812940597534,
+          "complexity": 0.6549143195152283,
+          "dialogue_act": 0.7072396874427795,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": [
+          {
+            "type": "city",
+            "text": "New York",
+            "source_message": 1,
+            "start": 30,
+            "end": 38,
+            "confidence": 0.999051034450531,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "quantity",
+            "text": "2",
+            "source_message": 1,
+            "start": 64,
+            "end": 65,
+            "confidence": 0.8093680739402771,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "quantity",
+            "text": "3",
+            "source_message": 1,
+            "start": 8,
+            "end": 9,
+            "confidence": 0.5242037773132324,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "check_in",
+            "text": "2026-12-21",
+            "source_message": 1,
+            "start": 94,
+            "end": 104,
+            "confidence": 0.9970952272415161,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "check_out",
+            "text": "2026-12-30",
+            "source_message": 1,
+            "start": 119,
+            "end": 129,
+            "confidence": 0.9962791800498962,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "rooms",
+            "text": "1",
+            "source_message": 1,
+            "start": 77,
+            "end": 78,
+            "confidence": 0.9428154230117798,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "amenity",
+            "text": "swimming pool",
+            "source_message": 1,
+            "start": 46,
+            "end": 59,
+            "confidence": 0.9803153872489929,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "raw": {
+        "topics": [
+          {
+            "label": "Travel",
+            "confidence": 0.9143628478050232
+          },
+          {
+            "label": "General",
+            "confidence": 0.7511147260665894
+          },
+          {
+            "label": "Lifestyle",
+            "confidence": 0.5172951817512512
+          }
+        ],
+        "intents": [
+          {
+            "label": "recommend",
+            "confidence": 0.9613954424858093
+          },
+          {
+            "label": "answer_question",
+            "confidence": 0.7320812940597534
+          }
+        ],
+        "complexity": {
+          "label": "medium",
+          "confidence": 0.6549143195152283
+        },
+        "dialogue_act": {
+          "label": "standalone_request",
+          "confidence": 0.7072396874427795
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 226.86,
+          "entities": 145.14,
+          "action": 516.68
+        },
+        "action": {
+          "label": "travel_search_rooms",
+          "confidence": 0.5977855324745178
+        },
+        "_action_classification_skipped": false,
+        "_entity_review_required": false,
+        "memory_scopes": [
+          {
+            "label": "user_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate",
+        "_derived_fields": {
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        }
+      },
+      "pending": {
+        "topics": "uncertain_labels",
+        "intents": "uncertain_labels",
+        "complexity": "low_confidence",
+        "dialogue_act": "low_confidence",
+        "action": "low_confidence",
+        "entities": "uncertain_or_uncovered_entity_spans"
+      },
+      "locked_entities": [
+        {
+          "type": "city",
+          "text": "New York",
+          "source_message": 1,
+          "start": 30,
+          "end": 38,
+          "confidence": 0.999051034450531,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_in",
+          "text": "2026-12-21",
+          "source_message": 1,
+          "start": 94,
+          "end": 104,
+          "confidence": 0.9970952272415161,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_out",
+          "text": "2026-12-30",
+          "source_message": 1,
+          "start": 119,
+          "end": 129,
+          "confidence": 0.9962791800498962,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "rooms",
+          "text": "1",
+          "source_message": 1,
+          "start": 77,
+          "end": 78,
+          "confidence": 0.9428154230117798,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "amenity",
+          "text": "swimming pool",
+          "source_message": 1,
+          "start": 46,
+          "end": 59,
+          "confidence": 0.9803153872489929,
+          "condition": "stated",
+          "name": null
+        }
+      ],
+      "entity_conflicts": []
+    },
+    "after": {
+      "seconds": 1.269,
+      "prediction": {
+        "action": "travel_search_rooms",
+        "topics": [
+          "Travel"
+        ],
+        "intents": [
+          "recommend"
+        ],
+        "complexity": "low",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "action": 0.6289529800415039,
+          "topics": 0.9578258395195007,
+          "intents": 0.9739007949829102,
+          "complexity": 0.9988883137702942,
+          "dialogue_act": 0.9675012230873108,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": [
+          {
+            "type": "city",
+            "text": "New York",
+            "source_message": 1,
+            "start": 30,
+            "end": 38,
+            "confidence": 0.9991716146469116,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "date",
+            "text": "2026-12-21",
+            "source_message": 1,
+            "start": 94,
+            "end": 104,
+            "confidence": 0.6763491630554199,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "quantity",
+            "text": "3",
+            "source_message": 1,
+            "start": 8,
+            "end": 9,
+            "confidence": 0.684905469417572,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "check_in",
+            "text": "2026-12-21",
+            "source_message": 1,
+            "start": 94,
+            "end": 104,
+            "confidence": 0.9974019527435303,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "check_out",
+            "text": "2026-12-30",
+            "source_message": 1,
+            "start": 119,
+            "end": 129,
+            "confidence": 0.9975269436836243,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "adults",
+            "text": "2 people",
+            "source_message": 1,
+            "start": 64,
+            "end": 72,
+            "confidence": 0.8481476902961731,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "rooms",
+            "text": "1",
+            "source_message": 1,
+            "start": 77,
+            "end": 78,
+            "confidence": 0.9609174132347107,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "star_rating",
+            "text": "five-star",
+            "source_message": 1,
+            "start": 10,
+            "end": 19,
+            "confidence": 0.7202596664428711,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "amenity",
+            "text": "swimming pool",
+            "source_message": 1,
+            "start": 46,
+            "end": 59,
+            "confidence": 0.9908357858657837,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "raw": {
+        "topics": [
+          {
+            "label": "Travel",
+            "confidence": 0.9578258395195007
+          }
+        ],
+        "intents": [
+          {
+            "label": "recommend",
+            "confidence": 0.9739007949829102
+          }
+        ],
+        "complexity": {
+          "label": "low",
+          "confidence": 0.9988883137702942
+        },
+        "dialogue_act": {
+          "label": "standalone_request",
+          "confidence": 0.9675012230873108
+        },
+        "_model_complexity": {
+          "label": "single_lookup",
+          "confidence": 0.9988883137702942
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 531.27,
+          "entities": 198.86,
+          "action": 537.12
+        },
+        "action": {
+          "label": "travel_search_rooms",
+          "confidence": 0.6289529800415039
+        },
+        "_action_classification_skipped": false,
+        "_semantic_schema_version": "aster_gliner_semantic_v3",
+        "_classification_input_scope": "current_prompt_only",
+        "_dialogue_input_scope": "current_prompt_only",
+        "_entity_review_required": false,
+        "memory_scopes": [
+          {
+            "label": "user_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate",
+        "_derived_fields": {
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        }
+      },
+      "pending": {
+        "action": "low_confidence",
+        "entities": "uncertain_or_uncovered_entity_spans"
+      },
+      "locked_entities": [
+        {
+          "type": "city",
+          "text": "New York",
+          "source_message": 1,
+          "start": 30,
+          "end": 38,
+          "confidence": 0.9991716146469116,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_in",
+          "text": "2026-12-21",
+          "source_message": 1,
+          "start": 94,
+          "end": 104,
+          "confidence": 0.9974019527435303,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "check_out",
+          "text": "2026-12-30",
+          "source_message": 1,
+          "start": 119,
+          "end": 129,
+          "confidence": 0.9975269436836243,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "adults",
+          "text": "2 people",
+          "source_message": 1,
+          "start": 64,
+          "end": 72,
+          "confidence": 0.8481476902961731,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "rooms",
+          "text": "1",
+          "source_message": 1,
+          "start": 77,
+          "end": 78,
+          "confidence": 0.9609174132347107,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "amenity",
+          "text": "swimming pool",
+          "source_message": 1,
+          "start": 46,
+          "end": 59,
+          "confidence": 0.9908357858657837,
+          "condition": "stated",
+          "name": null
+        }
+      ],
+      "entity_conflicts": []
+    }
+  },
+  {
+    "case": "dining",
+    "prompt": "Find four vegan Thai restaurants in Seattle for six people on Friday at 8 pm.",
+    "before": {
+      "seconds": 0.698,
+      "prediction": {
+        "action": "dining_search_venues",
+        "topics": [
+          "Dining",
+          "General"
+        ],
+        "intents": [
+          "recommend",
+          "answer_question"
+        ],
+        "complexity": "medium",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "action": 0.7258777618408203,
+          "topics": 0.6834916472434998,
+          "intents": 0.7492499947547913,
+          "complexity": 0.8236922025680542,
+          "dialogue_act": 0.3686639368534088,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": [
+          {
+            "type": "city",
+            "text": "Seattle",
+            "source_message": 1,
+            "start": 36,
+            "end": 43,
+            "confidence": 0.9987555742263794,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "date",
+            "text": "Friday",
+            "source_message": 1,
+            "start": 62,
+            "end": 68,
+            "confidence": 0.9981005787849426,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "time",
+            "text": "8 pm",
+            "source_message": 1,
+            "start": 72,
+            "end": 76,
+            "confidence": 0.9857267737388611,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "quantity",
+            "text": "four",
+            "source_message": 1,
+            "start": 5,
+            "end": 9,
+            "confidence": 0.8253267407417297,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "cuisine",
+            "text": "Thai",
+            "source_message": 1,
+            "start": 16,
+            "end": 20,
+            "confidence": 0.6664368510246277,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "party_size",
+            "text": "six people",
+            "source_message": 1,
+            "start": 48,
+            "end": 58,
+            "confidence": 0.848095715045929,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "raw": {
+        "topics": [
+          {
+            "label": "Dining",
+            "confidence": 0.7945129871368408
+          },
+          {
+            "label": "General",
+            "confidence": 0.6834916472434998
+          }
+        ],
+        "intents": [
+          {
+            "label": "recommend",
+            "confidence": 0.9195207953453064
+          },
+          {
+            "label": "answer_question",
+            "confidence": 0.7492499947547913
+          }
+        ],
+        "complexity": {
+          "label": "medium",
+          "confidence": 0.8236922025680542
+        },
+        "dialogue_act": {
+          "label": "standalone_request",
+          "confidence": 0.3686639368534088
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 193.13,
+          "entities": 86.26,
+          "action": 418.01
+        },
+        "action": {
+          "label": "dining_search_venues",
+          "confidence": 0.7258777618408203
+        },
+        "_action_classification_skipped": false,
+        "_entity_review_required": false,
+        "memory_scopes": [
+          {
+            "label": "user_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate",
+        "_derived_fields": {
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        }
+      },
+      "pending": {
+        "topics": "uncertain_labels",
+        "intents": "uncertain_labels",
+        "complexity": "low_confidence",
+        "dialogue_act": "low_confidence",
+        "action": "low_confidence",
+        "entities": "uncertain_or_uncovered_entity_spans"
+      },
+      "locked_entities": [
+        {
+          "type": "city",
+          "text": "Seattle",
+          "source_message": 1,
+          "start": 36,
+          "end": 43,
+          "confidence": 0.9987555742263794,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "date",
+          "text": "Friday",
+          "source_message": 1,
+          "start": 62,
+          "end": 68,
+          "confidence": 0.9981005787849426,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "time",
+          "text": "8 pm",
+          "source_message": 1,
+          "start": 72,
+          "end": 76,
+          "confidence": 0.9857267737388611,
+          "condition": "stated",
+          "name": null
+        }
+      ],
+      "entity_conflicts": []
+    },
+    "after": {
+      "seconds": 1.043,
+      "prediction": {
+        "action": "dining_search_venues",
+        "topics": [
+          "Dining"
+        ],
+        "intents": [
+          "recommend"
+        ],
+        "complexity": "low",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "action": 0.7641964554786682,
+          "topics": 0.9727268815040588,
+          "intents": 0.8305756449699402,
+          "complexity": 0.9660634398460388,
+          "dialogue_act": 0.9206255078315735,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": [
+          {
+            "type": "city",
+            "text": "Seattle",
+            "source_message": 1,
+            "start": 36,
+            "end": 43,
+            "confidence": 0.9989945292472839,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "date",
+            "text": "Friday",
+            "source_message": 1,
+            "start": 62,
+            "end": 68,
+            "confidence": 0.9980055689811707,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "time",
+            "text": "8 pm",
+            "source_message": 1,
+            "start": 72,
+            "end": 76,
+            "confidence": 0.9866303205490112,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "quantity",
+            "text": "four",
+            "source_message": 1,
+            "start": 5,
+            "end": 9,
+            "confidence": 0.7126445770263672,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "cuisine",
+            "text": "Thai",
+            "source_message": 1,
+            "start": 16,
+            "end": 20,
+            "confidence": 0.766611635684967,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "dietary_requirement",
+            "text": "vegan",
+            "source_message": 1,
+            "start": 10,
+            "end": 15,
+            "confidence": 0.9563326835632324,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "party_size",
+            "text": "six people",
+            "source_message": 1,
+            "start": 48,
+            "end": 58,
+            "confidence": 0.9347777962684631,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "raw": {
+        "topics": [
+          {
+            "label": "Dining",
+            "confidence": 0.9727268815040588
+          }
+        ],
+        "intents": [
+          {
+            "label": "recommend",
+            "confidence": 0.8305756449699402
+          }
+        ],
+        "complexity": {
+          "label": "low",
+          "confidence": 0.9660634398460388
+        },
+        "dialogue_act": {
+          "label": "standalone_request",
+          "confidence": 0.9206255078315735
+        },
+        "_model_complexity": {
+          "label": "single_lookup",
+          "confidence": 0.9660634398460388
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 437.07,
+          "entities": 117.64,
+          "action": 487.7
+        },
+        "action": {
+          "label": "dining_search_venues",
+          "confidence": 0.7641964554786682
+        },
+        "_action_classification_skipped": false,
+        "_semantic_schema_version": "aster_gliner_semantic_v3",
+        "_classification_input_scope": "current_prompt_only",
+        "_dialogue_input_scope": "current_prompt_only",
+        "_entity_review_required": false,
+        "memory_scopes": [
+          {
+            "label": "user_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate",
+        "_derived_fields": {
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        }
+      },
+      "pending": {
+        "action": "low_confidence",
+        "entities": "uncertain_or_uncovered_entity_spans"
+      },
+      "locked_entities": [
+        {
+          "type": "city",
+          "text": "Seattle",
+          "source_message": 1,
+          "start": 36,
+          "end": 43,
+          "confidence": 0.9989945292472839,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "date",
+          "text": "Friday",
+          "source_message": 1,
+          "start": 62,
+          "end": 68,
+          "confidence": 0.9980055689811707,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "time",
+          "text": "8 pm",
+          "source_message": 1,
+          "start": 72,
+          "end": 76,
+          "confidence": 0.9866303205490112,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "dietary_requirement",
+          "text": "vegan",
+          "source_message": 1,
+          "start": 10,
+          "end": 15,
+          "confidence": 0.9563326835632324,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "party_size",
+          "text": "six people",
+          "source_message": 1,
+          "start": 48,
+          "end": 58,
+          "confidence": 0.9347777962684631,
+          "condition": "stated",
+          "name": null
+        }
+      ],
+      "entity_conflicts": []
+    }
+  },
+  {
+    "case": "flights",
+    "prompt": "Find two nonstop flights from Boston to London on January 9 for three passengers in business class.",
+    "before": {
+      "seconds": 0.33,
+      "prediction": {
+        "action": "planning_or_reasoning",
+        "topics": [
+          "Travel",
+          "General"
+        ],
+        "intents": [
+          "compare",
+          "answer_question"
+        ],
+        "complexity": "medium",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "action": 1.0,
+          "topics": 0.6682028770446777,
+          "intents": 0.8475286364555359,
+          "complexity": 0.6482899785041809,
+          "dialogue_act": 0.3381679058074951,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": [
+          {
+            "type": "date",
+            "text": "January 9",
+            "source_message": 1,
+            "start": 50,
+            "end": 59,
+            "confidence": 0.9314248561859131,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "quantity",
+            "text": "three",
+            "source_message": 1,
+            "start": 64,
+            "end": 69,
+            "confidence": 0.818187415599823,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "origin",
+            "text": "Boston",
+            "source_message": 1,
+            "start": 30,
+            "end": 36,
+            "confidence": 0.9984821677207947,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "destination",
+            "text": "London",
+            "source_message": 1,
+            "start": 40,
+            "end": 46,
+            "confidence": 0.9964107871055603,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "departure_date",
+            "text": "January 9",
+            "source_message": 1,
+            "start": 50,
+            "end": 59,
+            "confidence": 0.9767250418663025,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "cabin",
+            "text": "business class",
+            "source_message": 1,
+            "start": 84,
+            "end": 98,
+            "confidence": 0.9824985265731812,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "raw": {
+        "topics": [
+          {
+            "label": "Travel",
+            "confidence": 0.9535136818885803
+          },
+          {
+            "label": "General",
+            "confidence": 0.6682028770446777
+          }
+        ],
+        "intents": [
+          {
+            "label": "compare",
+            "confidence": 0.8545014262199402
+          },
+          {
+            "label": "answer_question",
+            "confidence": 0.8475286364555359
+          }
+        ],
+        "complexity": {
+          "label": "medium",
+          "confidence": 0.6482899785041809
+        },
+        "dialogue_act": {
+          "label": "standalone_request",
+          "confidence": 0.3381679058074951
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 189.05,
+          "entities": 140.77,
+          "action": 0
+        },
+        "_action_classification_skipped": true,
+        "_entity_review_required": false,
+        "action": {
+          "label": "planning_or_reasoning",
+          "confidence": 1.0
+        },
+        "_derived_fields": {
+          "action": "confident_system2_route",
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        },
+        "memory_scopes": [
+          {
+            "label": "user_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate"
+      },
+      "pending": {
+        "intents": "uncertain_labels",
+        "complexity": "low_confidence",
+        "dialogue_act": "low_confidence",
+        "entities": "uncertain_or_uncovered_entity_spans"
+      },
+      "locked_entities": [
+        {
+          "type": "date",
+          "text": "January 9",
+          "source_message": 1,
+          "start": 50,
+          "end": 59,
+          "confidence": 0.9314248561859131,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "origin",
+          "text": "Boston",
+          "source_message": 1,
+          "start": 30,
+          "end": 36,
+          "confidence": 0.9984821677207947,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "destination",
+          "text": "London",
+          "source_message": 1,
+          "start": 40,
+          "end": 46,
+          "confidence": 0.9964107871055603,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "departure_date",
+          "text": "January 9",
+          "source_message": 1,
+          "start": 50,
+          "end": 59,
+          "confidence": 0.9767250418663025,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "cabin",
+          "text": "business class",
+          "source_message": 1,
+          "start": 84,
+          "end": 98,
+          "confidence": 0.9824985265731812,
+          "condition": "stated",
+          "name": null
+        }
+      ],
+      "entity_conflicts": []
+    },
+    "after": {
+      "seconds": 1.137,
+      "prediction": {
+        "action": "travel_search_flights",
+        "topics": [
+          "Travel"
+        ],
+        "intents": [
+          "recommend"
+        ],
+        "complexity": "low",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "action": 0.9810071587562561,
+          "topics": 0.9699951410293579,
+          "intents": 0.7744334936141968,
+          "complexity": 0.9947552680969238,
+          "dialogue_act": 0.9288778901100159,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": [
+          {
+            "type": "city",
+            "text": "London",
+            "source_message": 1,
+            "start": 40,
+            "end": 46,
+            "confidence": 0.819293200969696,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "date",
+            "text": "January 9",
+            "source_message": 1,
+            "start": 50,
+            "end": 59,
+            "confidence": 0.9943211078643799,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "adults",
+            "text": "three",
+            "source_message": 1,
+            "start": 64,
+            "end": 69,
+            "confidence": 0.6280459761619568,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "origin",
+            "text": "Boston",
+            "source_message": 1,
+            "start": 30,
+            "end": 36,
+            "confidence": 0.9986000657081604,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "destination",
+            "text": "London",
+            "source_message": 1,
+            "start": 40,
+            "end": 46,
+            "confidence": 0.9959650039672852,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "departure_date",
+            "text": "January 9",
+            "source_message": 1,
+            "start": 50,
+            "end": 59,
+            "confidence": 0.8920933604240417,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "passengers",
+            "text": "three",
+            "source_message": 1,
+            "start": 64,
+            "end": 69,
+            "confidence": 0.7796881794929504,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "cabin",
+            "text": "business class",
+            "source_message": 1,
+            "start": 84,
+            "end": 98,
+            "confidence": 0.9813365340232849,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "raw": {
+        "topics": [
+          {
+            "label": "Travel",
+            "confidence": 0.9699951410293579
+          }
+        ],
+        "intents": [
+          {
+            "label": "recommend",
+            "confidence": 0.7744334936141968
+          }
+        ],
+        "complexity": {
+          "label": "low",
+          "confidence": 0.9947552680969238
+        },
+        "dialogue_act": {
+          "label": "standalone_request",
+          "confidence": 0.9288778901100159
+        },
+        "_model_complexity": {
+          "label": "single_lookup",
+          "confidence": 0.9947552680969238
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 432.68,
+          "entities": 189.51,
+          "action": 514.14
+        },
+        "action": {
+          "label": "travel_search_flights",
+          "confidence": 0.9810071587562561
+        },
+        "_action_classification_skipped": false,
+        "_semantic_schema_version": "aster_gliner_semantic_v3",
+        "_classification_input_scope": "current_prompt_only",
+        "_dialogue_input_scope": "current_prompt_only",
+        "_entity_review_required": false,
+        "memory_scopes": [
+          {
+            "label": "user_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate",
+        "_derived_fields": {
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        }
+      },
+      "pending": {
+        "intents": "uncertain_labels",
+        "entities": "uncertain_or_uncovered_entity_spans"
+      },
+      "locked_entities": [
+        {
+          "type": "city",
+          "text": "London",
+          "source_message": 1,
+          "start": 40,
+          "end": 46,
+          "confidence": 0.819293200969696,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "date",
+          "text": "January 9",
+          "source_message": 1,
+          "start": 50,
+          "end": 59,
+          "confidence": 0.9943211078643799,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "origin",
+          "text": "Boston",
+          "source_message": 1,
+          "start": 30,
+          "end": 36,
+          "confidence": 0.9986000657081604,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "destination",
+          "text": "London",
+          "source_message": 1,
+          "start": 40,
+          "end": 46,
+          "confidence": 0.9959650039672852,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "departure_date",
+          "text": "January 9",
+          "source_message": 1,
+          "start": 50,
+          "end": 59,
+          "confidence": 0.8920933604240417,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "cabin",
+          "text": "business class",
+          "source_message": 1,
+          "start": 84,
+          "end": 98,
+          "confidence": 0.9813365340232849,
+          "condition": "stated",
+          "name": null
+        }
+      ],
+      "entity_conflicts": [
+        {
+          "reason": "overlapping_count_roles",
+          "candidates": [
+            [
+              1,
+              64,
+              69,
+              "adults"
+            ],
+            [
+              1,
+              64,
+              69,
+              "passengers"
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "case": "shopping",
+    "prompt": "Show five blue running shoes in size 9 under 120 dollars.",
+    "before": {
+      "seconds": 0.752,
+      "prediction": {
+        "action": "travel_search_cars",
+        "topics": [
+          "General",
+          "Travel",
+          "Shopping"
+        ],
+        "intents": [
+          "answer_question",
+          "recommend"
+        ],
+        "complexity": "medium",
+        "memory_required": true,
+        "memory_scopes": [
+          "entity_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "clarification_answer",
+        "confidence": {
+          "action": 0.94334876537323,
+          "topics": 0.6109647154808044,
+          "intents": 0.5492660999298096,
+          "complexity": 0.5828348398208618,
+          "dialogue_act": 0.2610958516597748,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": [
+          {
+            "type": "currency",
+            "text": "120 dollars",
+            "source_message": 1,
+            "start": 45,
+            "end": 56,
+            "confidence": 0.8663465976715088,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "quantity",
+            "text": "five",
+            "source_message": 1,
+            "start": 5,
+            "end": 9,
+            "confidence": 0.6434794664382935,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "product",
+            "text": "running shoes",
+            "source_message": 1,
+            "start": 15,
+            "end": 28,
+            "confidence": 0.7144235968589783,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "size",
+            "text": "9",
+            "source_message": 1,
+            "start": 37,
+            "end": 38,
+            "confidence": 0.9361984729766846,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "color",
+            "text": "blue",
+            "source_message": 1,
+            "start": 10,
+            "end": 14,
+            "confidence": 0.9854567646980286,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "raw": {
+        "topics": [
+          {
+            "label": "General",
+            "confidence": 0.7322676777839661
+          },
+          {
+            "label": "Travel",
+            "confidence": 0.6134430766105652
+          },
+          {
+            "label": "Shopping",
+            "confidence": 0.6109647154808044
+          }
+        ],
+        "intents": [
+          {
+            "label": "answer_question",
+            "confidence": 0.9103090167045593
+          },
+          {
+            "label": "recommend",
+            "confidence": 0.5492660999298096
+          }
+        ],
+        "complexity": {
+          "label": "medium",
+          "confidence": 0.5828348398208618
+        },
+        "dialogue_act": {
+          "label": "clarification_answer",
+          "confidence": 0.2610958516597748
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 192.65,
+          "entities": 139.75,
+          "action": 419.1
+        },
+        "action": {
+          "label": "travel_search_cars",
+          "confidence": 0.94334876537323
+        },
+        "_action_classification_skipped": false,
+        "_entity_review_required": false,
+        "memory_scopes": [
+          {
+            "label": "entity_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate",
+        "_derived_fields": {
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        }
+      },
+      "pending": {
+        "topics": "uncertain_labels",
+        "intents": "uncertain_labels",
+        "complexity": "low_confidence",
+        "dialogue_act": "low_confidence",
+        "entities": "uncertain_or_uncovered_entity_spans"
+      },
+      "locked_entities": [
+        {
+          "type": "currency",
+          "text": "120 dollars",
+          "source_message": 1,
+          "start": 45,
+          "end": 56,
+          "confidence": 0.8663465976715088,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "size",
+          "text": "9",
+          "source_message": 1,
+          "start": 37,
+          "end": 38,
+          "confidence": 0.9361984729766846,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "color",
+          "text": "blue",
+          "source_message": 1,
+          "start": 10,
+          "end": 14,
+          "confidence": 0.9854567646980286,
+          "condition": "stated",
+          "name": null
+        }
+      ],
+      "entity_conflicts": []
+    },
+    "after": {
+      "seconds": 1.086,
+      "prediction": {
+        "action": "travel_search_cars",
+        "topics": [
+          "Travel"
+        ],
+        "intents": [
+          "answer_question",
+          "recommend"
+        ],
+        "complexity": "low",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "action": 0.7689412832260132,
+          "topics": 0.6680286526679993,
+          "intents": 0.6156167984008789,
+          "complexity": 0.8381837010383606,
+          "dialogue_act": 0.7891955375671387,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": [
+          {
+            "type": "budget",
+            "text": "120 dollars",
+            "source_message": 1,
+            "start": 45,
+            "end": 56,
+            "confidence": 0.8299068808555603,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "currency",
+            "text": "dollars",
+            "source_message": 1,
+            "start": 49,
+            "end": 56,
+            "confidence": 0.8682829141616821,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "quantity",
+            "text": "five",
+            "source_message": 1,
+            "start": 5,
+            "end": 9,
+            "confidence": 0.8385255336761475,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "hotel_brand",
+            "text": "blue",
+            "source_message": 1,
+            "start": 10,
+            "end": 14,
+            "confidence": 0.6511875987052917,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "raw": {
+        "topics": [
+          {
+            "label": "Travel",
+            "confidence": 0.6680286526679993
+          }
+        ],
+        "intents": [
+          {
+            "label": "answer_question",
+            "confidence": 0.6329494118690491
+          },
+          {
+            "label": "recommend",
+            "confidence": 0.6156167984008789
+          }
+        ],
+        "complexity": {
+          "label": "low",
+          "confidence": 0.8381837010383606
+        },
+        "dialogue_act": {
+          "label": "standalone_request",
+          "confidence": 0.7891955375671387
+        },
+        "_model_complexity": {
+          "label": "single_lookup",
+          "confidence": 0.8381837010383606
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 437.9,
+          "entities": 177.12,
+          "action": 470.91
+        },
+        "action": {
+          "label": "travel_search_cars",
+          "confidence": 0.7689412832260132
+        },
+        "_action_classification_skipped": false,
+        "_semantic_schema_version": "aster_gliner_semantic_v3",
+        "_classification_input_scope": "current_prompt_only",
+        "_dialogue_input_scope": "current_prompt_only",
+        "_entity_review_required": false,
+        "memory_scopes": [
+          {
+            "label": "user_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate",
+        "_derived_fields": {
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        }
+      },
+      "pending": {
+        "topics": "uncertain_labels",
+        "intents": "uncertain_labels",
+        "dialogue_act": "low_confidence",
+        "action": "low_confidence",
+        "entities": "uncertain_or_uncovered_entity_spans"
+      },
+      "locked_entities": [
+        {
+          "type": "budget",
+          "text": "120 dollars",
+          "source_message": 1,
+          "start": 45,
+          "end": 56,
+          "confidence": 0.8299068808555603,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "currency",
+          "text": "dollars",
+          "source_message": 1,
+          "start": 49,
+          "end": 56,
+          "confidence": 0.8682829141616821,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "quantity",
+          "text": "five",
+          "source_message": 1,
+          "start": 5,
+          "end": 9,
+          "confidence": 0.8385255336761475,
+          "condition": "stated",
+          "name": null
+        }
+      ],
+      "entity_conflicts": []
+    }
+  },
+  {
+    "case": "spending",
+    "prompt": "Show my restaurant spending by merchant for last month.",
+    "before": {
+      "seconds": 0.725,
+      "prediction": {
+        "action": "dining_get_watch",
+        "topics": [
+          "Spending",
+          "Dining"
+        ],
+        "intents": [
+          "answer_question",
+          "spending_aggregation"
+        ],
+        "complexity": "medium",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "action": 0.7140770554542542,
+          "topics": 0.5432997345924377,
+          "intents": 0.723671555519104,
+          "complexity": 0.6811389923095703,
+          "dialogue_act": 0.4557282328605652,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": [
+          {
+            "type": "duration",
+            "text": "last month",
+            "source_message": 1,
+            "start": 44,
+            "end": 54,
+            "confidence": 0.9946225881576538,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "merchant",
+            "text": "merchant",
+            "source_message": 1,
+            "start": 31,
+            "end": 39,
+            "confidence": 0.5914093255996704,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "category",
+            "text": "restaurant spending",
+            "source_message": 1,
+            "start": 8,
+            "end": 27,
+            "confidence": 0.640532374382019,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "raw": {
+        "topics": [
+          {
+            "label": "Spending",
+            "confidence": 0.8956519365310669
+          },
+          {
+            "label": "Dining",
+            "confidence": 0.5432997345924377
+          }
+        ],
+        "intents": [
+          {
+            "label": "answer_question",
+            "confidence": 0.74189692735672
+          },
+          {
+            "label": "spending_aggregation",
+            "confidence": 0.723671555519104
+          }
+        ],
+        "complexity": {
+          "label": "medium",
+          "confidence": 0.6811389923095703
+        },
+        "dialogue_act": {
+          "label": "standalone_request",
+          "confidence": 0.4557282328605652
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 189.19,
+          "entities": 110.42,
+          "action": 425.52
+        },
+        "action": {
+          "label": "dining_get_watch",
+          "confidence": 0.7140770554542542
+        },
+        "_action_classification_skipped": false,
+        "_entity_review_required": false,
+        "memory_scopes": [
+          {
+            "label": "user_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate",
+        "_derived_fields": {
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        }
+      },
+      "pending": {
+        "topics": "uncertain_labels",
+        "intents": "uncertain_labels",
+        "complexity": "low_confidence",
+        "dialogue_act": "low_confidence",
+        "action": "low_confidence",
+        "entities": "uncertain_or_uncovered_entity_spans"
+      },
+      "locked_entities": [
+        {
+          "type": "duration",
+          "text": "last month",
+          "source_message": 1,
+          "start": 44,
+          "end": 54,
+          "confidence": 0.9946225881576538,
+          "condition": "stated",
+          "name": null
+        }
+      ],
+      "entity_conflicts": []
+    },
+    "after": {
+      "seconds": 1.032,
+      "prediction": {
+        "action": "dining_get_watch",
+        "topics": [
+          "Spending"
+        ],
+        "intents": [
+          "spending_aggregation"
+        ],
+        "complexity": "high",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "action": 0.5608339905738831,
+          "topics": 0.9343633055686951,
+          "intents": 0.4994543790817261,
+          "complexity": 0.6804794669151306,
+          "dialogue_act": 0.8968059420585632,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": [
+          {
+            "type": "duration",
+            "text": "last month",
+            "source_message": 1,
+            "start": 44,
+            "end": 54,
+            "confidence": 0.9769591689109802,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "category",
+            "text": "restaurant",
+            "source_message": 1,
+            "start": 8,
+            "end": 18,
+            "confidence": 0.5535040497779846,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "group_by",
+            "text": "merchant",
+            "source_message": 1,
+            "start": 31,
+            "end": 39,
+            "confidence": 0.9540393948554993,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "raw": {
+        "topics": [
+          {
+            "label": "Spending",
+            "confidence": 0.9343633055686951
+          }
+        ],
+        "intents": [
+          {
+            "label": "spending_aggregation",
+            "confidence": 0.4994543790817261
+          }
+        ],
+        "complexity": {
+          "label": "high",
+          "confidence": 0.6804794669151306
+        },
+        "dialogue_act": {
+          "label": "standalone_request",
+          "confidence": 0.8968059420585632
+        },
+        "_model_complexity": {
+          "label": "reasoning_or_planning",
+          "confidence": 0.6804794669151306
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 449.34,
+          "entities": 107.67,
+          "action": 474.55
+        },
+        "action": {
+          "label": "dining_get_watch",
+          "confidence": 0.5608339905738831
+        },
+        "_action_classification_skipped": false,
+        "_semantic_schema_version": "aster_gliner_semantic_v3",
+        "_classification_input_scope": "current_prompt_only",
+        "_dialogue_input_scope": "current_prompt_only",
+        "_entity_review_required": false,
+        "memory_scopes": [
+          {
+            "label": "user_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate",
+        "_derived_fields": {
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        }
+      },
+      "pending": {
+        "intents": "uncertain_labels",
+        "complexity": "low_confidence",
+        "action": "low_confidence",
+        "entities": "uncertain_or_uncovered_entity_spans"
+      },
+      "locked_entities": [
+        {
+          "type": "duration",
+          "text": "last month",
+          "source_message": 1,
+          "start": 44,
+          "end": 54,
+          "confidence": 0.9769591689109802,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "group_by",
+          "text": "merchant",
+          "source_message": 1,
+          "start": 31,
+          "end": 39,
+          "confidence": 0.9540393948554993,
+          "condition": "stated",
+          "name": null
+        }
+      ],
+      "entity_conflicts": []
+    }
+  },
+  {
+    "case": "benefits",
+    "prompt": "Which airport lounge benefits come with my Platinum card?",
+    "before": {
+      "seconds": 0.758,
+      "prediction": {
+        "action": "travel_list_airports",
+        "topics": [
+          "Travel",
+          "Benefits"
+        ],
+        "intents": [
+          "benefit_lookup",
+          "answer_question"
+        ],
+        "complexity": "medium",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "action": 0.5747953653335571,
+          "topics": 0.8472100496292114,
+          "intents": 0.8915068507194519,
+          "complexity": 0.6355777978897095,
+          "dialogue_act": 0.2418925166130066,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": [
+          {
+            "type": "amenity",
+            "text": "airport lounge",
+            "source_message": 1,
+            "start": 6,
+            "end": 20,
+            "confidence": 0.5985584259033203,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "card_product",
+            "text": "Platinum card",
+            "source_message": 1,
+            "start": 43,
+            "end": 56,
+            "confidence": 0.9296339750289917,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "raw": {
+        "topics": [
+          {
+            "label": "Travel",
+            "confidence": 0.8612688779830933
+          },
+          {
+            "label": "Benefits",
+            "confidence": 0.8472100496292114
+          }
+        ],
+        "intents": [
+          {
+            "label": "benefit_lookup",
+            "confidence": 0.9274299144744873
+          },
+          {
+            "label": "answer_question",
+            "confidence": 0.8915068507194519
+          }
+        ],
+        "complexity": {
+          "label": "medium",
+          "confidence": 0.6355777978897095
+        },
+        "dialogue_act": {
+          "label": "standalone_request",
+          "confidence": 0.2418925166130066
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 189.27,
+          "entities": 143.33,
+          "action": 425.61
+        },
+        "action": {
+          "label": "travel_list_airports",
+          "confidence": 0.5747953653335571
+        },
+        "_action_classification_skipped": false,
+        "_entity_review_required": false,
+        "memory_scopes": [
+          {
+            "label": "user_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate",
+        "_derived_fields": {
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        }
+      },
+      "pending": {
+        "topics": "uncertain_labels",
+        "complexity": "low_confidence",
+        "dialogue_act": "low_confidence",
+        "action": "low_confidence",
+        "entities": "uncertain_or_uncovered_entity_spans"
+      },
+      "locked_entities": [
+        {
+          "type": "card_product",
+          "text": "Platinum card",
+          "source_message": 1,
+          "start": 43,
+          "end": 56,
+          "confidence": 0.9296339750289917,
+          "condition": "stated",
+          "name": null
+        }
+      ],
+      "entity_conflicts": []
+    },
+    "after": {
+      "seconds": 0.984,
+      "prediction": {
+        "action": "travel_list_airports",
+        "topics": [
+          "Benefits"
+        ],
+        "intents": [
+          "benefit_lookup"
+        ],
+        "complexity": "low",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "action": 0.4827040135860443,
+          "topics": 0.9812489748001099,
+          "intents": 0.9720768332481384,
+          "complexity": 0.9099653959274292,
+          "dialogue_act": 0.7014086842536926,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": [
+          {
+            "type": "card_product",
+            "text": "Platinum card",
+            "source_message": 1,
+            "start": 43,
+            "end": 56,
+            "confidence": 0.9558869004249573,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "benefit",
+            "text": "airport lounge",
+            "source_message": 1,
+            "start": 6,
+            "end": 20,
+            "confidence": 0.9393303394317627,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "raw": {
+        "topics": [
+          {
+            "label": "Benefits",
+            "confidence": 0.9812489748001099
+          }
+        ],
+        "intents": [
+          {
+            "label": "benefit_lookup",
+            "confidence": 0.9720768332481384
+          }
+        ],
+        "complexity": {
+          "label": "low",
+          "confidence": 0.9099653959274292
+        },
+        "dialogue_act": {
+          "label": "standalone_request",
+          "confidence": 0.7014086842536926
+        },
+        "_model_complexity": {
+          "label": "single_lookup",
+          "confidence": 0.9099653959274292
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 419.92,
+          "entities": 87.05,
+          "action": 477.25
+        },
+        "action": {
+          "label": "travel_list_airports",
+          "confidence": 0.4827040135860443
+        },
+        "_action_classification_skipped": false,
+        "_semantic_schema_version": "aster_gliner_semantic_v3",
+        "_classification_input_scope": "current_prompt_only",
+        "_dialogue_input_scope": "current_prompt_only",
+        "_entity_review_required": false,
+        "memory_scopes": [
+          {
+            "label": "user_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate",
+        "_derived_fields": {
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        }
+      },
+      "pending": {
+        "dialogue_act": "low_confidence",
+        "action": "low_confidence",
+        "entities": "uncertain_or_uncovered_entity_spans"
+      },
+      "locked_entities": [
+        {
+          "type": "card_product",
+          "text": "Platinum card",
+          "source_message": 1,
+          "start": 43,
+          "end": 56,
+          "confidence": 0.9558869004249573,
+          "condition": "stated",
+          "name": null
+        },
+        {
+          "type": "benefit",
+          "text": "airport lounge",
+          "source_message": 1,
+          "start": 6,
+          "end": 20,
+          "confidence": 0.9393303394317627,
+          "condition": "stated",
+          "name": null
+        }
+      ],
+      "entity_conflicts": []
+    }
+  },
+  {
+    "case": "custom",
+    "prompt": "Explain the difference between compost and mulch for my garden.",
+    "before": {
+      "seconds": 0.262,
+      "prediction": {
+        "action": "planning_or_reasoning",
+        "topics": [
+          "General",
+          "Gardening"
+        ],
+        "intents": [
+          "explain",
+          "answer_question"
+        ],
+        "complexity": "medium",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "clarification_answer",
+        "confidence": {
+          "action": 1.0,
+          "topics": 0.7407377362251282,
+          "intents": 0.831624448299408,
+          "complexity": 0.5960356593132019,
+          "dialogue_act": 0.5664280652999878,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": []
+      },
+      "raw": {
+        "topics": [
+          {
+            "label": "General",
+            "confidence": 0.7933955192565918
+          },
+          {
+            "label": "Gardening",
+            "confidence": 0.7407377362251282
+          }
+        ],
+        "intents": [
+          {
+            "label": "explain",
+            "confidence": 0.9667806625366211
+          },
+          {
+            "label": "answer_question",
+            "confidence": 0.831624448299408
+          }
+        ],
+        "complexity": {
+          "label": "medium",
+          "confidence": 0.5960356593132019
+        },
+        "dialogue_act": {
+          "label": "clarification_answer",
+          "confidence": 0.5664280652999878
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 191.98,
+          "entities": 69.9,
+          "action": 0
+        },
+        "_action_classification_skipped": true,
+        "_entity_review_required": false,
+        "action": {
+          "label": "planning_or_reasoning",
+          "confidence": 1.0
+        },
+        "_derived_fields": {
+          "action": "confident_system2_route",
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        },
+        "memory_scopes": [
+          {
+            "label": "user_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate"
+      },
+      "pending": {
+        "topics": "uncertain_labels",
+        "intents": "uncertain_labels",
+        "complexity": "low_confidence",
+        "dialogue_act": "low_confidence",
+        "entities": "uncertain_or_uncovered_entity_spans"
+      },
+      "locked_entities": [],
+      "entity_conflicts": []
+    },
+    "after": {
+      "seconds": 0.518,
+      "prediction": {
+        "action": "planning_or_reasoning",
+        "topics": [
+          "Gardening"
+        ],
+        "intents": [
+          "explain"
+        ],
+        "complexity": "high",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "clarification_answer",
+        "confidence": {
+          "action": 1.0,
+          "topics": 0.9314922094345093,
+          "intents": 0.9785143733024597,
+          "complexity": 0.8230514526367188,
+          "dialogue_act": 0.9216160178184509,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": []
+      },
+      "raw": {
+        "topics": [
+          {
+            "label": "Gardening",
+            "confidence": 0.9314922094345093
+          }
+        ],
+        "intents": [
+          {
+            "label": "explain",
+            "confidence": 0.9785143733024597
+          }
+        ],
+        "complexity": {
+          "label": "high",
+          "confidence": 0.8230514526367188
+        },
+        "dialogue_act": {
+          "label": "clarification_answer",
+          "confidence": 0.9216160178184509
+        },
+        "_model_complexity": {
+          "label": "reasoning_or_planning",
+          "confidence": 0.8230514526367188
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 441.03,
+          "entities": 76.66,
+          "action": 0
+        },
+        "_action_classification_skipped": true,
+        "_semantic_schema_version": "aster_gliner_semantic_v3",
+        "_classification_input_scope": "current_prompt_only",
+        "_dialogue_input_scope": "current_prompt_only",
+        "_entity_review_required": false,
+        "action": {
+          "label": "planning_or_reasoning",
+          "confidence": 1.0
+        },
+        "_derived_fields": {
+          "action": "confident_system2_route",
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        },
+        "memory_scopes": [
+          {
+            "label": "user_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate"
+      },
+      "pending": {
+        "entities": "uncertain_or_uncovered_entity_spans"
+      },
+      "locked_entities": [],
+      "entity_conflicts": []
+    }
+  },
+  {
+    "case": "reasoning",
+    "prompt": "Compare these hotels and plan a quiet anniversary weekend without checking availability again.",
+    "before": {
+      "seconds": 0.32,
+      "prediction": {
+        "action": "planning_or_reasoning",
+        "topics": [
+          "Travel",
+          "General"
+        ],
+        "intents": [
+          "compare",
+          "prepare_booking",
+          "plan",
+          "recommend"
+        ],
+        "complexity": "low",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "action": 1.0,
+          "topics": 0.6420832276344299,
+          "intents": 0.8300578594207764,
+          "complexity": 0.5231387615203857,
+          "dialogue_act": 0.6389767527580261,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": [
+          {
+            "type": "duration",
+            "text": "anniversary weekend",
+            "source_message": 1,
+            "start": 38,
+            "end": 57,
+            "confidence": 0.8902931213378906,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "occasion",
+            "text": "anniversary weekend",
+            "source_message": 1,
+            "start": 38,
+            "end": 57,
+            "confidence": 0.8022390604019165,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "other_parameter",
+            "text": "availability",
+            "source_message": 1,
+            "start": 75,
+            "end": 87,
+            "confidence": 0.9805334806442261,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "raw": {
+        "topics": [
+          {
+            "label": "Travel",
+            "confidence": 0.9129995703697205
+          },
+          {
+            "label": "General",
+            "confidence": 0.6420832276344299
+          }
+        ],
+        "intents": [
+          {
+            "label": "compare",
+            "confidence": 0.9863731861114502
+          },
+          {
+            "label": "prepare_booking",
+            "confidence": 0.97150719165802
+          },
+          {
+            "label": "plan",
+            "confidence": 0.8921951651573181
+          },
+          {
+            "label": "recommend",
+            "confidence": 0.8300578594207764
+          }
+        ],
+        "complexity": {
+          "label": "low",
+          "confidence": 0.5231387615203857
+        },
+        "dialogue_act": {
+          "label": "standalone_request",
+          "confidence": 0.6389767527580261
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 189.64,
+          "entities": 130.22,
+          "action": 0
+        },
+        "_action_classification_skipped": true,
+        "_entity_review_required": false,
+        "action": {
+          "label": "planning_or_reasoning",
+          "confidence": 1.0
+        },
+        "_derived_fields": {
+          "action": "confident_system2_route",
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        },
+        "memory_scopes": [
+          {
+            "label": "user_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate"
+      },
+      "pending": {
+        "intents": "uncertain_labels",
+        "complexity": "low_confidence",
+        "dialogue_act": "requires_conversation_reference",
+        "topics": "requires_conversation_reference",
+        "entities": "uncertain_or_uncovered_entity_spans",
+        "entity_conditions": "entity_polarity_requires_interpretation"
+      },
+      "locked_entities": [
+        {
+          "type": "duration",
+          "text": "anniversary weekend",
+          "source_message": 1,
+          "start": 38,
+          "end": 57,
+          "confidence": 0.8902931213378906,
+          "condition": "unknown",
+          "name": null
+        },
+        {
+          "type": "other_parameter",
+          "text": "availability",
+          "source_message": 1,
+          "start": 75,
+          "end": 87,
+          "confidence": 0.9805334806442261,
+          "condition": "unknown",
+          "name": null
+        }
+      ],
+      "entity_conflicts": []
+    },
+    "after": {
+      "seconds": 0.615,
+      "prediction": {
+        "action": "planning_or_reasoning",
+        "topics": [
+          "Travel"
+        ],
+        "intents": [
+          "compare",
+          "plan",
+          "prepare_booking",
+          "recommend"
+        ],
+        "complexity": "medium",
+        "memory_required": true,
+        "memory_scopes": [
+          "user_context"
+        ],
+        "subagents": [],
+        "dialogue_act": "standalone_request",
+        "confidence": {
+          "action": 1.0,
+          "topics": 0.9683893918991089,
+          "intents": 0.7566152811050415,
+          "complexity": 0.505492627620697,
+          "dialogue_act": 0.9812312722206116,
+          "memory_required": 1.0,
+          "memory_scopes": 1.0,
+          "subagents": 1.0
+        },
+        "entities": [
+          {
+            "type": "duration",
+            "text": "anniversary weekend",
+            "source_message": 1,
+            "start": 38,
+            "end": 57,
+            "confidence": 0.9194766283035278,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "occasion",
+            "text": "anniversary",
+            "source_message": 1,
+            "start": 38,
+            "end": 49,
+            "confidence": 0.7184152007102966,
+            "condition": "stated",
+            "name": null
+          },
+          {
+            "type": "other_parameter",
+            "text": "availability",
+            "source_message": 1,
+            "start": 75,
+            "end": 87,
+            "confidence": 0.984005331993103,
+            "condition": "stated",
+            "name": null
+          }
+        ]
+      },
+      "raw": {
+        "topics": [
+          {
+            "label": "Travel",
+            "confidence": 0.9683893918991089
+          }
+        ],
+        "intents": [
+          {
+            "label": "compare",
+            "confidence": 0.983548104763031
+          },
+          {
+            "label": "plan",
+            "confidence": 0.9102213382720947
+          },
+          {
+            "label": "prepare_booking",
+            "confidence": 0.8795878291130066
+          },
+          {
+            "label": "recommend",
+            "confidence": 0.7566152811050415
+          }
+        ],
+        "complexity": {
+          "label": "medium",
+          "confidence": 0.505492627620697
+        },
+        "dialogue_act": {
+          "label": "standalone_request",
+          "confidence": 0.9812312722206116
+        },
+        "_model_complexity": {
+          "label": "independent_lookups",
+          "confidence": 0.505492627620697
+        },
+        "_conversation_context": false,
+        "_inference_timings_ms": {
+          "classification": 430.22,
+          "entities": 184.5,
+          "action": 0
+        },
+        "_action_classification_skipped": true,
+        "_semantic_schema_version": "aster_gliner_semantic_v3",
+        "_classification_input_scope": "current_prompt_only",
+        "_dialogue_input_scope": "current_prompt_only",
+        "_entity_review_required": false,
+        "action": {
+          "label": "planning_or_reasoning",
+          "confidence": 1.0
+        },
+        "_derived_fields": {
+          "action": "confident_system2_route",
+          "memory_required": "task_context_policy",
+          "memory_scopes": "task_context_policy",
+          "subagents": "execution_gate"
+        },
+        "memory_scopes": [
+          {
+            "label": "user_context",
+            "confidence": 1.0
+          }
+        ],
+        "memory_required": {
+          "label": "yes",
+          "confidence": 1.0
+        },
+        "subagents": [
+          {
+            "label": "none",
+            "confidence": 1.0
+          }
+        ],
+        "_route_authority": "execution_gate"
+      },
+      "pending": {
+        "intents": "uncertain_labels",
+        "complexity": "low_confidence",
+        "topics": "requires_conversation_reference",
+        "dialogue_act": "requires_conversation_reference",
+        "entities": "uncertain_or_uncovered_entity_spans",
+        "entity_conditions": "entity_polarity_requires_interpretation"
+      },
+      "locked_entities": [
+        {
+          "type": "duration",
+          "text": "anniversary weekend",
+          "source_message": 1,
+          "start": 38,
+          "end": 57,
+          "confidence": 0.9194766283035278,
+          "condition": "unknown",
+          "name": null
+        },
+        {
+          "type": "other_parameter",
+          "text": "availability",
+          "source_message": 1,
+          "start": 75,
+          "end": 87,
+          "confidence": 0.984005331993103,
+          "condition": "unknown",
+          "name": null
+        }
+      ],
+      "entity_conflicts": []
+    }
+  }
+]

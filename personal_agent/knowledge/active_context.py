@@ -324,7 +324,9 @@ class ActiveContextResolver:
         if not current or current['role']!='user':raise LookupError('Prompt not found')
         with self.db.connect() as c:turn=turn_identity(c,session,message)
         saved=self.db.one('SELECT * FROM memory_session_context_turns WHERE user_id=? AND session_id=? AND message_id=?',(user,session,message))
-        if saved:
+        reinterpret=bool((turn_analysis or {}).get('requires_context_refresh') and
+            (turn_analysis or {}).get('accepted') and (turn_analysis or {}).get('deferred_resolved_by')=='native_deepagent_structured_response')
+        if saved and not reinterpret:
             resolved=json.loads(saved['resolution_json'])
             # The context registry may now include LATER turns. Idempotence is
             # checked against this prompt's original evidence, not future state.
@@ -357,17 +359,46 @@ class ActiveContextResolver:
         matched=sorted(contexts,key=lambda r:len(terms & set(re.findall(r'\w{3,}',json.dumps(r['state']).casefold()))),reverse=True)
         chosen={r['id']:r for r in ([active] if active else [])+contexts[:16]+matched[:16]}
         refs={'C'+str(r['number']):r for r in chosen.values()}
+        reference=(turn_analysis or {}).get('checkpoint_context_reference') or {}
+        if proposal is None and reference:
+            # This metadata comes from the harness's native ToolMessages, not
+            # model-generated entity names. Verify the referenced resolution
+            # against this user's visible conversation before restoring it.
+            source=reference.get('source_message_id');target=by_id.get(reference.get('context_id'))
+            origin=self.db.one('SELECT context_id,resolution_json FROM memory_session_context_turns WHERE user_id=? AND session_id=? AND message_id=?',
+                (user,session,source)) if type(source) is int and source<message and source in sources else None
+            if target and origin and origin['context_id']==target['id'] and reference.get('call_id'):
+                ref=context_label(target['number']);refs[ref]=target
+                old=json.loads(origin['resolution_json'])
+                supporting=[context_label(by_id[r['context_id']]['number']) for r in old.get('supporting_contexts',[])
+                    if r['context_id'] in by_id and r['context_id']!=target['id']]
+                candidate=ContextDecision(context_ref=ref,**{**decision_state(target['state']),'intent':text[:240]},
+                    supporting_context_refs=supporting,source_message_ids=[message,source],standalone=False,
+                    confidence=1.0,reason='Reuse the owned context referenced by completed native checkpoint tool evidence.')
+                candidate=self.route(candidate,refs,contexts)
+                proposal,attribute_warnings=self.validate_decision(candidate,refs,sources,message)
+                method='native_checkpoint_reference'
         if proposal is None and turn_analysis:
             from ..nlu_schema import context_proposal
             try:
-                candidate=context_proposal({**turn_analysis,'requested_mode':analysis_mode},current)
+                continuation=active
+                if continuation is None and (turn_analysis.get('prediction') or {}).get('memory_scopes')==['user_context']:
+                    # An isolated failed turn is never a reusable identity.
+                    # A single owned broad family can still be restored from
+                    # the validated follow-up; do not inherit an entity scope.
+                    topics=(turn_analysis.get('prediction') or {}).get('topics',[])
+                    broad=[r for r in contexts if r['state'].get('scope')=='topic' and topics==[r['state'].get('topic')]]
+                    if len(broad)==1:continuation=broad[0]
+                candidate=context_proposal({**turn_analysis,'requested_mode':analysis_mode},current,continuation)
                 if candidate:
                     decision=self.route(ContextDecision.model_validate(candidate),refs,contexts)
                     decision,warnings=self.validate_decision(decision,refs,sources,message)
-                    if decision.confidence>=config.NLU_CONFIDENCE:
+                    from ..nlu_policy import confidence_threshold
+                    if decision.confidence>=confidence_threshold(analysis_mode):
                         proposal=decision;attribute_warnings=warnings
                         task=turn_analysis.get('tool_task') or {}
-                        method='capability_contract' if task.get('bounded') and task.get('action_status')=='resolved' else turn_analysis.get('backend','llm')
+                        method=('validated_context_continuation' if not decision.standalone and continuation and decision.context_ref==context_label(continuation['number'])
+                            else 'capability_contract' if task.get('bounded') and task.get('action_status')=='resolved' else turn_analysis.get('backend','llm'))
             except (ValueError,TypeError,KeyError):pass  # Existing LLM resolver remains authoritative on failure.
         if proposal is None and self.model is not None:
             dialogue=[m for m in sources.values() if m['id']!=message][-8:]

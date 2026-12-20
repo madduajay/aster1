@@ -67,9 +67,9 @@ async def test_preview_inspected_before_search_and_fallback_only_when_insufficie
         rid=(await service.submit(uid,sid,reply))['run_id'];await wait_service(service,rid)
         assert database.one('SELECT status FROM runs WHERE id=?',(rid,))['status']=='completed'
         assert order==(['browser'] if sufficient else ['browser','search'])
-        assert model.choices[0]=={'type':'function','function':{'name':'browser_task'}}
+        assert model.choices[0] is None # native planner chooses; tool-level browser-first gate remains
         if not sufficient:
-            assert model.choices[1]=={'type':'function','function':{'name':'web_search'}}
+            assert model.choices[1] is None # planner-selected fallback, still guarded by the browser outcome
             answer=database.one("SELECT content FROM messages WHERE session_id=? AND role='assistant' ORDER BY id DESC LIMIT 1",(sid,))['content']
             assert 'couldn’t confirm' not in answer and 'Card-specific' in answer
         assert bool(database.one("SELECT id FROM events WHERE run_id=? AND kind='browser_research_fallback'",(rid,))) is not sufficient
@@ -116,7 +116,7 @@ async def test_semantic_relation_handles_card_names_without_shared_preview_words
         assert browser_preview_run(database,uid,sid)=='source'
         assert manager.delegate.await_count==1 and manager.delegate.call_args.args[5] is True
         assert 'Compare Gold versus Platinum' in manager.delegate.call_args.args[3]
-        assert model.choices[0]=={'type':'function','function':{'name':'browser_task'}}
+        assert model.choices[0] is None # native planner chooses; tool-level browser-first gate remains
         await engine.client.close()
 
 
@@ -146,5 +146,5 @@ async def test_unexplored_detail_links_get_browser_continuation_before_search(da
         service=Service(database,engine);service.memory=Memory(database,SummaryModel())
         rid=(await service.submit(uid,sid,'summarize benefits by card'))['run_id'];await wait_service(service,rid)
         assert order==(['browser','browser'] if second_sufficient else ['browser','browser','search'])
-        assert model.choices[:2]==[{'type':'function','function':{'name':'browser_task'}}]*2
+        assert model.choices[:2]==[None,None] # native planner, actual continuation order remains verified
         assert len(database.rows("SELECT id FROM events WHERE run_id=? AND kind='browser_context_attempt'",(rid,)))==2

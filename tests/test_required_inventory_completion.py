@@ -38,6 +38,7 @@ async def test_research_is_followed_by_required_inventory_even_if_model_stops_or
     if attempt_memory_write:
         messages.append(AIMessage(content='',tool_calls=[{'name':'propose_memory_note',
             'args':{'note':{'kind':'preference','text':'A temporary hotel request','scope':'session'}},'id':'optional-note','type':'tool_call'}]))
+    messages.append(AIMessage(content='',tool_calls=[{'name':'search_hotels','args':{'query_index':0},'id':'inventory','type':'tool_call'}]))
     messages.append(AIMessage(content='Research is complete.'))
     model=CapturedModel(responses=messages)
     agent=Agent('travel',tmp_path,model,InMemorySaver(),research_client=object())

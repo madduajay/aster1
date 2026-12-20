@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="20" skipped="0" tests="24" time="12.769" timestamp="2026-12-20T15:07:26.179695-07:00" hostname="Ajays-MacBook-Air-2.local"><testcase classname="tests.test_agent" name="test_spending_tool_uses_gateway_live_totals_and_not_chat_recall[False]" time="0.850"><failure message="AssertionError: assert 'failed' == 'completed'&#10;  &#10;  - completed&#10;  + failed">tests/test_agent.py:98: in test_spending_tool_uses_gateway_live_totals_and_not_chat_recall
+    assert database.one('SELECT status FROM runs WHERE id=?', (run,))['status'] == 'completed'
+E   AssertionError: assert 'failed' == 'completed'
+E     
+E     - completed
+E     + failed</failure></testcase><testcase classname="tests.test_agent" name="test_spending_tool_uses_gateway_live_totals_and_not_chat_recall[True]" time="0.588"><failure message="AssertionError: assert 'failed' == 'completed'&#10;  &#10;  - completed&#10;  + failed">tests/test_agent.py:98: in test_spending_tool_uses_gateway_live_totals_and_not_chat_recall
+    assert database.one('SELECT status FROM runs WHERE id=?', (run,))['status'] == 'completed'
+E   AssertionError: assert 'failed' == 'completed'
+E     
+E     - completed
+E     + failed</failure></testcase><testcase classname="tests.test_agent" name="test_real_deepagents_context_and_session_digest" time="0.547"><failure message="AssertionError: assert 'failed' == 'completed'&#10;  &#10;  - completed&#10;  + failed">tests/test_agent.py:120: in test_real_deepagents_context_and_session_digest
+    assert database.one('SELECT status FROM runs WHERE id=?', (run,))['status'] == 'completed'
+E   AssertionError: assert 'failed' == 'completed'
+E     
+E     - completed
+E     + failed</failure></testcase><testcase classname="tests.test_agent" name="test_approval_survives_service_restart" time="0.515"><failure message="TypeError: 'NoneType' object is not subscriptable">tests/test_agent.py:144: in test_approval_survives_service_restart
+    assert pending['status'] == 'approval' and browser.completed == []
+           ^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not subscriptable</failure></testcase><testcase classname="tests.test_agent" name="test_rejection_never_executes_browser_task" time="0.522"><failure message="TypeError: 'NoneType' object is not subscriptable">tests/test_agent.py:170: in test_rejection_never_executes_browser_task
+    await service.submit(uid, sid, f"reject {approval['approval_id']}")
+                                             ^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not subscriptable</failure></testcase><testcase classname="tests.test_agent" name="test_provider_error_retains_communication" time="0.400" /><testcase classname="tests.test_agent" name="test_search_uses_responses_and_keeps_sources" time="0.533"><failure message="TypeError: 'NoneType' object is not subscriptable">tests/test_agent.py:210: in test_search_uses_responses_and_keeps_sources
+    assert responses.args['model'] == 'gpt-5.4-mini'
+           ^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not subscriptable</failure></testcase><testcase classname="tests.test_agent" name="test_chat_memory_and_verification_use_separate_models" time="0.318" /><testcase classname="tests.test_agent" name="test_verification_model_can_be_injected_independently" time="0.308" /><testcase classname="tests.test_agent" name="test_backlog_summary_keeps_current_message_verbatim" time="0.587"><failure message="IndexError: list index out of range">tests/test_agent.py:258: in test_backlog_summary_keeps_current_message_verbatim
+    assert any(m.type=='human' and m.content==current for m in model.seen[0])
+                                                               ^^^^^^^^^^^^^
+E   IndexError: list index out of range</failure></testcase><testcase classname="tests.test_agent" name="test_stop_is_saved_and_run_cancelled" time="0.407" /><testcase classname="tests.test_agent_dining" name="test_agent_calls_company_first_and_starts_no_workflow_for_available_venue" time="0.524"><failure message="AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}">tests/test_agent_dining.py:19: in test_agent_calls_company_first_and_starts_no_workflow_for_available_venue
+    result=await submit_agent(service,uid,sid,'Check Nobu availability in New York on 2099-12-01 for 2.')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/dining_test_helpers.py:74: in submit_agent
+    assert service.db.one('SELECT status FROM runs WHERE id=?',(result['run_id'],))['status']=='completed',service.db.one('SELECT status,error FROM runs WHERE id=?',(result['run_id'],))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}</failure></testcase><testcase classname="tests.test_agent_dining" name="test_agent_lookup_precedes_unavailable_only_workflow_and_retry_reuses_request" time="0.580"><failure message="AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}">tests/test_agent_dining.py:39: in test_agent_lookup_precedes_unavailable_only_workflow_and_retry_reuses_request
+    result=await submit_agent(service,uid,sid,'Check Carbone availability in New York on 2099-12-01 for 2.')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/dining_test_helpers.py:74: in submit_agent
+    assert service.db.one('SELECT status FROM runs WHERE id=?',(result['run_id'],))['status']=='completed',service.db.one('SELECT status,error FROM runs WHERE id=?',(result['run_id'],))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}</failure></testcase><testcase classname="tests.test_agent_dining" name="test_ordinary_agent_reply_does_not_call_company_or_temporal" time="0.524"><failure message="AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}">tests/test_agent_dining.py:55: in test_ordinary_agent_reply_does_not_call_company_or_temporal
+    uid=users[0]['id'];await submit_agent(service,uid,database.new_session(uid),'Tell me about Carbone.')
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/dining_test_helpers.py:74: in submit_agent
+    assert service.db.one('SELECT status FROM runs WHERE id=?',(result['run_id'],))['status']=='completed',service.db.one('SELECT status,error FROM runs WHERE id=?',(result['run_id'],))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}</failure></testcase><testcase classname="tests.test_agent_dining" name="test_missing_user_details_do_not_query_company_or_start_workflow" time="0.530"><failure message="AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}">tests/test_agent_dining.py:64: in test_missing_user_details_do_not_query_company_or_start_workflow
+    uid=users[0]['id'];await submit_agent(service,uid,database.new_session(uid),'Is Carbone available?')
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/dining_test_helpers.py:74: in submit_agent
+    assert service.db.one('SELECT status FROM runs WHERE id=?',(result['run_id'],))['status']=='completed',service.db.one('SELECT status,error FROM runs WHERE id=?',(result['run_id'],))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}</failure></testcase><testcase classname="tests.test_agent_dining" name="test_failed_company_lookup_does_not_create_a_temporal_watch" time="0.526"><failure message="AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}">tests/test_agent_dining.py:74: in test_failed_company_lookup_does_not_create_a_temporal_watch
+    uid=users[0]['id'];result=await submit_agent(service,uid,database.new_session(uid),'Check Carbone availability in New York on 2099-12-01 for 2.')
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/dining_test_helpers.py:74: in submit_agent
+    assert service.db.one('SELECT status FROM runs WHERE id=?',(result['run_id'],))['status']=='completed',service.db.one('SELECT status,error FROM runs WHERE id=?',(result['run_id'],))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}</failure></testcase><testcase classname="tests.test_agent_dining" name="test_temporal_start_retry_does_not_repeat_agent_lookup" time="0.526"><failure message="AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}">tests/test_agent_dining.py:84: in test_temporal_start_retry_does_not_repeat_agent_lookup
+    uid=users[0]['id'];await submit_agent(service,uid,database.new_session(uid),'Check Carbone availability in New York on 2099-12-01 for 2.')
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/dining_test_helpers.py:74: in submit_agent
+    assert service.db.one('SELECT status FROM runs WHERE id=?',(result['run_id'],))['status']=='completed',service.db.one('SELECT status,error FROM runs WHERE id=?',(result['run_id'],))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}</failure></testcase><testcase classname="tests.test_agent_dining" name="test_agent_can_cancel_the_users_dining_watch" time="0.529"><failure message="AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}">tests/test_agent_dining.py:101: in test_agent_can_cancel_the_users_dining_watch
+    await submit_agent(service,uid,sid,'Check Carbone availability in New York on 2099-12-01 for 2.')
+tests/dining_test_helpers.py:74: in submit_agent
+    assert service.db.one('SELECT status FROM runs WHERE id=?',(result['run_id'],))['status']=='completed',service.db.one('SELECT status,error FROM runs WHERE id=?',(result['run_id'],))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}</failure></testcase><testcase classname="tests.test_agent_dining" name="test_restaurant_availability_delegates_without_main_presearch" time="0.542"><failure message="AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}">tests/test_agent_dining.py:123: in test_restaurant_availability_delegates_without_main_presearch
+    uid=users[0]['id'];result=await submit_agent(service,uid,database.new_session(uid),
+tests/dining_test_helpers.py:74: in submit_agent
+    assert service.db.one('SELECT status FROM runs WHERE id=?',(result['run_id'],))['status']=='completed',service.db.one('SELECT status,error FROM runs WHERE id=?',(result['run_id'],))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}</failure></testcase><testcase classname="tests.test_agent_dining" name="test_web_only_dining_times_are_blocked_even_if_model_skips_mcp" time="0.578"><failure message="AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}">tests/test_agent_dining.py:142: in test_web_only_dining_times_are_blocked_even_if_model_skips_mcp
+    uid=users[0]['id'];result=await submit_agent(service,uid,database.new_session(uid),
+tests/dining_test_helpers.py:74: in submit_agent
+    assert service.db.one('SELECT status FROM runs WHERE id=?',(result['run_id'],))['status']=='completed',service.db.one('SELECT status,error FROM runs WHERE id=?',(result['run_id'],))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}</failure></testcase><testcase classname="tests.test_agent_dining" name="test_booking_after_opening_uses_browser_without_another_company_check[book now]" time="0.524"><failure message="AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}">tests/test_agent_dining.py:168: in test_booking_after_opening_uses_browser_without_another_company_check
+    await submit_agent(service,uid,sid,'Check Carbone availability in New York on 2099-12-01 for 2.')
+tests/dining_test_helpers.py:74: in submit_agent
+    assert service.db.one('SELECT status FROM runs WHERE id=?',(result['run_id'],))['status']=='completed',service.db.one('SELECT status,error FROM runs WHERE id=?',(result['run_id'],))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}</failure></testcase><testcase classname="tests.test_agent_dining" name="test_booking_after_opening_uses_browser_without_another_company_check[reserve it]" time="0.531"><failure message="AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}">tests/test_agent_dining.py:168: in test_booking_after_opening_uses_browser_without_another_company_check
+    await submit_agent(service,uid,sid,'Check Carbone availability in New York on 2099-12-01 for 2.')
+tests/dining_test_helpers.py:74: in submit_agent
+    assert service.db.one('SELECT status FROM runs WHERE id=?',(result['run_id'],))['status']=='completed',service.db.one('SELECT status,error FROM runs WHERE id=?',(result['run_id'],))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}</failure></testcase><testcase classname="tests.test_agent_dining" name="test_booking_after_opening_uses_browser_without_another_company_check[go ahead and book]" time="0.536"><failure message="AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}">tests/test_agent_dining.py:168: in test_booking_after_opening_uses_browser_without_another_company_check
+    await submit_agent(service,uid,sid,'Check Carbone availability in New York on 2099-12-01 for 2.')
+tests/dining_test_helpers.py:74: in submit_agent
+    assert service.db.one('SELECT status FROM runs WHERE id=?',(result['run_id'],))['status']=='completed',service.db.one('SELECT status,error FROM runs WHERE id=?',(result['run_id'],))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}</failure></testcase><testcase classname="tests.test_agent_dining" name="test_booking_request_cannot_invoke_company_even_if_model_attempts_it" time="0.534"><failure message="AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}">tests/test_agent_dining.py:189: in test_booking_request_cannot_invoke_company_even_if_model_attempts_it
+    await submit_agent(service,uid,sid,'Book now')
+tests/dining_test_helpers.py:74: in submit_agent
+    assert service.db.one('SELECT status FROM runs WHERE id=?',(result['run_id'],))['status']=='completed',service.db.one('SELECT status,error FROM runs WHERE id=?',(result['run_id'],))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: {'status': 'failed', 'error': 'AnalysisRecoveryError'}</failure></testcase></testsuite></testsuites>

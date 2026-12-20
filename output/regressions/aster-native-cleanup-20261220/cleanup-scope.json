@@ -1,0 +1,50 @@
+{
+  "changed_existing_files": [
+    "availability/option_counts.py",
+    "availability/subagent.py",
+    "docs/ARCHITECTURE.md",
+    "docs/availability-subagents.md",
+    "docs/diagrams/README.md",
+    "docs/system1-local-mcp.md",
+    "docs/tool-task-classifiers.md",
+    "docs/turn-analysis.md",
+    "personal_agent/agent.py",
+    "personal_agent/nlu.py",
+    "personal_agent/system1_middleware.py",
+    "personal_agent/tool_tasks.py",
+    "tests/test_location_normalization.py",
+    "tests/test_memory_retention.py",
+    "tests/test_model_interpretation.py",
+    "tests/test_option_counts.py",
+    "tests/test_system1_constraints.py",
+    "tests/test_system1_gatekeeper.py",
+    "tests/test_system1_history.py"
+  ],
+  "added_files": [
+    "personal_agent/prompts.py",
+    "tests/model_analysis_helpers.py",
+    "tests/test_native_prompt_policy.py"
+  ],
+  "removed_legacy_module": "personal_agent/tool_tasks.py",
+  "protected_files_verified_unchanged": [
+    "personal_agent/config.py",
+    "personal_agent/gliner_schema.py",
+    "personal_agent/laya_classifier.py",
+    "personal_agent/nlu_policy.py",
+    "personal_agent/nlu_merge.py",
+    "personal_agent/redis_checkpoints.py",
+    "personal_agent/legacy_checkpoints.py",
+    "personal_agent/native_harness.py",
+    "personal_agent/catalog_policy.py",
+    "personal_agent/analysis_recovery.py"
+  ],
+  "native_patterns": [
+    "create_deep_agent system_prompt",
+    "AgentMiddleware hooks",
+    "native ToolNode",
+    "private checkpoint state",
+    "ProviderStrategy",
+    "native task"
+  ],
+  "production_data_migrations_performed": false
+}

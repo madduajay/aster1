@@ -154,7 +154,8 @@ async def test_one_room_resumes_pending_hotel_even_if_router_misses_followup(dat
             database.message(uid,sid,'assistant','Got it. I’ll use one room.')
         run=(await service.submit(uid,sid,reply))['run_id'];await wait_service(service,run)
         assert len(calls)==1 and calls[0]['queries'][0]['criteria']==c
-        assert service.engine.model.choices[0]=={'type':'function','function':{'name':'delegate_travel'}}
+        assert service.engine.model.choices[0] is None
+        assert 'task' in service.engine.model.offered and 'delegate_travel' not in service.engine.model.offered
         assert 'Deluxe room' in database.rows("SELECT content FROM messages WHERE role='assistant'")[-1]['content']
         assert not service.availability.pending(users[1]['id'],sid)
         assert not service.availability.pending(uid,sid,floor=source)
@@ -164,9 +165,10 @@ async def test_one_room_resumes_pending_hotel_even_if_router_misses_followup(dat
 
 async def test_subagent_web_search_research_and_company_results_remain_separate(tmp_path,monkeypatch):
     calls=[]
-    async def research(client,domain,c,focus,domains):
+    async def research(client,domain,c,focus,domains,**kwargs):
         calls.append(('web',domain));return {'status':'completed','answer':'The Plaza has a central location.',
-            'sources':[{'title':'The Plaza','url':'https://www.theplazany.com/','source_kind':'independent'}]}
+            'sources':[{'title':'The Plaza','url':'https://www.theplazany.com/','source_kind':'independent'}],
+            'candidates':[{'name':'The Plaza','source_urls':['https://www.theplazany.com/'],'evidence_quote':'The Plaza has a central location.'}]}
     async def company(security,domain,name,args):
         calls.append(('company',domain));return {'query_id':args['query_id'],'domain':domain,'criteria':args['criteria'],
             'status':'completed','available':False,'options':[],'revision':0,'provenance':'Company hotels'}
@@ -174,7 +176,7 @@ async def test_subagent_web_search_research_and_company_results_remain_separate(
     model=ScriptedModel(responses=[AIMessage(content='',tool_calls=[{'name':'web_search','args':{'query_index':0},'id':'web','type':'tool_call'}]),
         AIMessage(content='',tool_calls=[{'name':'search_hotels','args':{'query_index':0},'id':'company','type':'tool_call'}]),AIMessage(content='Checked.')])
     agent=Agent('travel',tmp_path,model,InMemorySaver(),research_client=object())
-    task=Task(request_id='research-test-request',user_id='user1',session_id='session1',source_message_id=1,queries=[{'domain':'hotels','criteria':H,'research':True}])
+    task=Task(request_id='research-test-request',user_id='user1',session_id='session1',source_message_id=1,queries=[{'domain':'hotels','criteria':{**H,'hotel':'The Plaza'},'research':True}])
     result=await agent.query(task)
     assert calls==[('web','hotels'),('company','hotels')]
     assert result['results'][0]['available'] is False and result['results'][0]['options']==[]

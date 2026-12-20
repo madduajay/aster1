@@ -1,0 +1,32 @@
+{
+  "checks": {
+    "correct_saved_run": true,
+    "completed": true,
+    "one_llm_call": true,
+    "no_memory_resolver_llm": true,
+    "no_main_llm": true,
+    "eight_entities": true,
+    "all_entities_llm": true,
+    "all_filters_preserved": true,
+    "exactly_three_records": true,
+    "one_tool_call": true,
+    "one_raw_l0_write": true,
+    "redis_memory": true,
+    "no_gliner": true,
+    "coverage_still_checked_by_llm": true,
+    "single_local_inference": true,
+    "source_validation_passed": true
+  },
+  "all_passed": true,
+  "validated_message_id": 10423,
+  "rejected_experiments": [
+    10421,
+    10425
+  ],
+  "reasoning_setting": "original low retained",
+  "baseline_and_final_record_ids_match": true,
+  "focused_tests": {
+    "passed": 107,
+    "warnings": 1
+  }
+}

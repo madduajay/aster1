@@ -73,6 +73,7 @@ async def test_image_reaches_model_without_entering_text_memory(database, users,
         assert 'base64' not in str(digest.inputs)
         with pytest.raises(ValueError):
             await service.submit(uid,sid,'Send twice',attachment_ids=['image'])
-        state = await saver.aget_tuple({'configurable': {'thread_id': f'{uid}:{sid}:{run}'}})
+        from personal_agent.thread_ids import main_thread_id
+        state = await saver.aget_tuple({'configurable': {'thread_id': main_thread_id(uid,sid)}})
         assert 'data:image' not in str(state.checkpoint)
         await engine.client.close()

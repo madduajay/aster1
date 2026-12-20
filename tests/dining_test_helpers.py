@@ -1,4 +1,5 @@
 import asyncio
+import json
 import socket
 import uuid
 from types import SimpleNamespace
@@ -28,8 +29,8 @@ class FakeTemporal:
 
 
 def lookup_messages(venue='Carbone',location='New York',date='2099-12-01',party_size=2,reply=None):
-    return [AIMessage(content='',tool_calls=[{'name':'delegate_dining','args':{'queries':[{'domain':'dining','criteria':{
-        'venue':venue,'location':location,'date':date,'party_size':party_size}}]},'id':uuid.uuid4().hex,'type':'tool_call'}]),
+    return [AIMessage(content='',tool_calls=[{'name':'task','args':{'subagent_type':'dining','description':json.dumps({'queries':[{'domain':'dining','criteria':{
+        'venue':venue,'location':location,'date':date,'party_size':party_size}}]})},'id':uuid.uuid4().hex,'type':'tool_call'}]),
         AIMessage(content=reply or f'{venue} is currently unavailable for {party_size} in {location}. I’ll let you know when a table opens up.')]
 
 
@@ -68,10 +69,10 @@ def fake_company(service):
     return calls
 
 
-async def submit_agent(service,user,session,text):
-    result=await service.submit(user,session,text)
+async def submit_agent(service,user,session,text,analysis_mode=None):
+    result=await service.submit(user,session,text,analysis_mode=analysis_mode)
     await wait_service(service,result['run_id'])
-    assert service.db.one('SELECT status FROM runs WHERE id=?',(result['run_id'],))['status']=='completed'
+    assert service.db.one('SELECT status FROM runs WHERE id=?',(result['run_id'],))['status']=='completed',service.db.one('SELECT status,error FROM runs WHERE id=?',(result['run_id'],))
     return {**result,'reply':service.db.rows("SELECT content FROM messages WHERE session_id=? AND role='assistant' ORDER BY id",(session,))[-1]['content']}
 
 
@@ -106,3 +107,12 @@ async def start_dining_runtime(service,path):
         await service.dining.close();server.should_exit=True;await task;await env.shutdown()
     close.company=company;close.environment=env
     return close
+
+
+def dining_analysis(service,*,booking=False,availability=True):
+    """Explicit accepted model output, separate from scripted planner responses."""
+    from model_analysis_helpers import model_prediction
+    intents=['request_booking'] if booking else ['check_availability'] if availability else ['answer_question']
+    service.engine.model.analysis_factory=lambda current:model_prediction(
+        current['id'],current['content'],action='planning_or_reasoning',topics=['Dining'],
+        intents=intents,complexity='high')

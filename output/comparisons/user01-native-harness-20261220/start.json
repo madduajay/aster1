@@ -1,0 +1,13 @@
+{
+  "started_at": 1797784081.879055,
+  "simple_prompt": "Show me 3 five-star hotels in New York with a swimming pool for 2 people and 1 room, check in 2026-12-21 and check out 2026-12-30.",
+  "complex_prompt": "Using only the three hotels you just listed, compare their total stay prices, pool amenities and locations. Rank them and recommend one for a romantic stay, explaining the tradeoffs and any missing evidence. Do not search again or recheck availability.",
+  "excluded_initial_attempts": [
+    10271,
+    10273,
+    10275,
+    10277,
+    10279
+  ],
+  "fix": "Provider-native JSON schema returns plain dicts compatible with native Redis JSON checkpoint serialization. Provider schema also constrains supporting tool IDs to actual successful checkpoint tool calls. Structured-answer reuse audits read parsed response data; new turns clear previous structured output."
+}

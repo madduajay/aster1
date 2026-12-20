@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel,ConfigDict,Field
 
-SCHEMA_VERSION='aster_nlu_v4'
+SCHEMA_VERSION='aster_nlu_v7_complete_label_sets'
 MODEL_ID='fastino/gliner2.5-base-v1'
 INTENTS={
     'answer_question':'Answer a general question using established knowledge',
@@ -22,7 +22,7 @@ INTENTS={
     'cancel_booking':'Cancel an existing reservation',
     'check_status':'Check the status of an existing task or reservation',
     'monitor_availability':'Repeatedly monitor inventory and notify about openings',
-    'stop_monitoring':'Stop an existing availability monitor',
+    'stop_monitoring':'Stop an EXISTING registered recurring availability watch; not a prohibition on new searches or rechecks for this answer',
     'account_lookup':'Read private account information',
     'transaction_lookup':'Look up individual transaction records',
     'spending_aggregation':'Compute spending totals or breakdowns from the transaction ledger',
@@ -96,8 +96,18 @@ class Entity(BaseModel):
     name:str|None=Field(default=None,max_length=60,description='Normalized parameter name for other_entity or other_parameter; otherwise null')
 
 
+from availability.capabilities import CAPABILITIES
+ACTION_LABELS={**{name:cap.description for name,cap in CAPABILITIES.items()},
+    'planning_or_reasoning':'Planning, comparing, explaining, multiple dependent operations or a request requiring reasoning',
+    'other':'A request outside the registered Dining/Travel tools; use the main harness'}
+ACTION_LABELS['travel_search_hotels']='Discover hotel properties without a dated room stay or occupancy; no check-in/checkout room pricing.'
+ACTION_LABELS['travel_search_rooms']='Find hotels AND room rates/availability for a stay with check-in, checkout dates, guests or rooms; use this for dated hotel searches.'
+ToolAction=Literal[tuple(ACTION_LABELS)]
+
+
 class Prediction(BaseModel):
     model_config=ConfigDict(extra='forbid')
+    action:ToolAction='other'
     topics:list[str]=Field(min_length=1,max_length=4)
     intents:list[str]=Field(min_length=1,max_length=8)
     complexity:Literal['low','medium','high']
@@ -112,6 +122,7 @@ class Prediction(BaseModel):
 class HeadConfidence(BaseModel):
     """Fixed keys make the LLM JSON schema strict and provider-compatible."""
     model_config=ConfigDict(extra='forbid')
+    action:float=Field(default=0,ge=0,le=1)
     topics:float=Field(ge=0,le=1)
     intents:float=Field(ge=0,le=1)
     complexity:float=Field(ge=0,le=1)
@@ -193,8 +204,45 @@ def stage(db,user,session,message,name,backend,reason=None):
     save(db,user,session,message,result)
 
 
-def context_proposal(analysis,current):
+def context_continuation(analysis,current,active):
+    """Reuse an owned broad context for a confidently resolved follow-up.
+
+    A reference to an existing result set is task evidence, not a newly named
+    entity. Entity-specific and historical requests still use the full resolver.
+    This consumes the same validated analysis in every classifier mode.
+    """
+    if not analysis or not analysis.get('accepted') or not active:return None
+    state=active['state'];p=analysis.get('prediction') or {}
+    if state.get('scope')!='topic' or p.get('topics')!=[state.get('topic')]:return None
+    if set(p.get('memory_scopes',[]))&{'entity_context','history'}:return None
+    if not ((analysis.get('semantic_flags') or {}).get('references')
+        or p.get('dialogue_act') in {'follow_up','clarification_answer','correction','acknowledgement'}):return None
+    safe={'answer_question','explain','research','recommend','compare','plan','summarize','check_availability',
+        'spending_aggregation','transaction_lookup','benefit_lookup','offer_lookup','account_lookup'}
+    if not p.get('intents') or not set(p['intents'])<=safe:return None
+    confidence=min((p.get('confidence') or {}).get(k,0) for k in ('topics','intents','dialogue_act'))
+    from .nlu_policy import confidence_threshold
+    if confidence<confidence_threshold(analysis.get('requested_mode','auto')):return None
+    entities=[e for e in p.get('entities',[]) if e['source_message']==current['id']]
+    subjects={'restaurant','hotel','product','person','organization','venue','event','model','website','other_entity'}
+    if any(e['type'] in subjects for e in entities):return None
+    fresh=[{'key':e['type'],'value':e['text'],'kind':'constraint','source_message':current['id'],'quote':e['text']}
+        for e in entities if e.get('condition','stated')=='stated' and e['type']!='other_parameter']
+    fresh={a['key']:a for a in fresh}
+    attrs=([a for a in state['attributes'] if a['key'] not in fresh]+list(fresh.values()))[-16:]
+    return {'context_ref':'C'+str(active['number']),'supporting_context_refs':[],
+        'topic':state['topic'],'scope':'topic','scope_kind':'topic','focus_entities':[],'entity_identities':[],
+        'use_topic_memory':p.get('memory_required',True),'label':state['topic'],'intent':', '.join(p['intents']),
+        'attributes':attrs,'memory_needs':state['memory_needs'],
+        'source_message_ids':sorted({current['id'],*(a['source_message'] for a in attrs)}),
+        'standalone':False,'confidence':confidence,
+        'reason':'Validated follow-up retains the owned broad topic; existing result references do not create entity identities.'}
+
+
+def context_proposal(analysis,current,active=None):
     """Conservative fast path; entity identity and ambiguous follow-ups use LLM."""
+    continuation=context_continuation(analysis,current,active)
+    if continuation:return continuation
     if not analysis or not analysis.get('accepted'):return None
     task=analysis.get('tool_task') or {}
     from availability.capabilities import CAPABILITIES

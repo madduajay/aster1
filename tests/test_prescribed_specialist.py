@@ -1,5 +1,6 @@
 """A proven task executes research and inventory without planning-model hops."""
 import copy
+import json
 from unittest.mock import AsyncMock
 
 import pytest
@@ -35,7 +36,7 @@ def task_for(domain,mode='auto'):
 
 @pytest.mark.parametrize('mode',['auto','laya','llm'])
 @pytest.mark.parametrize('domain',['dining','hotels','flights'])
-async def test_complete_tasks_use_one_research_and_no_planning_with_memory_intact(tmp_path,monkeypatch,mode,domain):
+async def test_specialist_uses_native_model_tool_loop_with_memory_intact(tmp_path,monkeypatch,mode,domain):
     seen=[];order=[];url='https://example.com/option';name='Supported Option'
     async def search(client,kind,criteria,*args,**kwargs):
         order.append('research');seen.append(research_payload(kwargs['preference_context']))
@@ -50,18 +51,30 @@ async def test_complete_tasks_use_one_research_and_no_planning_with_memory_intac
             'available':True,'options':[{'name':name}],'provenance':'Company '+kind}
     monkeypatch.setattr('availability.research.search',search)
     monkeypatch.setattr('availability.subagent.call_company',company)
-    model=ScriptedModel(responses=[])
+    from langchain_core.messages import AIMessage
+    responses=[AIMessage(content='',tool_calls=[{'name':'web_search','args':{'query_index':0},'id':'research','type':'tool_call'}]),AIMessage(content='',tool_calls=[{'name':'search_'+domain,'args':{'query_index':0},'id':'inventory','type':'tool_call'}])]
+    model=ScriptedModel(responses=responses)
     task=task_for(domain,mode);before=copy.deepcopy(task.model_dump())
+    import availability.subagent as module
+    factory=module.create_deep_agent;graphs=[]
+    def capture(**kwargs):
+        graph=factory(**kwargs);graphs.append(graph);return graph
+    monkeypatch.setattr(module,'create_deep_agent',capture)
     agent=Agent('dining' if domain=='dining' else 'travel',tmp_path,model,InMemorySaver(),research_client=object())
     response=await agent.query(task)
-    assert not model.seen and response['memory_trace']['model_calls_attempted']==0
-    assert response['memory_trace']['orchestration']['backend']=='validated_task_pipeline'
+    assert len(model.seen)==2
+    assert response['memory_trace']['model_calls_attempted']==2
+    assert 'orchestration' not in response['memory_trace']
+    state=await graphs[0].aget_state({'configurable':{'thread_id':response['memory_trace']['checkpoint_thread_id']}})
+    assert state and any(m.type=='tool' for m in state.values['messages'])
     assert order==['research','inventory'] and response['results'][0]['status']=='completed'
     assert response['results'][0]['candidate_results'][0]['sources']==[{'url':url}]
     assert seen[0]['saved_preferences']==['Quiet settings preferred.']
-    assert seen[0]['context_evidence']['contexts']==task.memory['contexts']
-    assert seen[0]['context_evidence']['uncovered_events']==task.memory['uncovered_events']
-    assert seen[0]['context_evidence']['profile']=='Past travel profile.'
+    supplied=json.loads(next(m.content for m in model.seen[0] if m.type=='human'))
+    assert supplied['memory']['contexts']==task.memory['contexts']
+    assert supplied['memory']['uncovered_events']==task.memory['uncovered_events']
+    assert supplied['memory']['payload']['profile']=='Past travel profile.'
+    assert 'Past travel profile.' not in json.dumps(seen[0])
     assert task.model_dump()==before
 
 
@@ -86,10 +99,11 @@ async def test_production_specialist_uses_local_mcp_and_never_web_research(tmp_p
     async def call(runtime,user,name,args):
         calls.append(name);return await broker.call(name,args,user)
     monkeypatch.setattr('availability.discovery.call_unified',call)
-    model=ScriptedModel(responses=[])
+    from langchain_core.messages import AIMessage
+    model=ScriptedModel(responses=[AIMessage(content='',tool_calls=[{'name':'discover_options','args':{'query_index':0},'id':'discovery'}]),AIMessage(content='',tool_calls=[{'name':'search_hotels','args':{'query_index':0},'id':'inventory'}])])
     agent=Agent('travel',tmp_path,model,InMemorySaver(),research_client=MCPDiscovery(tmp_path))
     result=await agent.query(task_for('hotels'))
-    assert not model.seen and result['memory_trace']['model_calls_attempted']==0
+    assert model.seen and result['memory_trace']['model_calls_attempted']==2
     assert calls[0]=='travel_search_hotels' and set(calls)<= {'travel_search_hotels','travel_search_rooms'}
     assert result['data_mode']=='local_demo' and result['web_search'] is False
     assert result['results'][0]['options']
@@ -113,7 +127,8 @@ async def test_specialist_reuses_only_scoped_discovery_evidence(tmp_path,monkeyp
         'user_id':'another-user' if other_owner else task.user_id,'session_id':task.session_id,'source_message_id':1,
         'call_id':'original-call','tool':'travel_search_rooms','parameters':CRITERIA['hotels'],
         'result':saved,'executed_at':1.0}]})
-    model=ScriptedModel(responses=[])
+    from langchain_core.messages import AIMessage
+    model=ScriptedModel(responses=[AIMessage(content='',tool_calls=[{'name':'discover_options','args':{'query_index':0},'id':'discovery'}]),AIMessage(content='',tool_calls=[{'name':'search_hotels','args':{'query_index':0},'id':'inventory'}])])
     result=await Agent('travel',tmp_path,model,InMemorySaver(),research_client=MCPDiscovery(tmp_path)).query(task)
     if fresh or other_owner:
         assert calls and not result['memory_trace'].get('reused_results')

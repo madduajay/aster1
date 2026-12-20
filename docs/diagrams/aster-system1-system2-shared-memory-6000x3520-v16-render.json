@@ -1,0 +1,21 @@
+{
+  "png": "/Users/ajaybabum/Documents/Codex/aster1/docs/diagrams/aster-system1-system2-shared-memory-6000x3520-v16.png",
+  "svg": "/Users/ajaybabum/Documents/Codex/aster1/docs/diagrams/aster-system1-system2-shared-memory-6000x3520-v16.svg",
+  "dimensions": [
+    6000,
+    3520
+  ],
+  "text_overflows": 0,
+  "external_raster_assets": 0,
+  "scope": "architecture documentation only",
+  "source_reference": "/Users/ajaybabum/Documents/Codex/aster1/docs/diagrams/aster-system-admin-memory-4800x3520-v13.svg",
+  "cloud_layout_reference": "/Users/ajaybabum/Documents/Codex/aster1/docs/diagrams/aster-system-bigquery-dataproc-6000x3520-v14.svg",
+  "detail_png": "/Users/ajaybabum/Documents/Codex/aster1/docs/diagrams/aster-main-harness-system1-system2-2000x1740-v16.png",
+  "shared_main_thread": "user_id:session_id",
+  "shared_stores": [
+    "short-term memory",
+    "long-term context cache",
+    "conversation checkpointer"
+  ],
+  "cloud_memory_plane": "proposed target"
+}

@@ -32,12 +32,17 @@ class Judge:
             if schema is LLMPrediction:return LLMPrediction.model_validate(self.result.model_dump())
             request=json.loads(messages[-1].content);result={}
             for key in request['fields_to_resolve']:
-                if key=='entities':result[key]=self.result.model_dump()['entities']
+                if key=='entities':
+                    values=self.result.model_dump()['entities'];annotation=schema.model_fields[key].annotation
+                    result[key]=({kind:[e for e in values if e['type']==kind] for kind in annotation.model_fields}
+                        if hasattr(annotation,'model_fields') else values)
                 elif key=='entity_conditions':
                     result[key]=[{**e,'condition':'stated','confidence':.99} for e in request['entity_conditions_to_resolve']]
                 else:
                     value=getattr(self.result,key);locked=request['retained_labels'].get(key,[])
-                    if isinstance(value,list):value=[v for v in value if v not in locked]
+                    if isinstance(value,list):
+                        value=(list(dict.fromkeys([*locked,*value])) if request.get('list_repair_semantics')=='complete_set_v1'
+                            else [v for v in value if v not in locked])
                     result[key]={'value':value,'confidence':self.result.confidence[key]}
             return schema.model_validate(result)
         return SimpleNamespace(ainvoke=invoke)
@@ -141,7 +146,7 @@ async def test_context_resolver_forced_llm_ignores_local_proposal(database,users
 
 def phoenix(mid):
     p=prediction(mid,topics=['Dining','General'],intents=['recommend'],complexity='medium',memory_required=True,
-        confidence=dict(zip(HEADS,[.542,.964,.862,.624,.274,.955,.707])),
+        confidence=dict(zip(HEADS,[.542,.964,.862,.624,.274,.955,.707,.99])),
         entities=[dict(type='city',text='phoenix',source_message=mid,start=30,end=37,confidence=.999,condition='stated')])
     raw={key:{'label':getattr(p,key),'confidence':p.confidence[key]} for key in HEADS}
     raw.update(topics=[{'label':'Dining','confidence':.958},{'label':'General','confidence':.542}],
@@ -182,10 +187,17 @@ def test_field_selection_is_topic_independent(topic):
     if topic=='Astronomy':assert 'entities' in result['pending']
 
 
-def test_uncertain_list_labels_cannot_remove_retained_topic():
+@pytest.mark.parametrize('backend',['gliner','laya'])
+def test_uncertain_list_labels_cannot_remove_retained_topic(backend):
     p=prediction(7,topics=['Dining','Travel'])
-    s=select(p,{'topics':[{'label':'Dining','confidence':.98},{'label':'Travel','confidence':.61}]},'Find options',.85)
-    repaired=merge(s,{'topics':{'value':[],'confidence':.95}},lambda e:e)
+    s=select(p,{'topics':[{'label':'Dining','confidence':.98},{'label':'Travel','confidence':.61}]},'Find options',.85,backend=backend)
+    if backend=='laya':
+        with pytest.raises(ValueError,match='retained label'):
+            merge(s,{'topics':{'value':[],'confidence':.95}},lambda e:e)
+    else:
+        assert s['list_repair_semantics']=='additions'
+        assert merge(s,{'topics':{'value':[],'confidence':.95}},lambda e:e)['base']['topics']==['Dining']
+    repaired=merge(s,{'topics':{'value':['Dining'],'confidence':.95}},lambda e:e)
     assert repaired['base']['topics']==['Dining']
     assert repaired['field_sources']['topics']['retained_values']==['Dining']
 
@@ -194,6 +206,44 @@ def test_repair_schema_rejects_overwriting_locked_fields():
     schema=patch_schema(['memory_required'])
     with pytest.raises(ValidationError):schema.model_validate({'memory_required':{'value':False,'confidence':.9},
         'intents':{'value':['cancel_booking'],'confidence':1.0}})
+
+
+@pytest.mark.parametrize('head',['topics','intents'])
+def test_complete_label_schema_rejects_empty_delta(head):
+    with pytest.raises(ValidationError):
+        patch_schema([head]).model_validate({head:{'value':[],'confidence':0}})
+
+
+@pytest.mark.parametrize('topic',['Dining','Travel','Spending','Benefits','Gardening'])
+@pytest.mark.parametrize('confidence',[0,.61,.96])
+def test_complete_coverage_confidence_is_preserved_without_a_floor(topic,confidence):
+    p=prediction(7,topics=[topic])
+    s=select(p,{'topics':[{'label':topic,'confidence':.9958}],
+        '_coverage_review_heads':['topics']},'Find options',.85,backend='laya')
+    assert s['pending']['topics']=='multilabel_coverage_requires_review'
+    values={key:[] if key=='entities' else {'value':s['base'][key],'confidence':.96}
+        for key in s['pending']}
+    values['topics']={'value':[topic],'confidence':confidence}
+    patch=patch_schema(s['pending']).model_validate(values)
+    repaired=merge(s,patch.model_dump(),lambda e:e)
+    assert repaired['base']['topics']==[topic]
+    assert repaired['base']['confidence']['topics']==confidence
+    assert repaired['field_sources']['topics']['value_scores']=={topic:.9958}
+    assert repaired['field_sources']['topics']['confidence_scope']=='complete_set_v1'
+
+
+def test_saved_legacy_delta_repair_remains_readable():
+    p=prediction(7,topics=['Travel'])
+    s=select(p,{'topics':[{'label':'Travel','confidence':.9958}],
+        '_coverage_review_heads':['topics']},'Find options',.85,backend='laya')
+    s.pop('list_repair_semantics')
+    values={key:[] if key=='entities' else {'value':s['base'][key],'confidence':.96}
+        for key in s['pending']}
+    values['topics']={'value':[],'confidence':.96}
+    patch=patch_schema(s['pending'],list_semantics='additions').model_validate(values)
+    repaired=merge(s,patch.model_dump(),lambda e:e)
+    assert repaired['base']['topics']==['Travel']
+    assert repaired['field_sources']['topics']['confidence_scope']=='additions'
 
 
 def test_entity_repair_cannot_overwrite_confident_span():

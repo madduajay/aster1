@@ -55,7 +55,7 @@ async def test_missing_per_item_details_force_continuation_without_url_hints(dat
         rid=(await service.submit(uid,sid,'Open https://example.com/benefits and summarize benefits by card'))['run_id']
         await wait_service(service,rid)
         assert len(calls)==2
-        assert model.choices[1]=={'type':'function','function':{'name':'browser_task'}}
+        assert model.choices[1] is None # native planning; read-only and continuation gates remain in the tool
         assert 'Annual fees and benefits for Amber and Jade' in calls[1]
         assert 'find_controls' in calls[0]  # Runtime loaded the actual skill.
         assert len(database.rows("SELECT id FROM events WHERE run_id=? AND kind='browser_context_attempt'",(rid,)))==2

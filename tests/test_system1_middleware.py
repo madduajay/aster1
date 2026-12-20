@@ -19,15 +19,16 @@ FOLLOWUP='Compare the first three hotels already listed. Rank them and recommend
 def analyzer(db,mode):
     async def analyze(user,session,mid):
         text=db.one('SELECT content FROM messages WHERE id=?',(mid,))['content'];entities=[]
-        for kind,value in [('city','New York'),('check_in','2099-12-21'),('check_out','2099-12-30')]:
+        for kind,value in [('city','New York'),('check_in','2099-12-21'),('check_out','2099-12-30'),('adults','2'),('rooms','1'),('star_rating','5')]:
             if value in text:
-                at=text.index(value);entities.append({'type':kind,'text':value,'source_message':mid,
+                at=text.index(value+' people') if kind=='adults' else text.index(value+' room') if kind=='rooms' else text.index(value+' star') if kind=='star_rating' else text.index(value);entities.append({'type':kind,'text':value,'source_message':mid,
                     'start':at,'end':at+len(value),'confidence':.99})
         p=prediction(mid,entities=entities).model_copy(update={'topics':['Travel'],
             'intents':['compare'] if 'Compare' in text else ['research'],
-            'complexity':'high' if 'Compare' in text else 'low','subagents':['travel']})
+            'complexity':'high' if 'Compare' in text else 'low','subagents':['travel'],
+            'action':'planning_or_reasoning' if 'Compare' in text else 'travel_search_rooms'})
         return {'accepted':True,'backend':{'auto':'gliner','laya':'laya','llm':'llm'}[mode],
-            'requested_mode':mode,'prediction':p.model_dump()}
+            'requested_mode':mode,'prediction':p.model_dump(),'tool_task':__import__('personal_agent.model_tasks',fromlist=['contract']).contract({'prediction':p.model_dump(),'backend':mode},mid)}
     return analyze
 
 
@@ -36,9 +37,11 @@ def analyzer(db,mode):
 async def test_direct_and_reasoning_share_real_graph_thread_and_do_not_replay(database,users,monkeypatch,mode,user_index):
     user=users[user_index]['id'];sid=database.new_session(user)
     service=agent_service(database,[AIMessage(content='1. Hotel Alpha — best fit, total $2,835. 2. Hotel Beta — $3,033. 3. Hotel Gamma — $3,231. I recommend Hotel Alpha. Dining access is not established by the saved records.')])
+    if mode=='llm':
+        service.engine.model.responses=[AIMessage(content='',tool_calls=[{'name':'travel_search_rooms','args':{'destination':'New York','check_in':'2099-12-21','check_out':'2099-12-30','guests':2,'rooms':1,'stars':5},'id':'native-hotels','type':'tool_call'}]),AIMessage(content='Lookup complete.'),*service.engine.model.responses]
     service.memory.save_declared_name=service.memory_gateway.legacy.save_declared_name
     service.analyzer.analyze=AsyncMock(side_effect=analyzer(database,mode))
-    records=[{'id':str(i),'name':'Hotel '+name,'total_price':2835+198*i,
+    records=[{'id':str(i),'name':'Hotel '+name,'total_price':2835+198*i,'check_in':'2099-12-21','check_out':'2099-12-30','stars':5,'room_type':'Suite',
         'source_urls':['https://example.com/hotel-'+str(i)]} for i,name in enumerate(['Alpha','Beta','Gamma'])]
     caller=AsyncMock(return_value={'status':'completed','records':records,'sources':[
         {'url':r['source_urls'][0],'title':r['name']} for r in records]})
@@ -47,16 +50,16 @@ async def test_direct_and_reasoning_share_real_graph_thread_and_do_not_replay(da
     cfg={'configurable':{'thread_id':main_thread_id(user,sid)}}
     try:
         first=await submit_agent(service,user,sid,HOTEL)
-        assert not service.engine.model.seen
+        assert len(service.engine.model.seen)==(2 if mode=='llm' else 0)
         assert not database.one("SELECT name FROM sqlite_master WHERE type='table' AND name='system1_turns'")
         firstmid=json.loads(database.one("SELECT payload FROM events WHERE run_id=? AND kind='harness_turn_audit'",(first['run_id'],))['payload'])['source_message_id']
-        assert inspect_turn(database,user,sid,firstmid)['main_status']=='middleware_completed_without_model'
-        state=await service.graphs[first['run_id']].aget_state(cfg) if first['run_id'] in service.graphs else await service.engine.graph(user,first['run_id'],{'session_id':sid}).aget_state(cfg)
-        assert state.values['aster_turn']['status']=='handled_by_system1'
+        assert inspect_turn(database,user,sid,firstmid)['main_status']==('submitted_to_model' if mode=='llm' else 'middleware_completed_without_model')
+        state=await service.engine.graph(user,first['run_id'],{'session_id':sid}).aget_state(cfg)
+        assert state.values['aster_turn']['status']==('requires_model' if mode=='llm' else 'handled_by_system1')
         assert any(m.type=='tool' and 'Hotel Alpha' in m.content for m in state.values['messages'])
         second=await submit_agent(service,user,sid,FOLLOWUP)
         assert 'I recommend Hotel Alpha' in second['reply']
-        assert len(service.engine.model.seen)==1
+        assert len(service.engine.model.seen)==(3 if mode=='llm' else 1)
         caller.assert_awaited_once();service.availability.delegate.assert_not_awaited()
         threads=[json.loads(r['payload'])['thread_id'] for r in database.rows("SELECT payload FROM events WHERE kind='main_checkpoint_thread'")]
         assert threads==[main_thread_id(user,sid)]*2
@@ -96,7 +99,8 @@ async def test_native_transport_error_retains_result_and_escalates_without_repla
         graph=service.engine.graph(user,result['run_id'],{'session_id':sid})
         state=await graph.aget_state({'configurable':{'thread_id':main_thread_id(user,sid)}})
         assert state.values['aster_turn']['status']=='requires_model'
-        record=list(state.values['aster_records'].values())[-1]
+        from personal_agent.harness_turns import materialize
+        record=materialize(list(state.values['aster_turns'].values()),state.values['messages'])[-1]
         assert record['decision']['route']=='system2' and record['tool_calls'][0]['status']=='uncertain'
         assert 'private transport details' not in json.dumps(state.values['aster_context'])
     finally:await service.close();await service.engine.client.close()

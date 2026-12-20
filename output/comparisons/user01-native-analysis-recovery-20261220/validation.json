@@ -1,0 +1,42 @@
+{
+  "checks": [
+    {
+      "mode": "auto",
+      "message_id": 10441,
+      "fresh_tool_results": 1,
+      "returned_hotels": 3,
+      "all_filters_preserved": true,
+      "l0_prompt_copies": 1,
+      "analysis_recovery_triggered": false,
+      "status": "passed"
+    },
+    {
+      "mode": "laya",
+      "message_id": 10443,
+      "fresh_tool_results": 1,
+      "returned_hotels": 3,
+      "all_filters_preserved": true,
+      "l0_prompt_copies": 1,
+      "analysis_recovery_triggered": false,
+      "status": "passed"
+    },
+    {
+      "mode": "llm",
+      "message_id": 10445,
+      "fresh_tool_results": 1,
+      "returned_hotels": 3,
+      "all_filters_preserved": true,
+      "l0_prompt_copies": 1,
+      "analysis_recovery_triggered": false,
+      "status": "passed"
+    }
+  ],
+  "attempts_included": 3,
+  "failed_attempts": 0,
+  "same_record_ids": [
+    "b8e70d99cf8ea36010d18442",
+    "6cf34abf1209987a319ed18a",
+    "25ded533dce362761e72fe28"
+  ],
+  "classifier_configuration_unchanged": true
+}

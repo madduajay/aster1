@@ -9,3 +9,5 @@ User preference, recorded December 20, 2026:
 - Avoid a separate System 1 executor, journal, memory system or orchestration layer when the main harness already provides the required behavior.
 - Before recommending a departure, verify the framework's current documented approach and explain the concrete need and tradeoffs. Obtain the user's agreement before implementing a specialized architectural departure.
 - Treat architecture questions as discussion unless the user asks for implementation. Do not start changing architecture merely because the user asks whether an approach is possible or preferable.
+
+- Start Aster in Auto GLiNER by default. Keep explicit per-run Auto Laya and LLM-only choices available.

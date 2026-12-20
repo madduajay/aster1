@@ -32,7 +32,7 @@ async def test_actual_tool_and_provider_steps_survive_in_the_saved_specialist_re
     assert json.loads(agent.store.one('SELECT result FROM tasks')['result'])['execution_trace']==trace
 
 
-async def test_direct_dining_has_provider_steps_even_without_a_planning_loop(tmp_path):
+async def test_native_dining_task_has_provider_steps_in_its_planning_loop(tmp_path):
     quote='Garden Table is near Harbor Hotel.';url='https://restaurant.example/garden'
     candidate={'name':'Garden Table','stars':None,'connections':[],'route_verified':False,
         'description':'Off-property dining.','evidence_quote':quote,'proximity_evidence':quote,
@@ -47,9 +47,10 @@ async def test_direct_dining_has_provider_steps_even_without_a_planning_loop(tmp
         prompt='Research dining around the selected hotel.',queries=[{'domain':'dining','criteria':{'location':'Dublin'},'research_only':True}],
         related_hotel={'request':{'placement':'nearby','source':{'message_id':1,'quote':'dining around the hotel'}},
             'anchor':{'name':'Harbor Hotel','destination':'Dublin'}})
-    result=await Agent('dining',tmp_path,ScriptedModel(responses=[]),InMemorySaver(),research_client=client).query(task)
-    assert result['memory_trace']['model_calls_attempted']==0
-    assert [s['kind'] for s in result['execution_trace']['steps']]==['entity_extraction','extraction','web_research']
+    result=await Agent('dining',tmp_path,ScriptedModel(responses=[AIMessage(content='',tool_calls=[{'name':'research_nearby_dining','args':{},'id':'nearby','type':'tool_call'}])]),InMemorySaver(),research_client=client).query(task)
+    assert result['memory_trace']['model_calls_attempted']==1
+    assert {'model','tool','entity_extraction','extraction','web_research'}<=set(s['kind'] for s in result['execution_trace']['steps'])
+    assert result['execution_trace']['complete']
     assert result['response_sections'][0]['items'][0]['name']=='Garden Table'
 
 

@@ -10,13 +10,16 @@ def labels(domain,stage):
     if domain not in {'dining','hotels','flights'}:raise ValueError('Unknown extraction domain')
     if stage=='candidates':
         key={'dining':'restaurant','hotels':'hotel','flights':'airline'}[domain]
-        return {key:DOMAIN_ENTITIES['Dining' if domain=='dining' else 'Travel'][key]}
+        from .gliner_schema import ENTITY_HINTS
+        return {key:ENTITY_HINTS.get(key,DOMAIN_ENTITIES['Dining' if domain=='dining' else 'Travel'][key])}
     if stage!='task':raise ValueError('Unknown extraction stage')
-    return {**COMMON_ENTITIES,**DOMAIN_ENTITIES['Dining' if domain=='dining' else 'Travel']}
+    from .gliner_schema import entity_labels
+    return entity_labels(['Dining' if domain=='dining' else 'Travel'])
 
 
 def infer(model,text,entity_labels):
     import torch
+    from .gliner_schema import canonical_entity_type
     found=[]
     # Bound encoder input without silently ignoring the tail of a research answer.
     for offset in range(0,len(text),2000):
@@ -31,7 +34,7 @@ def infer(model,text,entity_labels):
                 if (type(begin) is not int or type(end) is not int or not 0<=begin<end<=len(part)
                     or part[begin:end]!=value.get('text') or not isinstance(score,(float,int))
                     or not math.isfinite(score) or not 0<=score<=1):continue
-                found.append({'type':kind,'text':value['text'],'start':start+begin,'end':start+end,'confidence':score})
+                found.append({'type':canonical_entity_type(kind),'text':value['text'],'start':start+begin,'end':start+end,'confidence':score})
     return list({(e['type'],e['start'],e['end']):e for e in sorted(found,key=lambda e:e['confidence'])}.values())
 
 

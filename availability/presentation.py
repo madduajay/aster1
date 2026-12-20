@@ -16,12 +16,20 @@ def checked(results):
     return list(unique.values())
 
 
+def option_label(name,option,result):
+    sources=result.get('sources',[]);allowed={s['url'] for s in sources}
+    links=[url for url in [option.get('url'),*option.get('source_urls',[])] if url in allowed]
+    if not links:links=[s['url'] for s in sources if canonical(s.get('title',''))==canonical(name)]
+    if not links and len(sources)==1:links=[sources[0]['url']]
+    return '['+name+']('+links[0]+')' if links else name
+
+
 def linked_result(result):
     text=describe(result);sources=result.get('sources',[])
     for option in result.get('options',[]):
         name=option.get('name') or option.get('carrier')
         if name:
-            label='['+name+']('+sources[0]['url']+')' if sources else name
+            label=option_label(name,option,result)
             if option.get('photo_url'):label='![Venue photo]('+option['photo_url']+') '+label
             text=text.replace(name,label,1)
     descriptions=list(dict.fromkeys(o['description'] for o in result.get('options',[]) if o.get('description')))
@@ -157,9 +165,6 @@ def grouped_options(results):
         if result.get('requested_option_count'):requested_counts[result['domain']]=result['requested_option_count']
         elif result.get('option_target'):default_targets[result['domain']]=result['option_target']
     def cell(value):return str(value).replace('|',r'\|').replace('\n',' ')
-    def named(name,result):
-        sources=result.get('sources',[])
-        return '['+name+']('+sources[0]['url']+')' if sources else name
     def pictured(option,label):
         if option.get('photo_url'):label='![Venue photo]('+option['photo_url']+') '+label
         if option.get('description'):label+=' — '+option['description'].replace('\n',' ')
@@ -184,7 +189,7 @@ def grouped_options(results):
                 continue
             for option in result.get('options',[]):
                 name=option.get('name') or option.get('carrier')
-                label=named(name,result)
+                label=option_label(name,option,result)
                 if domain=='dining':
                     if c.get('meal'):label+=' · '+c['meal'].title()
                     label=pictured(option,label)

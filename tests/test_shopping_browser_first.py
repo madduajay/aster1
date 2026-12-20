@@ -15,6 +15,11 @@ from test_agent import ScriptedModel,wait_service
 
 def call(name,args,ident):return AIMessage(content='',tool_calls=[{'name':name,'args':args,'id':ident,'type':'tool_call'}])
 
+def shopping_prediction(current):
+    from model_analysis_helpers import model_prediction
+    return model_prediction(current['id'],current['content'],action='planning_or_reasoning',topics=['Shopping'],
+        intents=['recommend'],complexity='high',entities=[('quantity','two')])
+
 
 @pytest.mark.parametrize('case',['details','listing_then_details','blocked_then_search'])
 @pytest.mark.parametrize('retailer',['this retailer','https://retail.example'])
@@ -42,7 +47,7 @@ async def test_named_retailer_reads_product_pages_before_search(database,users,t
     if case=='listing_then_details':responses.append(call('browser_task',{'task':'Read matching product links','official_domains':['retail.example']},'details'))
     if case=='blocked_then_search':responses.append(call('web_search',{'query':'retailer two white shirts','official_domains':['retail.example']},'search'))
     responses.append(AIMessage(content='- [White shirt Alpha](https://retail.example/p/white-shirt-alpha)\n- [White shirt Beta](https://retail.example/p/white-shirt-beta)'))
-    model=ScriptedModel(responses=responses)
+    model=ScriptedModel(responses=responses,analysis_factory=shopping_prediction)
     router=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(ainvoke=AsyncMock(return_value=ResearchDecision(requires_research=True,browser_navigation=True,shopping_recommendations=True,shopping_browser_first=True))))
     async with AsyncSqliteSaver.from_conn_string(str(tmp_path/'shopping.sqlite')) as saver:
         engine=Engine(database,SimpleNamespace(),saver,'sk-test',model=model,research_model=router,client=SimpleNamespace(responses=Responses()),browser_tasks=manager)
@@ -50,7 +55,7 @@ async def test_named_retailer_reads_product_pages_before_search(database,users,t
         rid=(await service.submit(uid,sid,'Show me two white shirts from '+retailer))['run_id'];await wait_service(service,rid)
         assert database.one('SELECT status FROM runs WHERE id=?',(rid,))['status']=='completed'
         assert order=={'details':['browser'],'listing_then_details':['browser','browser'],'blocked_then_search':['browser','search']}[case]
-        assert model.choices[0]=={'type':'function','function':{'name':'browser_task'}}
+        assert model.choices[0] is None # Native planner; tool guard retains browser-first research.
         sources=database.one("SELECT payload FROM events WHERE run_id=? AND kind='item_detail_sources' ORDER BY id DESC LIMIT 1",(rid,))
         assert sources and len(json.loads(sources['payload']))==2
         answer=database.one("SELECT content FROM messages WHERE session_id=? AND role='assistant' ORDER BY id DESC LIMIT 1",(sid,))['content']
@@ -71,16 +76,18 @@ async def test_recreated_graph_keeps_shopping_browser_first_after_manual_pause(d
             return {'status':'verified','verification':{'success':True},'observed_pages':items}
     model=ScriptedModel(responses=[call('browser_task',{'task':'Open https://retail.example/','official_domains':['retail.example']},'read'),AIMessage(content='Two white shirts are available to inspect.')])
     router=SimpleNamespace(with_structured_output=lambda *a,**k:SimpleNamespace(ainvoke=AsyncMock(return_value=ResearchDecision(requires_research=True,shopping_recommendations=True,shopping_browser_first=True))))
-    context={'session_id':sid,'current_user_message':{'id':mid,'content':'Show me two white shirts from this retailer'}}
+    current={'id':mid,'content':'Show me two white shirts from this retailer'}
+    context={'session_id':sid,'current_user_message':current,
+        'turn_analysis':{'accepted':True,'prediction':shopping_prediction(current).model_dump()}}
     async with AsyncSqliteSaver.from_conn_string(str(tmp_path/'resume.sqlite')) as saver:
         manager=Reader(database,SimpleNamespace(),'sk-test',None)
         engine=Engine(database,SimpleNamespace(),saver,'sk-test',model=model,research_model=router,browser_tasks=manager)
         cfg={'configurable':{'thread_id':'shopping-resume'}}
         first=engine.graph(uid,rid,context)
-        state=await first.ainvoke({'messages':[HumanMessage(content=json.dumps(context))]},cfg)
+        state=await first.ainvoke({'messages':[HumanMessage(content=json.dumps(context))]},cfg,context=engine.invocation(uid, rid, context))
         assert state.get('__interrupt__')
         recreated=engine.graph(uid,rid,context)
-        state=await recreated.ainvoke(Command(resume='completed'),cfg)
+        state=await recreated.ainvoke(Command(resume='completed'),cfg,context=engine.invocation(uid, rid, context))
         assert not state.get('__interrupt__')
         assert len(database.rows("SELECT id FROM events WHERE run_id=? AND kind='browser_context_attempt'",(rid,)))==1
         assert database.one("SELECT id FROM events WHERE run_id=? AND kind='item_detail_sources'",(rid,))

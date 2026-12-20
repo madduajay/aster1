@@ -24,7 +24,9 @@ async def test_gateway_accepts_correlated_owner_scoped_local_specialist_inventor
     from test_prescribed_specialist import task_for
     original=task_for('hotels').model_copy(update={'user_id':uid,'session_id':sid,'source_message_id':mid,
         'analysis_mode':'llm'})
-    agent=Agent('travel',tmp_path,ScriptedModel(responses=[]),InMemorySaver(),research_client=MCPDiscovery(tmp_path))
+    from langchain_core.messages import AIMessage
+    planner=ScriptedModel(responses=[AIMessage(content='',tool_calls=[{'name':'discover_options','args':{'query_index':0},'id':'discover','type':'tool_call'}]),AIMessage(content='',tool_calls=[{'name':'search_hotels','args':{'query_index':0},'id':'inventory','type':'tool_call'}])])
+    agent=Agent('travel',tmp_path,planner,InMemorySaver(),research_client=MCPDiscovery(tmp_path))
     async def api(role,path,user,body):return await agent.query(Task.model_validate(body))
     gateway.api=api
     try:

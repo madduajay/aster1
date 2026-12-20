@@ -22,4 +22,4 @@ def policy(mode,extractions=None):
     used=bool(extractions and any(e.get('gliner_used') for e in extractions))
     return {'version':1,'mode':mode,'source':'task_envelope',
         'gliner_allowed':mode=='auto','gliner_used':used,
-        'note':'Complete validated briefs reuse queries and execute the prescribed discovery/inventory pipeline without planning calls. Incomplete briefs retain model planning. Auto GLiNER retains confident local spans; Auto Laya uses LLM entity fallback and bypasses GLiNER. LLM only bypasses both local models. Production Dining/Travel discovery uses the local MCP catalog without web research or model extraction.'}
+        'note':'Complete validated briefs reuse grounded queries without duplicate extraction. Specialist planning and execution use the native DeepAgent model/tool loop; simple zero-LLM tasks stay in the main harness System 1 middleware. Auto GLiNER retains confident local spans; Auto Laya uses LLM entity fallback and bypasses GLiNER. LLM only bypasses both local models. Production Dining/Travel discovery uses the local MCP catalog without web research or model extraction.'}

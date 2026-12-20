@@ -437,13 +437,20 @@ class Gateway:
         from personal_agent.travel_planning import TravelPlans
         confirmed=(TravelPlans(self.db).load(user,owned['session_id']) or {}).get('confirmed',{})
         evidence.extend(item['evidence'] for item in confirmed.values() if item.get('evidence'))
-        for index,query in enumerate(queries):bind(query,[] if semantic_brief else evidence,preferences,validated=True,dates_known=bool(trip or date_review and date_review['status']=='resolved'),
+        from personal_agent.nlu_schema import stored
+        model_analysis=stored(self.db,user,owned['session_id'],source['id']) or {}
+        interpreted_task=model_analysis.get('tool_task') or {}
+        model_interpretation=bool(model_analysis.get('accepted') and
+            model_analysis.get('interpretation_policy')=='model_classification_and_entities' and
+            interpreted_task.get('action_status')=='resolved' and interpreted_task.get('bounded'))
+        for index,query in enumerate(queries):bind(query,[] if semantic_brief or model_interpretation and interpreted_task.get('domain')==query.domain else evidence,preferences,validated=True,dates_known=bool(trip or date_review and date_review['status']=='resolved'),
             proven_dates={field for field in ('date','check_in','check_out','departure_date','return_date') if proven(task_brief,query,field,index)})
         # A low-confidence action may still escalate a fully grounded simple
         # request. Do not lose its count or explicit filters at delegation.
-        from personal_agent.tool_tasks import propose
+        from personal_agent.nlu_schema import stored
         from personal_agent.task_parameters import discovery_filter_evidence
-        parsed=propose(self.db,user,owned['session_id'],source,[source])
+        analysis=stored(self.db,user,owned['session_id'],source['id']) or {}
+        parsed=analysis.get('tool_task')
         filters,filter_sources=discovery_filter_evidence(parsed)
         if filters:
             from copy import deepcopy
@@ -466,7 +473,7 @@ class Gateway:
             if config.MEMORY_LAYERED_RETRIEVAL else {})
         prefs={}
         from .option_counts import policy
-        prefs['option_counts']=policy(self.db,run,source['content'],{q.domain for q in queries})
+        prefs['option_counts']=policy(self.db,run,source['content'],{q.domain for q in queries},analysis=analysis,queries=queries)
         from .intervals import requested,DEFAULT
         cadence=requested(source['content'])
         prefs['monitor_interval_seconds']=cadence or DEFAULT

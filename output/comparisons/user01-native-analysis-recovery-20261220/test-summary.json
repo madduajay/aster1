@@ -1,0 +1,29 @@
+{
+  "tests": 222,
+  "failures": 0,
+  "errors": 0,
+  "forced_failure_tests": 40,
+  "external_model_calls_in_forced_tests": false,
+  "forced_tests_use": "actual native DeepAgent graph with injected model failures and catalog transport",
+  "covered_failures": [
+    "timeout",
+    "blank analysis",
+    "schema-invalid analysis",
+    "recovery provider failure",
+    "blank recovery",
+    "invalid entity source",
+    "changed conversation",
+    "wrong owner",
+    "transient recovery retry"
+  ],
+  "users_tested": [
+    "user01",
+    "user06",
+    "user25"
+  ],
+  "modes": [
+    "auto",
+    "laya",
+    "llm"
+  ]
+}

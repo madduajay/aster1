@@ -1,0 +1,25 @@
+{
+  "simple_prompt": "Show me 3 five-star hotels in New York with a swimming pool for 2 people and 1 room, check in 2026-12-21 and check out 2026-12-30.",
+  "started_at": 1797801144.75361,
+  "modes": [
+    "auto",
+    "laya",
+    "llm"
+  ],
+  "scope": "GLiNER native semantic schema and 80% threshold; fresh hotel prompt in all three modes",
+  "default_mode": "auto",
+  "baseline": "../user01-hotel-three-modes-20261220-final/runs.json",
+  "thresholds": {
+    "auto": 0.8,
+    "laya": 0.85,
+    "llm": 0.85
+  },
+  "final_message_ids": [
+    10433,
+    10435,
+    10439
+  ],
+  "excluded_attempts": [
+    10437
+  ]
+}
